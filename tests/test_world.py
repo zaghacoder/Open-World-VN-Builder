@@ -2,12 +2,11 @@ from __future__ import annotations
 
 import json
 import shutil
-from pathlib import Path
 
 import pytest
 
 from owvn_core.compiler import compile_project
-from owvn_core.models import Condition, Effect, Item, Location, Schedule
+from owvn_core.models import Condition, Effect, Item, Location
 from owvn_core.store import ProjectStore
 from owvn_core.validation import validate_bundle
 

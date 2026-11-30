@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke, pickFile, reveal } from "../api";
+import { useDirtyGuard } from "../unsaved";
 import type { AssetRecord, ProjectSnapshot, ThemeRecord } from "../types";
 import AssetSelect from "./AssetSelect";
 
@@ -70,15 +71,24 @@ export default function PresentationView({
   const [assetDescription, setAssetDescription] = useState("");
   const [importing, setImporting] = useState(false);
   const [filter, setFilter] = useState("all");
+  const themeRoot = useRef(snapshot.root);
 
   useEffect(() => {
-    setTheme(snapshot.theme);
+    const rootChanged = themeRoot.current !== snapshot.root;
+    themeRoot.current = snapshot.root;
+    // An asset import replaces the snapshot but must not discard theme edits.
+    setTheme((current) =>
+      rootChanged || JSON.stringify(current) === JSON.stringify(snapshot.theme)
+        ? snapshot.theme
+        : current
+    );
   }, [snapshot.root, snapshot.theme]);
 
   const dirty = useMemo(
     () => JSON.stringify(theme) !== JSON.stringify(snapshot.theme),
     [theme, snapshot.theme]
   );
+  useDirtyGuard("presentation-theme", dirty);
 
   const setGroup = (
     group: "colors" | "typography" | "motion" | "audio" | "accessibility",

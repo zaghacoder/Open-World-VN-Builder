@@ -175,6 +175,28 @@ if (node.lineId !== lineId) throw new Error("lineId did not persist: " + JSON.st
 if ("line_id" in node) throw new Error("snake_case line_id leaked into the UI record");
 checks.push("localization lineId round trip");
 
+const guardLabel = [...document.querySelectorAll(".node-inspector label")].find((label) =>
+  (label.textContent || "").includes("Localization ID")
+);
+const guardInput = guardLabel && guardLabel.querySelector("input");
+if (!guardInput) throw new Error("Localization ID input is missing for the guard check");
+let guardPrompts = 0;
+window.confirm = () => {
+  guardPrompts += 1;
+  return false;
+};
+setInput(guardInput, "smoke_unsaved_guard");
+await clickText(".nav-item", "Overview");
+if (!document.querySelector(".node-inspector")) {
+  throw new Error("unsaved edit navigated away without confirmation");
+}
+if (guardPrompts !== 1) {
+  throw new Error("expected one discard prompt, saw " + guardPrompts);
+}
+checks.push("unsaved changes guard");
+setInput(guardInput, lineId);
+window.confirm = () => true;
+
 const reopened = await window.owvn.invoke("project.open", { path: saved.root });
 const reopenedArrival = reopened.entities.dialogues.find((item) => item.id === "arrival");
 if (reopenedArrival.nodes.find((item) => item.id === "n1").lineId !== lineId) {

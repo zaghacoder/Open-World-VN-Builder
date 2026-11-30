@@ -355,7 +355,7 @@ def _user_prompt(store: ProjectStore, prompt: str, title: str | None) -> str:
         + "\n\n"
         + "Return JSON with exactly this shape:\n"
         + '{"title":"a short title","summary":"one sentence","beats":[{"speaker":"character_id_or_narrator","text":"one line"}]}\n'
-        + f"Use 3 to 12 beats. Keep each beat under 500 characters. Do not add choices, effects, or node ids; the builder creates those. "
+        + "Use 3 to 12 beats. Keep each beat under 500 characters. Do not add choices, effects, or node ids; the builder creates those. "
         + "Inside beat text, use single quotes only."
     )
 

@@ -15,7 +15,6 @@ from .models import (
     Condition,
     Dialogue,
     Effect,
-    Event,
     Project,
     Quest,
     Relationship,

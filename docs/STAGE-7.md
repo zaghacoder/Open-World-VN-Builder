@@ -132,12 +132,16 @@ whole project into the prompt.
 | Check | Result |
 | --- | --- |
 | `pytest tests/test_ai.py` | 14 passed |
-| Full Python suite | 161 passed in 73.88s |
+| Full Python suite | 161 passed in 73.88s at Stage 7; 163 with readiness gates |
 | Studio production build | TypeScript + Vite + Electron build pass |
-| Electron smoke | 37 checks, including AI Writer navigation, endpoint failure, and unknown-token rejection |
+| Electron smoke | 37 checks at Stage 7; 38 with the unsaved-change guard |
 | Live local-model UI flow | endpoint ready, 7-beat proposal, apply once, dialogue present in snapshot |
 | Real CLI flow | `ai draft --apply` created `night_ledger` with 7 nodes and passed `owvn validate` with zero issues |
 | Real SDK | lint passes; all six generated suites pass |
+
+> **Post-Stage-7 checkpoint:** the extra two Python tests are the release-fixture
+> gate added before Stage 8; the extra smoke check is the unsaved-change guard.
+> See `STAGE-8-READINESS.md`. The Stage 7 figures above remain the stage record.
 
 ## Residual limits
 
@@ -154,3 +158,6 @@ whole project into the prompt.
   weak model authoritative.
 - Plugin host, content-pack import/export, and installer/signing are not part of
   this focused stage.
+- Stage 8 readiness added unsaved-change guards, Electron hardening, Git/CI
+  scaffolding, and release-fixture coverage. It did not add packaging or
+  cross-platform support; see `STAGE-8-READINESS.md`.

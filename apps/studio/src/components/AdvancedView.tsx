@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { invoke } from "../api";
 import type { ProjectSnapshot } from "../types";
+import { useDirtyGuard } from "../unsaved";
 
 type FileInfo = {
   path: string;
@@ -60,6 +61,7 @@ export default function AdvancedView({
 
   const selectedInfo = files.find((file) => file.path === selected) || null;
   const editable = Boolean(selectedInfo?.editable);
+  useDirtyGuard("advanced-editor", dirty);
 
   const openFile = async (path: string, force = false) => {
     if (!force && dirty && !window.confirm("Discard unsaved changes?")) return;
@@ -105,16 +107,6 @@ export default function AdvancedView({
     void loadFiles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshot.root, snapshot.project.contentVersion]);
-
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
 
   const saveFile = async (): Promise<boolean> => {
     if (!selected || !editable) return false;

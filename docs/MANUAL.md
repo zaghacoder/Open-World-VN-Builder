@@ -285,7 +285,7 @@ build/<profile>/       generated Ren'Py project
 
 ## 11. Troubleshooting
 
-**The Studio cannot find Python.** Install the repository virtual environment, or set `OWVN_PYTHON` to a Python 3.12 executable that can import `owvn_core`. Run `owvn doctor` to check Python, packages, Node, and the lock.
+**The Studio cannot find Python.** Install the repository virtual environment. In a development launch, `OWVN_PYTHON` can point at a Python 3.12 executable that can import `owvn_core`; packaged builds intentionally ignore that override. Run `owvn doctor` to check Python, packages, Node, and the lock.
 
 **SDK not found.** Set `RENPY_SDK` or enter the SDK root in **Build & test**. The root must contain `renpy.py` and `renpy/vc_version.py`, and the version must be exactly 8.5.3.
 
@@ -336,4 +336,13 @@ npm run build
 npm run smoke
 ```
 
-The Studio smoke harness currently performs 37 checks, including core readiness, AI Writer navigation/failure paths, audit, backup preview, and negative RPC paths. The status report records the exact pass counts and remaining limits.
+The Studio smoke harness currently performs 38 checks, including core readiness, AI Writer navigation/failure paths, the unsaved-change guard, audit, backup preview, and negative RPC paths. The status report records the exact pass counts and remaining limits.
+
+Run lint and the SDK-independent suite with:
+
+```powershell
+./.venv/Scripts/python.exe -m ruff check packages tests scripts
+./.venv/Scripts/python.exe -m pytest -o addopts= -q -m "not integration"
+```
+
+`docs/STAGE-8-READINESS.md` documents the hosted CI job, the manual self-hosted SDK job, and the release gates that remain open.

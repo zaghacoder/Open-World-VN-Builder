@@ -20,6 +20,14 @@ dist/
 dist-electron/
 *.log
 
+# Tooling and release output
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+release/
+artifacts/
+
 # OS
 .DS_Store
 Thumbs.db
