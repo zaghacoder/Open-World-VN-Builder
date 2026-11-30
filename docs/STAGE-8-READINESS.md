@@ -90,7 +90,7 @@ exactly one prompt.
 | Check | Result |
 | --- | --- |
 | Python tests with external SDK | 163 passed (4 are SDK integration tests) |
-| Python tests without SDK | 157 passed, 4 deselected |
+| Python tests without SDK | 159 passed, 4 deselected |
 | Ruff | pass |
 | Studio typecheck/build | pass; renderer 311.25 kB (92.02 kB gzip), Flow 203.43 kB (66.47 kB gzip), CSS 44.27 kB (8.80 kB gzip) |
 | Electron smoke | 38 checks |

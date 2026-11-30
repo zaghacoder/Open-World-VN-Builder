@@ -23,7 +23,7 @@ Stages 1 through 6.5.
 Final automated result: 163 pytest tests passed in 179.48 seconds. The suite
 includes 14 focused AI tests, one CLI endpoint-policy test with two checks, the
 Stage 6.5 hardening coverage, two release-fixture gates, and four real-SDK
-integration tests. The SDK-independent CI slice is 157 passed, 4 deselected.
+integration tests. The SDK-independent CI slice is 159 passed, 4 deselected.
 
 The sample project examples/harbor was validated, compiled, linted, and
 exercised with the real Ren'Py 8.5.3 SDK. Lint passed. All six generated suites
@@ -331,7 +331,7 @@ Static and hosted-slice checks:
   ./.venv/Scripts/python.exe -m pytest -o addopts= -q -m "not integration"
 
   Ruff: All checks passed
-  157 passed, 4 deselected in 87.15s
+  159 passed, 4 deselected in 79.60s
 
 CI configuration (.github/workflows/ci.yml) was YAML-parsed locally. The hosted
 workflow and the manual self-hosted integration job have not run on GitHub, so
