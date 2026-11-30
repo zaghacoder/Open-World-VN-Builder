@@ -1,0 +1,142 @@
+{
+  "$defs": {
+    "SpriteAttribute": {
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "default": false,
+          "title": "Default",
+          "type": "boolean"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "image": {
+          "pattern": "^[A-Za-z0-9_./ -]+$",
+          "title": "Image",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "image"
+      ],
+      "title": "SpriteAttribute",
+      "type": "object"
+    },
+    "SpriteLayer": {
+      "additionalProperties": false,
+      "properties": {
+        "attributes": {
+          "items": {
+            "$ref": "#/$defs/SpriteAttribute"
+          },
+          "minItems": 1,
+          "title": "Attributes",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "attributes"
+      ],
+      "title": "SpriteLayer",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "base": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9_./ -]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Base"
+    },
+    "character": {
+      "pattern": "^[a-z][a-z0-9_]{1,63}$",
+      "title": "Character",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 8000,
+      "title": "Description",
+      "type": "string"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9_]{1,63}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "layers": {
+      "items": {
+        "$ref": "#/$defs/SpriteLayer"
+      },
+      "title": "Layers",
+      "type": "array"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "position": {
+      "default": "center",
+      "enum": [
+        "left",
+        "center",
+        "right"
+      ],
+      "title": "Position",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    },
+    "zoom": {
+      "default": 1.0,
+      "maximum": 3.0,
+      "minimum": 0.1,
+      "title": "Zoom",
+      "type": "number"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "character"
+  ],
+  "title": "Sprite",
+  "type": "object"
+}

@@ -29,6 +29,17 @@ def _print_warnings(store: ProjectStore) -> None:
             print(issue.format())
 
 
+def _require_custom_code_trust(store: ProjectStore, args: argparse.Namespace) -> None:
+    files = store.custom_code_files()
+    if files and not getattr(args, "trust_custom_code", False):
+        listing = ", ".join(files[:5])
+        more = f" (+{len(files) - 5} more)" if len(files) > 5 else ""
+        raise OWVNError(
+            "This project contains custom executable code: " + listing + more + ". "
+            "Review it, then re-run with --trust-custom-code."
+        )
+
+
 def cmd_init(args: argparse.Namespace) -> int:
     target = Path(args.path)
     name = args.name or target.name
@@ -231,6 +242,7 @@ def cmd_localization_export(args: argparse.Namespace) -> int:
 
 def cmd_lint(args: argparse.Namespace) -> int:
     store = ProjectStore.open(args.project)
+    _require_custom_code_trust(store, args)
     with store.lock():
         result = compile_project(store, output=args.output, include_tests=True)
     sdk = find_sdk(args.sdk)
@@ -257,6 +269,7 @@ def cmd_lint(args: argparse.Namespace) -> int:
 
 def cmd_test(args: argparse.Namespace) -> int:
     store = ProjectStore.open(args.project)
+    _require_custom_code_trust(store, args)
     with store.lock():
         result = compile_project(store, output=args.output, include_tests=True)
     sdk = find_sdk(args.sdk)
@@ -294,6 +307,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
 
 def cmd_launch(args: argparse.Namespace) -> int:
     store = ProjectStore.open(args.project)
+    _require_custom_code_trust(store, args)
     with store.lock():
         result = compile_project(store, output=args.output, include_tests=False)
     sdk = find_sdk(args.sdk)
@@ -496,6 +510,11 @@ def build_parser() -> argparse.ArgumentParser:
     lint.add_argument("--output")
     lint.add_argument("--sdk")
     lint.add_argument("--timeout", type=float, default=180.0)
+    lint.add_argument(
+        "--trust-custom-code",
+        action="store_true",
+        help="Allow lint to execute .py/.rpy files under custom/",
+    )
     lint.add_argument("--json", action="store_true")
     lint.set_defaults(func=cmd_lint)
 
@@ -509,6 +528,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Suite name, or 'all' for every generated suite",
     )
     test.add_argument("--timeout", type=float, default=120.0)
+    test.add_argument(
+        "--trust-custom-code",
+        action="store_true",
+        help="Allow tests to execute .py/.rpy files under custom/",
+    )
     test.add_argument("--json", action="store_true")
     test.set_defaults(func=cmd_test)
 
@@ -532,6 +556,11 @@ def build_parser() -> argparse.ArgumentParser:
     launch.add_argument("--output")
     launch.add_argument("--sdk")
     launch.add_argument("--wait", action="store_true")
+    launch.add_argument(
+        "--trust-custom-code",
+        action="store_true",
+        help="Allow launch to execute .py/.rpy files under custom/",
+    )
     launch.add_argument("--json", action="store_true")
     launch.set_defaults(func=cmd_launch)
 

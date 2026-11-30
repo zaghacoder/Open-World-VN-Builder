@@ -159,6 +159,19 @@
     "Effect": {
       "additionalProperties": false,
       "properties": {
+        "asset": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset"
+        },
         "character": {
           "anyOf": [
             {
@@ -184,6 +197,20 @@
           ],
           "default": null,
           "title": "Dimension"
+        },
+        "fadeSeconds": {
+          "anyOf": [
+            {
+              "maximum": 30.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fadeseconds"
         },
         "item": {
           "anyOf": [
@@ -254,7 +281,10 @@
             "remove_item",
             "change_relationship",
             "advance_time",
-            "change_money"
+            "change_money",
+            "play_music",
+            "stop_music",
+            "play_sound"
           ],
           "title": "Type",
           "type": "string"

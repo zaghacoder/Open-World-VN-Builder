@@ -1,0 +1,133 @@
+{
+  "$defs": {
+    "Asset": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Description",
+          "type": "string"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "importedAt": {
+          "default": "",
+          "maxLength": 40,
+          "title": "Importedat",
+          "type": "string"
+        },
+        "kind": {
+          "default": "image",
+          "enum": [
+            "image",
+            "audio",
+            "font",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "mime": {
+          "default": "application/octet-stream",
+          "maxLength": 120,
+          "title": "Mime",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "pattern": "^[A-Za-z0-9_./ -]+$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Size",
+          "type": "integer"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "path",
+        "sha256"
+      ],
+      "title": "Asset",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "assets": {
+      "items": {
+        "$ref": "#/$defs/Asset"
+      },
+      "title": "Assets",
+      "type": "array"
+    },
+    "format": {
+      "const": "owvn.assets",
+      "default": "owvn.assets",
+      "title": "Format",
+      "type": "string"
+    },
+    "formatVersion": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Formatversion",
+      "type": "integer"
+    }
+  },
+  "title": "AssetRegistry",
+  "type": "object"
+}

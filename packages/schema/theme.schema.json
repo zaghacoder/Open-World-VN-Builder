@@ -1,0 +1,323 @@
+{
+  "$defs": {
+    "ThemeAccessibility": {
+      "additionalProperties": false,
+      "properties": {
+        "allowHighContrast": {
+          "default": true,
+          "title": "Allowhighcontrast",
+          "type": "boolean"
+        },
+        "allowReducedMotion": {
+          "default": true,
+          "title": "Allowreducedmotion",
+          "type": "boolean"
+        },
+        "contentNotes": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Contentnotes",
+          "type": "string"
+        },
+        "defaultHighContrast": {
+          "default": false,
+          "title": "Defaulthighcontrast",
+          "type": "boolean"
+        },
+        "defaultReducedMotion": {
+          "default": false,
+          "title": "Defaultreducedmotion",
+          "type": "boolean"
+        }
+      },
+      "title": "ThemeAccessibility",
+      "type": "object"
+    },
+    "ThemeAudio": {
+      "additionalProperties": false,
+      "properties": {
+        "fadeSeconds": {
+          "default": 1.0,
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Fadeseconds",
+          "type": "number"
+        },
+        "musicVolume": {
+          "default": 0.7,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Musicvolume",
+          "type": "number"
+        },
+        "sfxVolume": {
+          "default": 0.8,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Sfxvolume",
+          "type": "number"
+        },
+        "voiceVolume": {
+          "default": 0.9,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Voicevolume",
+          "type": "number"
+        }
+      },
+      "title": "ThemeAudio",
+      "type": "object"
+    },
+    "ThemeColors": {
+      "additionalProperties": false,
+      "properties": {
+        "accent": {
+          "default": "#f0c987",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Accent",
+          "type": "string"
+        },
+        "accentText": {
+          "default": "#171208",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Accenttext",
+          "type": "string"
+        },
+        "background": {
+          "default": "#0a0e16",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Background",
+          "type": "string"
+        },
+        "danger": {
+          "default": "#e08585",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Danger",
+          "type": "string"
+        },
+        "muted": {
+          "default": "#93a0b3",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Muted",
+          "type": "string"
+        },
+        "overlay": {
+          "default": "#070b12e6",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Overlay",
+          "type": "string"
+        },
+        "success": {
+          "default": "#8fbf9f",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Success",
+          "type": "string"
+        },
+        "surface": {
+          "default": "#111827",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Surface",
+          "type": "string"
+        },
+        "surfaceAlt": {
+          "default": "#1b2432",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Surfacealt",
+          "type": "string"
+        },
+        "surfaceHover": {
+          "default": "#2b3a50",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Surfacehover",
+          "type": "string"
+        },
+        "text": {
+          "default": "#e8edf5",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "title": "ThemeColors",
+      "type": "object"
+    },
+    "ThemeMotion": {
+      "additionalProperties": false,
+      "properties": {
+        "dialogueTransition": {
+          "default": "dissolve",
+          "enum": [
+            "none",
+            "fade",
+            "dissolve",
+            "pixellate",
+            "wipeleft",
+            "wiperight",
+            "move"
+          ],
+          "title": "Dialoguetransition",
+          "type": "string"
+        },
+        "menuTransition": {
+          "default": "dissolve",
+          "enum": [
+            "none",
+            "fade",
+            "dissolve",
+            "pixellate",
+            "wipeleft",
+            "wiperight",
+            "move"
+          ],
+          "title": "Menutransition",
+          "type": "string"
+        },
+        "sceneTransition": {
+          "default": "fade",
+          "enum": [
+            "none",
+            "fade",
+            "dissolve",
+            "pixellate",
+            "wipeleft",
+            "wiperight",
+            "move"
+          ],
+          "title": "Scenetransition",
+          "type": "string"
+        },
+        "transitionDuration": {
+          "default": 0.35,
+          "maximum": 3.0,
+          "minimum": 0.0,
+          "title": "Transitionduration",
+          "type": "number"
+        }
+      },
+      "title": "ThemeMotion",
+      "type": "object"
+    },
+    "ThemeTypography": {
+      "additionalProperties": false,
+      "properties": {
+        "bodySize": {
+          "default": 28,
+          "maximum": 72,
+          "minimum": 16,
+          "title": "Bodysize",
+          "type": "integer"
+        },
+        "defaultScale": {
+          "default": 1.0,
+          "maximum": 2.0,
+          "minimum": 0.8,
+          "title": "Defaultscale",
+          "type": "number"
+        },
+        "font": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Font"
+        },
+        "headingSize": {
+          "default": 40,
+          "maximum": 120,
+          "minimum": 18,
+          "title": "Headingsize",
+          "type": "integer"
+        },
+        "lineSpacing": {
+          "default": 1.35,
+          "maximum": 3.0,
+          "minimum": 1.0,
+          "title": "Linespacing",
+          "type": "number"
+        },
+        "maxScale": {
+          "default": 1.5,
+          "maximum": 2.5,
+          "minimum": 1.0,
+          "title": "Maxscale",
+          "type": "number"
+        },
+        "nameSize": {
+          "default": 34,
+          "maximum": 96,
+          "minimum": 16,
+          "title": "Namesize",
+          "type": "integer"
+        },
+        "smallSize": {
+          "default": 18,
+          "maximum": 48,
+          "minimum": 12,
+          "title": "Smallsize",
+          "type": "integer"
+        }
+      },
+      "title": "ThemeTypography",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "accessibility": {
+      "$ref": "#/$defs/ThemeAccessibility"
+    },
+    "audio": {
+      "$ref": "#/$defs/ThemeAudio"
+    },
+    "colors": {
+      "$ref": "#/$defs/ThemeColors"
+    },
+    "format": {
+      "const": "owvn.theme",
+      "default": "owvn.theme",
+      "title": "Format",
+      "type": "string"
+    },
+    "formatVersion": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Formatversion",
+      "type": "integer"
+    },
+    "menuBackground": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9_./ -]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Menubackground"
+    },
+    "motion": {
+      "$ref": "#/$defs/ThemeMotion"
+    },
+    "name": {
+      "default": "Harbor Dusk",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "typography": {
+      "$ref": "#/$defs/ThemeTypography"
+    }
+  },
+  "title": "Theme",
+  "type": "object"
+}

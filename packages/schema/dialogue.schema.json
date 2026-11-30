@@ -272,6 +272,19 @@
           "default": null,
           "title": "Next"
         },
+        "sound": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sound"
+        },
         "speaker": {
           "anyOf": [
             {
@@ -284,6 +297,17 @@
           ],
           "default": null,
           "title": "Speaker"
+        },
+        "sprite": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpriteCue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "target": {
           "anyOf": [
@@ -333,6 +357,19 @@
     "Effect": {
       "additionalProperties": false,
       "properties": {
+        "asset": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset"
+        },
         "character": {
           "anyOf": [
             {
@@ -358,6 +395,20 @@
           ],
           "default": null,
           "title": "Dimension"
+        },
+        "fadeSeconds": {
+          "anyOf": [
+            {
+              "maximum": 30.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fadeseconds"
         },
         "item": {
           "anyOf": [
@@ -428,7 +479,10 @@
             "remove_item",
             "change_relationship",
             "advance_time",
-            "change_money"
+            "change_money",
+            "play_music",
+            "stop_music",
+            "play_sound"
           ],
           "title": "Type",
           "type": "string"
@@ -455,6 +509,37 @@
         "type"
       ],
       "title": "Effect",
+      "type": "object"
+    },
+    "SpriteCue": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "default": "show",
+          "enum": [
+            "show",
+            "hide"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "attributes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attributes",
+          "type": "array"
+        },
+        "sprite": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Sprite",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sprite"
+      ],
+      "title": "SpriteCue",
       "type": "object"
     }
   },

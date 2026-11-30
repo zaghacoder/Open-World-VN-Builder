@@ -155,6 +155,28 @@ def test_audit_clean_starter(tmp_path: Path) -> None:
     assert payload["counts"] == {"errors": 0, "warnings": 0}
 
 
+def test_lint_requires_custom_code_trust(tmp_path: Path) -> None:
+    project = tmp_path / "Custom"
+    assert run_cli("init", str(project), cwd=tmp_path).returncode == 0
+    (project / "custom" / "probe.py").write_text("VALUE = 1\n", encoding="utf-8")
+    blocked = run_cli(
+        "lint", str(project), "--sdk", str(tmp_path / "missing-sdk"), cwd=tmp_path
+    )
+    assert blocked.returncode == 1
+    assert "custom executable code" in blocked.stderr
+    assert "custom/probe.py" in blocked.stderr
+    trusting = run_cli(
+        "lint",
+        str(project),
+        "--sdk",
+        str(tmp_path / "missing-sdk"),
+        "--trust-custom-code",
+        cwd=tmp_path,
+    )
+    assert trusting.returncode == 1
+    assert "trust" not in trusting.stderr.lower()
+
+
 def test_schema_export(tmp_path: Path) -> None:
     result = run_cli("schema", "export", "--output", str(tmp_path / "schemas"), cwd=tmp_path)
     assert result.returncode == 0, result.stderr

@@ -9,7 +9,7 @@
     },
     "dialogueColor": {
       "default": "#e8e8e8",
-      "pattern": "^#[0-9a-fA-F]{6}$",
+      "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
       "title": "Dialoguecolor",
       "type": "string"
     },

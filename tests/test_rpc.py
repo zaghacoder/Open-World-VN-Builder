@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from owvn_core.errors import ValidationFailure
-from owvn_core.rpc import RpcServer, serve
+from owvn_core.rpc import RpcError, RpcServer, serve
 
 
 def call(server: RpcServer, method: str, params: dict | None = None):
@@ -62,6 +62,34 @@ def test_project_lifecycle_and_snapshot(tmp_path: Path) -> None:
 
     reopened = RpcServer()
     assert call(reopened, "project.open", {"path": str(root)})["project"]["name"] == "New Harbor"
+
+
+def test_custom_code_requires_explicit_acknowledgement(tmp_path: Path) -> None:
+    server = RpcServer()
+    root = tmp_path / "harbor"
+    call(server, "project.create", {"path": str(root), "name": "Harbor"})
+    custom = root / "custom" / "probe.py"
+    custom.parent.mkdir(exist_ok=True)
+    custom.write_text("VALUE = 1\n", encoding="utf-8")
+
+    snapshot = call(server, "project.snapshot")
+    assert snapshot["summary"]["customCode"] == ["custom/probe.py"]
+
+    for method in ("project.lint", "project.test", "project.launch"):
+        with pytest.raises(RpcError) as error:
+            call(server, method, {"sdk": str(tmp_path / "missing-sdk")})
+        assert error.value.code == -32013
+        assert error.value.data["count"] == 1
+        assert error.value.data["files"] == ["custom/probe.py"]
+
+
+def test_custom_non_code_files_do_not_require_trust(tmp_path: Path) -> None:
+    server = RpcServer()
+    root = tmp_path / "harbor"
+    call(server, "project.create", {"path": str(root), "name": "Harbor"})
+    (root / "custom" / "notes.md").write_text("Notes\n", encoding="utf-8")
+    snapshot = call(server, "project.snapshot")
+    assert snapshot["summary"]["customCode"] == []
 
 
 def test_localization_export_returns_files_and_line_count(tmp_path: Path) -> None:

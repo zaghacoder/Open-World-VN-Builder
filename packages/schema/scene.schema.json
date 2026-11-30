@@ -159,6 +159,19 @@
     "Effect": {
       "additionalProperties": false,
       "properties": {
+        "asset": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset"
+        },
         "character": {
           "anyOf": [
             {
@@ -184,6 +197,20 @@
           ],
           "default": null,
           "title": "Dimension"
+        },
+        "fadeSeconds": {
+          "anyOf": [
+            {
+              "maximum": 30.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fadeseconds"
         },
         "item": {
           "anyOf": [
@@ -254,7 +281,10 @@
             "remove_item",
             "change_relationship",
             "advance_time",
-            "change_money"
+            "change_money",
+            "play_music",
+            "stop_music",
+            "play_sound"
           ],
           "title": "Type",
           "type": "string"
@@ -315,6 +345,27 @@
           "maxLength": 500,
           "title": "Note",
           "type": "string"
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "fade",
+                "dissolve",
+                "pixellate",
+                "wipeleft",
+                "wiperight",
+                "move"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transition"
         }
       },
       "required": [
@@ -327,6 +378,19 @@
   },
   "additionalProperties": false,
   "properties": {
+    "ambience": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9_./ -]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ambience"
+    },
     "background": {
       "anyOf": [
         {
@@ -369,6 +433,19 @@
       "default": null,
       "title": "Location"
     },
+    "music": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9_./ -]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Music"
+    },
     "name": {
       "maxLength": 200,
       "minLength": 1,
@@ -396,6 +473,27 @@
       },
       "title": "Tags",
       "type": "array"
+    },
+    "transition": {
+      "anyOf": [
+        {
+          "enum": [
+            "none",
+            "fade",
+            "dissolve",
+            "pixellate",
+            "wipeleft",
+            "wiperight",
+            "move"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Transition"
     }
   },
   "required": [

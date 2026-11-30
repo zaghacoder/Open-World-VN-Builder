@@ -2,6 +2,7 @@
   "format": "owvn.schema-index",
   "formatVersion": 1,
   "schemas": {
+    "assets": "assets.schema.json",
     "character": "character.schema.json",
     "content-pack": "content-pack.schema.json",
     "dialogue": "dialogue.schema.json",
@@ -15,6 +16,8 @@
     "relationship": "relationship.schema.json",
     "scene": "scene.schema.json",
     "schedule": "schedule.schema.json",
+    "sprite": "sprite.schema.json",
+    "theme": "theme.schema.json",
     "variable": "variable.schema.json"
   }
 }

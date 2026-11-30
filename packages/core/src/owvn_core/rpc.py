@@ -130,6 +130,17 @@ class RpcServer:
             },
         }
 
+    @staticmethod
+    def _require_custom_code_ack(store: ProjectStore, params: dict[str, Any]) -> None:
+        files = store.custom_code_files()
+        if files and params.get("acknowledgeCustomCode") is not True:
+            raise _rpc_error(
+                -32013,
+                "This project contains custom executable code. Confirm that you trust it "
+                "before running lint, tests, or the game.",
+                {"count": len(files), "files": files[:20]},
+            )
+
     def _sdk(self, explicit: str | None = None):
         return find_sdk(explicit or self.sdk_path)
 
@@ -298,6 +309,7 @@ class RpcServer:
             return build_summary(result)
         if method == "project.lint":
             store = self._require_store()
+            self._require_custom_code_ack(store, params)
             with store.lock():
                 result = compile_project(store, include_tests=True, force=bool(params.get("force", False)))
                 sdk = self._sdk(params.get("sdk"))
@@ -305,6 +317,7 @@ class RpcServer:
             return {"sdk": sdk.summary(), "build": build_summary(result), **lint.summary()}
         if method == "project.test":
             store = self._require_store()
+            self._require_custom_code_ack(store, params)
             with store.lock():
                 result = compile_project(store, include_tests=True, force=bool(params.get("force", False)))
                 sdk = self._sdk(params.get("sdk"))
@@ -324,6 +337,7 @@ class RpcServer:
             }
         if method == "project.launch":
             store = self._require_store()
+            self._require_custom_code_ack(store, params)
             with store.lock():
                 result = compile_project(store, include_tests=False, force=bool(params.get("force", False)))
                 sdk = self._sdk(params.get("sdk"))

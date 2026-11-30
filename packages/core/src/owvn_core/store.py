@@ -868,6 +868,23 @@ class ProjectStore:
     def content_dir(self) -> Path:
         return self.root / "content"
 
+    def custom_code_files(self) -> list[str]:
+        """Return authored files that Ren'Py or Python can execute.
+
+        Opening or validating a project never executes custom code. The RPC and
+        CLI boundaries require an explicit acknowledgement before lint, tests,
+        or a launch because all three run the generated build in the Ren'Py SDK.
+        """
+
+        custom = self.root / "custom"
+        if not custom.is_dir():
+            return []
+        return sorted(
+            path.relative_to(self.root).as_posix()
+            for path in custom.rglob("*")
+            if path.is_file() and path.suffix.lower() in {".py", ".rpy"}
+        )
+
     def summary(self) -> dict[str, Any]:
         if self.project is None:
             raise ProjectError("Project is not loaded")
@@ -889,6 +906,7 @@ class ProjectStore:
                 "audio": sum(1 for asset in self.assets.assets if asset.kind == "audio"),
                 "fonts": sum(1 for asset in self.assets.assets if asset.kind == "font"),
             },
+            "customCode": self.custom_code_files(),
             "warnings": [issue.format() for issue in self.issues if issue.severity == "warning"],
         }
 

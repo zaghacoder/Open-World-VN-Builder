@@ -106,17 +106,17 @@ METHODS: dict[str, dict[str, Any]] = {
     },
     "project.lint": {
         "summary": "Compile and run Ren'Py lint",
-        "params": {"sdk": "string?", "output": "string?", "force": "boolean?"},
+        "params": {"sdk": "string?", "output": "string?", "force": "boolean?", "acknowledgeCustomCode": "boolean?"},
         "result": "LintResult",
     },
     "project.test": {
         "summary": "Compile and run generated Ren'Py test suites",
-        "params": {"sdk": "string?", "output": "string?", "suite": "string?", "force": "boolean?"},
+        "params": {"sdk": "string?", "output": "string?", "suite": "string?", "force": "boolean?", "acknowledgeCustomCode": "boolean?"},
         "result": "TestResult",
     },
     "project.launch": {
         "summary": "Compile and launch the game",
-        "params": {"sdk": "string?", "output": "string?", "force": "boolean?"},
+        "params": {"sdk": "string?", "output": "string?", "force": "boolean?", "acknowledgeCustomCode": "boolean?"},
         "result": "LaunchResult",
     },
     "project.reveal": {

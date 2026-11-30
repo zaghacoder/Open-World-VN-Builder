@@ -1,6 +1,19 @@
 {
   "additionalProperties": false,
   "properties": {
+    "ambience": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9_./ -]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ambience"
+    },
     "background": {
       "anyOf": [
         {
@@ -64,6 +77,19 @@
       ],
       "default": null,
       "title": "Mapy"
+    },
+    "music": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9_./ -]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Music"
     },
     "name": {
       "maxLength": 200,

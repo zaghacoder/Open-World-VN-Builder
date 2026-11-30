@@ -1,5 +1,136 @@
 {
   "$defs": {
+    "Asset": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Description",
+          "type": "string"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "importedAt": {
+          "default": "",
+          "maxLength": 40,
+          "title": "Importedat",
+          "type": "string"
+        },
+        "kind": {
+          "default": "image",
+          "enum": [
+            "image",
+            "audio",
+            "font",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "mime": {
+          "default": "application/octet-stream",
+          "maxLength": 120,
+          "title": "Mime",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "pattern": "^[A-Za-z0-9_./ -]+$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Size",
+          "type": "integer"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "path",
+        "sha256"
+      ],
+      "title": "Asset",
+      "type": "object"
+    },
+    "AssetRegistry": {
+      "additionalProperties": false,
+      "properties": {
+        "assets": {
+          "items": {
+            "$ref": "#/$defs/Asset"
+          },
+          "title": "Assets",
+          "type": "array"
+        },
+        "format": {
+          "const": "owvn.assets",
+          "default": "owvn.assets",
+          "title": "Format",
+          "type": "string"
+        },
+        "formatVersion": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 1,
+          "title": "Formatversion",
+          "type": "integer"
+        }
+      },
+      "title": "AssetRegistry",
+      "type": "object"
+    },
     "Character": {
       "additionalProperties": false,
       "properties": {
@@ -11,7 +142,7 @@
         },
         "dialogueColor": {
           "default": "#e8e8e8",
-          "pattern": "^#[0-9a-fA-F]{6}$",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
           "title": "Dialoguecolor",
           "type": "string"
         },
@@ -461,6 +592,19 @@
           "default": null,
           "title": "Next"
         },
+        "sound": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sound"
+        },
         "speaker": {
           "anyOf": [
             {
@@ -473,6 +617,17 @@
           ],
           "default": null,
           "title": "Speaker"
+        },
+        "sprite": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpriteCue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "target": {
           "anyOf": [
@@ -522,6 +677,19 @@
     "Effect": {
       "additionalProperties": false,
       "properties": {
+        "asset": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset"
+        },
         "character": {
           "anyOf": [
             {
@@ -547,6 +715,20 @@
           ],
           "default": null,
           "title": "Dimension"
+        },
+        "fadeSeconds": {
+          "anyOf": [
+            {
+              "maximum": 30.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fadeseconds"
         },
         "item": {
           "anyOf": [
@@ -617,7 +799,10 @@
             "remove_item",
             "change_relationship",
             "advance_time",
-            "change_money"
+            "change_money",
+            "play_music",
+            "stop_music",
+            "play_sound"
           ],
           "title": "Type",
           "type": "string"
@@ -1025,6 +1210,19 @@
     "Location": {
       "additionalProperties": false,
       "properties": {
+        "ambience": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ambience"
+        },
         "background": {
           "anyOf": [
             {
@@ -1088,6 +1286,19 @@
           ],
           "default": null,
           "title": "Mapy"
+        },
+        "music": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Music"
         },
         "name": {
           "maxLength": 200,
@@ -1389,6 +1600,19 @@
     "Scene": {
       "additionalProperties": false,
       "properties": {
+        "ambience": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ambience"
+        },
         "background": {
           "anyOf": [
             {
@@ -1431,6 +1655,19 @@
           "default": null,
           "title": "Location"
         },
+        "music": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Music"
+        },
         "name": {
           "maxLength": 200,
           "minLength": 1,
@@ -1458,6 +1695,27 @@
           },
           "title": "Tags",
           "type": "array"
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "fade",
+                "dissolve",
+                "pixellate",
+                "wipeleft",
+                "wiperight",
+                "move"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transition"
         }
       },
       "required": [
@@ -1500,6 +1758,27 @@
           "maxLength": 500,
           "title": "Note",
           "type": "string"
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "fade",
+                "dissolve",
+                "pixellate",
+                "wipeleft",
+                "wiperight",
+                "move"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transition"
         }
       },
       "required": [
@@ -1618,6 +1897,498 @@
       "title": "Schedule",
       "type": "object"
     },
+    "Sprite": {
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base"
+        },
+        "character": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Character",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 8000,
+          "title": "Description",
+          "type": "string"
+        },
+        "extensions": {
+          "additionalProperties": true,
+          "title": "Extensions",
+          "type": "object"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "layers": {
+          "items": {
+            "$ref": "#/$defs/SpriteLayer"
+          },
+          "title": "Layers",
+          "type": "array"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "position": {
+          "default": "center",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "title": "Position",
+          "type": "string"
+        },
+        "schemaVersion": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "zoom": {
+          "default": 1.0,
+          "maximum": 3.0,
+          "minimum": 0.1,
+          "title": "Zoom",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "character"
+      ],
+      "title": "Sprite",
+      "type": "object"
+    },
+    "SpriteAttribute": {
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "default": false,
+          "title": "Default",
+          "type": "boolean"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "image": {
+          "pattern": "^[A-Za-z0-9_./ -]+$",
+          "title": "Image",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "image"
+      ],
+      "title": "SpriteAttribute",
+      "type": "object"
+    },
+    "SpriteCue": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "default": "show",
+          "enum": [
+            "show",
+            "hide"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "attributes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attributes",
+          "type": "array"
+        },
+        "sprite": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Sprite",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sprite"
+      ],
+      "title": "SpriteCue",
+      "type": "object"
+    },
+    "SpriteLayer": {
+      "additionalProperties": false,
+      "properties": {
+        "attributes": {
+          "items": {
+            "$ref": "#/$defs/SpriteAttribute"
+          },
+          "minItems": 1,
+          "title": "Attributes",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "attributes"
+      ],
+      "title": "SpriteLayer",
+      "type": "object"
+    },
+    "Theme": {
+      "additionalProperties": false,
+      "properties": {
+        "accessibility": {
+          "$ref": "#/$defs/ThemeAccessibility"
+        },
+        "audio": {
+          "$ref": "#/$defs/ThemeAudio"
+        },
+        "colors": {
+          "$ref": "#/$defs/ThemeColors"
+        },
+        "format": {
+          "const": "owvn.theme",
+          "default": "owvn.theme",
+          "title": "Format",
+          "type": "string"
+        },
+        "formatVersion": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 1,
+          "title": "Formatversion",
+          "type": "integer"
+        },
+        "menuBackground": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Menubackground"
+        },
+        "motion": {
+          "$ref": "#/$defs/ThemeMotion"
+        },
+        "name": {
+          "default": "Harbor Dusk",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "typography": {
+          "$ref": "#/$defs/ThemeTypography"
+        }
+      },
+      "title": "Theme",
+      "type": "object"
+    },
+    "ThemeAccessibility": {
+      "additionalProperties": false,
+      "properties": {
+        "allowHighContrast": {
+          "default": true,
+          "title": "Allowhighcontrast",
+          "type": "boolean"
+        },
+        "allowReducedMotion": {
+          "default": true,
+          "title": "Allowreducedmotion",
+          "type": "boolean"
+        },
+        "contentNotes": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Contentnotes",
+          "type": "string"
+        },
+        "defaultHighContrast": {
+          "default": false,
+          "title": "Defaulthighcontrast",
+          "type": "boolean"
+        },
+        "defaultReducedMotion": {
+          "default": false,
+          "title": "Defaultreducedmotion",
+          "type": "boolean"
+        }
+      },
+      "title": "ThemeAccessibility",
+      "type": "object"
+    },
+    "ThemeAudio": {
+      "additionalProperties": false,
+      "properties": {
+        "fadeSeconds": {
+          "default": 1.0,
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Fadeseconds",
+          "type": "number"
+        },
+        "musicVolume": {
+          "default": 0.7,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Musicvolume",
+          "type": "number"
+        },
+        "sfxVolume": {
+          "default": 0.8,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Sfxvolume",
+          "type": "number"
+        },
+        "voiceVolume": {
+          "default": 0.9,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Voicevolume",
+          "type": "number"
+        }
+      },
+      "title": "ThemeAudio",
+      "type": "object"
+    },
+    "ThemeColors": {
+      "additionalProperties": false,
+      "properties": {
+        "accent": {
+          "default": "#f0c987",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Accent",
+          "type": "string"
+        },
+        "accentText": {
+          "default": "#171208",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Accenttext",
+          "type": "string"
+        },
+        "background": {
+          "default": "#0a0e16",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Background",
+          "type": "string"
+        },
+        "danger": {
+          "default": "#e08585",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Danger",
+          "type": "string"
+        },
+        "muted": {
+          "default": "#93a0b3",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Muted",
+          "type": "string"
+        },
+        "overlay": {
+          "default": "#070b12e6",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Overlay",
+          "type": "string"
+        },
+        "success": {
+          "default": "#8fbf9f",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Success",
+          "type": "string"
+        },
+        "surface": {
+          "default": "#111827",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Surface",
+          "type": "string"
+        },
+        "surfaceAlt": {
+          "default": "#1b2432",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Surfacealt",
+          "type": "string"
+        },
+        "surfaceHover": {
+          "default": "#2b3a50",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Surfacehover",
+          "type": "string"
+        },
+        "text": {
+          "default": "#e8edf5",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "title": "ThemeColors",
+      "type": "object"
+    },
+    "ThemeMotion": {
+      "additionalProperties": false,
+      "properties": {
+        "dialogueTransition": {
+          "default": "dissolve",
+          "enum": [
+            "none",
+            "fade",
+            "dissolve",
+            "pixellate",
+            "wipeleft",
+            "wiperight",
+            "move"
+          ],
+          "title": "Dialoguetransition",
+          "type": "string"
+        },
+        "menuTransition": {
+          "default": "dissolve",
+          "enum": [
+            "none",
+            "fade",
+            "dissolve",
+            "pixellate",
+            "wipeleft",
+            "wiperight",
+            "move"
+          ],
+          "title": "Menutransition",
+          "type": "string"
+        },
+        "sceneTransition": {
+          "default": "fade",
+          "enum": [
+            "none",
+            "fade",
+            "dissolve",
+            "pixellate",
+            "wipeleft",
+            "wiperight",
+            "move"
+          ],
+          "title": "Scenetransition",
+          "type": "string"
+        },
+        "transitionDuration": {
+          "default": 0.35,
+          "maximum": 3.0,
+          "minimum": 0.0,
+          "title": "Transitionduration",
+          "type": "number"
+        }
+      },
+      "title": "ThemeMotion",
+      "type": "object"
+    },
+    "ThemeTypography": {
+      "additionalProperties": false,
+      "properties": {
+        "bodySize": {
+          "default": 28,
+          "maximum": 72,
+          "minimum": 16,
+          "title": "Bodysize",
+          "type": "integer"
+        },
+        "defaultScale": {
+          "default": 1.0,
+          "maximum": 2.0,
+          "minimum": 0.8,
+          "title": "Defaultscale",
+          "type": "number"
+        },
+        "font": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Font"
+        },
+        "headingSize": {
+          "default": 40,
+          "maximum": 120,
+          "minimum": 18,
+          "title": "Headingsize",
+          "type": "integer"
+        },
+        "lineSpacing": {
+          "default": 1.35,
+          "maximum": 3.0,
+          "minimum": 1.0,
+          "title": "Linespacing",
+          "type": "number"
+        },
+        "maxScale": {
+          "default": 1.5,
+          "maximum": 2.5,
+          "minimum": 1.0,
+          "title": "Maxscale",
+          "type": "number"
+        },
+        "nameSize": {
+          "default": 34,
+          "maximum": 96,
+          "minimum": 16,
+          "title": "Namesize",
+          "type": "integer"
+        },
+        "smallSize": {
+          "default": 18,
+          "maximum": 48,
+          "minimum": 12,
+          "title": "Smallsize",
+          "type": "integer"
+        }
+      },
+      "title": "ThemeTypography",
+      "type": "object"
+    },
     "Variable": {
       "additionalProperties": false,
       "properties": {
@@ -1729,6 +2500,9 @@
   },
   "additionalProperties": false,
   "properties": {
+    "assets": {
+      "$ref": "#/$defs/AssetRegistry"
+    },
     "characters": {
       "items": {
         "$ref": "#/$defs/Character"
@@ -1847,6 +2621,13 @@
     "settings": {
       "$ref": "#/$defs/ProjectSettings"
     },
+    "sprites": {
+      "items": {
+        "$ref": "#/$defs/Sprite"
+      },
+      "title": "Sprites",
+      "type": "array"
+    },
     "startLocation": {
       "anyOf": [
         {
@@ -1858,6 +2639,9 @@
       ],
       "default": null,
       "title": "Startlocation"
+    },
+    "theme": {
+      "$ref": "#/$defs/Theme"
     },
     "variables": {
       "items": {

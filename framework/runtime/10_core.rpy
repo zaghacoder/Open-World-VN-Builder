@@ -25,6 +25,7 @@ init -50 python:
                 return definition
         return None
 
+    OWVN_SAVE_SCHEMA = 1
     _OWVN_WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
     _OWVN_DAYPARTS = {
         "morning": (300, 720),
@@ -121,6 +122,7 @@ init -50 python:
     def owvn_begin():
         owvn_state["started"] = True
         owvn_state["content_version"] = owvn_content.manifest["contentVersion"]
+        owvn_state["schema_version"] = OWVN_SAVE_SCHEMA
         owvn_state["last_node"] = None
         owvn_state["last_line"] = None
         owvn_state["scene"] = None
@@ -518,7 +520,19 @@ init -50 python:
         expected = owvn_content.manifest["contentVersion"]
         if owvn_state.get("content_version") != expected:
             renpy.log("OWVN: save was created with content version %r; current pack is %r." % (owvn_state.get("content_version"), expected))
+        try:
+            save_schema = int(owvn_state.get("schema_version", 0) or 0)
+        except (TypeError, ValueError):
+            save_schema = 0
         changed = False
+        if save_schema > OWVN_SAVE_SCHEMA:
+            renpy.log(
+                "OWVN: save schema %r is newer than this runtime (%r); loading conservatively without downgrading it."
+                % (save_schema, OWVN_SAVE_SCHEMA)
+            )
+        elif save_schema < OWVN_SAVE_SCHEMA:
+            owvn_state["schema_version"] = OWVN_SAVE_SCHEMA
+            changed = True
         defaults = {
             "quests": {},
             "inventory": {},

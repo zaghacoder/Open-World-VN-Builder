@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -20,6 +21,15 @@ from owvn_core.store import ProjectStore
 from owvn_core.validation import validate_bundle
 
 T = TypeVar("T")
+
+# Deliberately generous ceilings for shared CI runners. These detect order-of-
+# magnitude regressions, not small laptop-to-runner differences.
+BUDGETS_MS = {
+    "seedMs": 15_000.0,
+    "loadMs": 10_000.0,
+    "validateMs": 2_000.0,
+    "compileMs": 10_000.0,
+}
 
 
 def timed(label: str, action: Callable[[], T]) -> tuple[T, float]:
@@ -66,13 +76,35 @@ def run(records: int) -> dict[str, object]:
         }
 
 
+def check_budgets(result: dict[str, object]) -> list[str]:
+    failures = []
+    for key, ceiling in BUDGETS_MS.items():
+        value = float(result[key])
+        if value > ceiling:
+            failures.append(f"{key}={value:.1f}ms exceeds budget {ceiling:.0f}ms")
+    if int(result["generatedFiles"]) < 1:
+        failures.append("generatedFiles must be greater than zero")
+    return failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--records", type=int, default=250, help="extra character records (default: 250)")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="exit non-zero when a coarse performance budget is exceeded",
+    )
     args = parser.parse_args()
     if not 1 <= args.records <= 5000:
         parser.error("--records must be between 1 and 5000")
-    print(json.dumps(run(args.records), indent=2, sort_keys=True))
+    result = run(args.records)
+    print(json.dumps(result, indent=2, sort_keys=True))
+    if args.check:
+        failures = check_budgets(result)
+        for failure in failures:
+            print("PERFORMANCE BUDGET FAILED: " + failure, file=sys.stderr)
+        return 1 if failures else 0
     return 0
 
 
