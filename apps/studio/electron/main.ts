@@ -16,6 +16,7 @@ const CORE_START_TIMEOUT = 20_000;
 const CORE_CALL_TIMEOUT = 60_000;
 const CORE_MAX_RESTARTS = 5;
 const CORE_LOG_LIMIT = 2 * 1024 * 1024;
+const devMode = !app.isPackaged;
 
 function callTimeout(method: string): number {
   if (method === "project.test") return 600_000;
@@ -37,10 +38,13 @@ class Sidecar {
   private stabilityTimer: NodeJS.Timeout | null = null;
   private status: CoreStatus = { state: "starting", detail: "not started", attempt: 0 };
 
-  constructor(private readonly repoRoot: string) {}
+  constructor(
+    private readonly repoRoot: string,
+    private readonly allowDevOverrides: boolean
+  ) {}
 
   pythonExecutable(): string {
-    if (process.env.OWVN_PYTHON) return process.env.OWVN_PYTHON;
+    if (this.allowDevOverrides && process.env.OWVN_PYTHON) return process.env.OWVN_PYTHON;
     const candidates = [
       path.join(this.repoRoot, ".venv", "Scripts", "python.exe"),
       path.join(this.repoRoot, ".venv", "bin", "python"),
@@ -293,7 +297,7 @@ class Sidecar {
 
 function resolveRepoRoot(): string {
   const candidates = [
-    process.env.OWVN_REPO_ROOT,
+    ...(devMode ? [process.env.OWVN_REPO_ROOT] : []),
     path.resolve(app.getAppPath(), "..", ".."),
     process.cwd(),
   ].filter(Boolean) as string[];
@@ -308,7 +312,7 @@ function resolveRepoRoot(): string {
 app.disableHardwareAcceleration();
 
 const repoRoot = resolveRepoRoot();
-const sidecar = new Sidecar(repoRoot);
+const sidecar = new Sidecar(repoRoot, devMode);
 let mainWindow: BrowserWindow | null = null;
 
 async function createWindow(): Promise<void> {
@@ -323,6 +327,7 @@ async function createWindow(): Promise<void> {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
     },
   });
 
@@ -337,7 +342,11 @@ async function createWindow(): Promise<void> {
     console.error("[studio] load failed", code, description, url);
   });
 
-  const devUrl = process.env.VITE_DEV_SERVER_URL;
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  window.webContents.on("will-navigate", (event) => event.preventDefault());
+  window.webContents.on("will-redirect", (event) => event.preventDefault());
+
+  const devUrl = devMode ? process.env.VITE_DEV_SERVER_URL : undefined;
   if (devUrl) {
     await window.loadURL(devUrl);
     window.webContents.openDevTools({ mode: "detach" });
@@ -345,7 +354,7 @@ async function createWindow(): Promise<void> {
     await window.loadFile(path.join(app.getAppPath(), "dist", "index.html"));
   }
 
-  const project = process.env.OWVN_OPEN_PROJECT;
+  const project = devMode ? process.env.OWVN_OPEN_PROJECT : undefined;
   if (project) {
     await window.webContents.executeJavaScript(
       "localStorage.setItem('owvn.lastProject', " + JSON.stringify(project) + ")"
@@ -356,7 +365,7 @@ async function createWindow(): Promise<void> {
     });
   }
 
-  const resultPath = process.env.OWVN_CAPTURE_RESULT;
+  const resultPath = devMode ? process.env.OWVN_CAPTURE_RESULT : undefined;
   let captureFailed = false;
   const writeCaptureResult = (payload: Record<string, unknown>) => {
     if (!resultPath) return;
@@ -368,7 +377,7 @@ async function createWindow(): Promise<void> {
     }
   };
 
-  const script = process.env.OWVN_CAPTURE_SCRIPT;
+  const script = devMode ? process.env.OWVN_CAPTURE_SCRIPT : undefined;
   if (script) {
     try {
       const source = fs.readFileSync(script, "utf8");
@@ -385,7 +394,7 @@ async function createWindow(): Promise<void> {
     }
   }
 
-  const screenshot = process.env.OWVN_SCREENSHOT;
+  const screenshot = devMode ? process.env.OWVN_SCREENSHOT : undefined;
   if (screenshot) {
     const delay = Number(process.env.OWVN_SCREENSHOT_DELAY || 3000);
     setTimeout(async () => {
@@ -441,17 +450,36 @@ async function createWindow(): Promise<void> {
   }
 }
 
-const captureMode = Boolean(process.env.OWVN_CAPTURE_SCRIPT || process.env.OWVN_SCREENSHOT);
+const captureMode = devMode && Boolean(process.env.OWVN_CAPTURE_SCRIPT || process.env.OWVN_SCREENSHOT);
 const primaryInstance = captureMode || app.requestSingleInstanceLock();
 
 if (!primaryInstance) {
   app.quit();
 } else {
-  ipcMain.handle("owvn:invoke", async (_event, method: string, params: unknown) =>
-    sidecar.call(method, params)
-  );
-  ipcMain.handle("owvn:core-status", () => sidecar.getStatus());
-  ipcMain.handle("owvn:pick-file", async (_event, title?: string, filters?: { name: string; extensions: string[] }[]) => {
+  const assertTrusted = (event: Electron.IpcMainInvokeEvent) => {
+    if (
+      !mainWindow ||
+      mainWindow.isDestroyed() ||
+      event.sender !== mainWindow.webContents ||
+      event.senderFrame !== mainWindow.webContents.mainFrame
+    ) {
+      throw new Error("IPC request did not come from the Studio window");
+    }
+  };
+
+  ipcMain.handle("owvn:invoke", async (event, method: string, params: unknown) => {
+    assertTrusted(event);
+    if (typeof method !== "string" || !/^[a-z][a-z0-9_.]{0,63}$/.test(method)) {
+      throw new Error("Invalid core method");
+    }
+    return sidecar.call(method, params);
+  });
+  ipcMain.handle("owvn:core-status", (event) => {
+    assertTrusted(event);
+    return sidecar.getStatus();
+  });
+  ipcMain.handle("owvn:pick-file", async (event, title?: string, filters?: { name: string; extensions: string[] }[]) => {
+    assertTrusted(event);
     const result = await dialog.showOpenDialog({
       title: title || "Choose a file",
       properties: ["openFile"],
@@ -459,18 +487,23 @@ if (!primaryInstance) {
     });
     return result.canceled ? null : result.filePaths[0] ?? null;
   });
-  ipcMain.handle("owvn:pick-folder", async (_event, title?: string) => {
+  ipcMain.handle("owvn:pick-folder", async (event, title?: string) => {
+    assertTrusted(event);
     const result = await dialog.showOpenDialog({ title: title || "Choose a folder", properties: ["openDirectory"] });
     return result.canceled ? null : result.filePaths[0] ?? null;
   });
-  ipcMain.handle("owvn:reveal", async (_event, target: string) => {
-    if (target) shell.showItemInFolder(target);
+  ipcMain.handle("owvn:reveal", async (event, target: string) => {
+    assertTrusted(event);
+    if (typeof target === "string" && target && fs.existsSync(target)) shell.showItemInFolder(target);
   });
-  ipcMain.handle("owvn:app-info", () => ({
-    version: app.getVersion(),
-    repoRoot,
-    python: sidecar.pythonExecutable(),
-  }));
+  ipcMain.handle("owvn:app-info", (event) => {
+    assertTrusted(event);
+    return {
+      version: app.getVersion(),
+      repoRoot,
+      python: sidecar.pythonExecutable(),
+    };
+  });
 
   app.on("second-instance", () => {
     if (!mainWindow) return;
