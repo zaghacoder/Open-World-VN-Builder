@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   appInfo,
   coreStatus as readCoreStatus,
@@ -230,6 +230,8 @@ export default function App() {
         </div>
       )}
 
+      <a className="skip-link" href="#studio-main">Skip to workspace</a>
+
       <div className="shell">
         <aside className="sidebar">
           <nav>
@@ -276,7 +278,7 @@ export default function App() {
           </div>
         </aside>
 
-        <main className="main">{renderContent()}</main>
+        <main id="studio-main" className="main" tabIndex={-1}>{renderContent()}</main>
       </div>
 
       <footer className="statusbar">
@@ -301,7 +303,7 @@ export default function App() {
           }}
         />
       )}
-      {toast && <div className="toast">{toast}</div>}
+      {toast && <div className="toast" role="status" aria-live="polite">{toast}</div>}
     </div>
   );
 }
@@ -336,8 +338,12 @@ function NavItem({
   onClick: () => void;
 }) {
   return (
-    <button className={"nav-item" + (active ? " active" : "")} onClick={onClick}>
-      <span className="nav-icon">{icon}</span>
+    <button
+      className={"nav-item" + (active ? " active" : "")}
+      aria-current={active ? "page" : undefined}
+      onClick={onClick}
+    >
+      <span className="nav-icon" aria-hidden="true">{icon}</span>
       <span>{label}</span>
       {count !== undefined && <span className="nav-count">{count}</span>}
     </button>
@@ -426,6 +432,41 @@ function NewProjectDialog({
   const [name, setName] = useState("My Open World");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !busyRef.current) {
+        event.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href]'
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      previous?.focus?.();
+    };
+  }, []);
 
   const make = async () => {
     setBusy(true);
@@ -441,11 +482,11 @@ function NewProjectDialog({
 
   return (
     <div className="modal-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className="modal">
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="new-project-title" ref={dialogRef}>
         <div className="modal-head">
           <div>
             <span className="eyebrow">New project</span>
-            <h2>Start an open world</h2>
+            <h2 id="new-project-title">Start an open world</h2>
           </div>
           <button className="button ghost small" onClick={onClose}>Close</button>
         </div>

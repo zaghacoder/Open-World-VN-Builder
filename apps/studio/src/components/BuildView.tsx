@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke, reveal } from "../api";
 import type { ProjectSnapshot } from "../types";
 import BackupPanel from "./BackupPanel";
@@ -68,6 +68,8 @@ export default function BuildView({
   const [sdkStatus, setSdkStatus] = useState<string>("");
   const [lastBuild, setLastBuild] = useState<string>("");
   const [audit, setAudit] = useState<any>(null);
+  const trustedProject = useRef<string | null>(null);
+  const customCode = snapshot.summary.customCode || [];
 
   useEffect(() => {
     setAudit(null);
@@ -77,7 +79,37 @@ export default function BuildView({
   const append = (kind: LogEntry["kind"], text: string) =>
     setLog((current) => [{ at: new Date().toLocaleTimeString(), kind, text }, ...current].slice(0, 60));
 
+  const confirmCustomCode = (action: string, files = customCode): boolean => {
+    if (!files.length || trustedProject.current === snapshot.root) return true;
+    const listed = files.slice(0, 6).join("\n");
+    const more = files.length > 6 ? `\n…and ${files.length - 6} more` : "";
+    const accepted = window.confirm(
+      `This project contains ${files.length} custom Python/Ren'Py file(s):\n\n` +
+        listed +
+        more +
+        `\n\n${action} compiles and runs this code with your user account. ` +
+        "Only continue if you trust this project."
+    );
+    if (accepted) trustedProject.current = snapshot.root;
+    return accepted;
+  };
+
   const run = async (label: string, method: string, params: Record<string, unknown> = {}) => {
+    if (["project.lint", "project.test", "project.launch"].includes(method)) {
+      let files = customCode;
+      try {
+        const latest = await invoke<ProjectSnapshot>("project.snapshot");
+        files = latest.summary.customCode || [];
+        onSnapshot(latest);
+      } catch {
+        // Fall back to the last known snapshot; the core still enforces trust.
+      }
+      if (!confirmCustomCode(label, files)) {
+        append("error", label + " cancelled: custom code was not trusted");
+        return null;
+      }
+      if (files.length) params = { ...params, acknowledgeCustomCode: true };
+    }
     setBusy(label);
     append("info", label + " started");
     try {
@@ -180,6 +212,16 @@ export default function BuildView({
             <input type="checkbox" checked={force} onChange={(event) => setForce(event.target.checked)} />
             <span>Force rebuild if generated files were hand-edited</span>
           </label>
+          {customCode.length > 0 && (
+            <div className="alert warning">
+              <strong>Custom executable code</strong>
+              <p>
+                This project includes {customCode.length} file(s) under <code>custom/</code> that Ren'Py can
+                execute. Lint, tests, and Launch ask for confirmation; review the code before trusting it.
+              </p>
+              <p className="mono small-note">{customCode.slice(0, 4).join(" · ")}</p>
+            </div>
+          )}
           <div className="button-row">
             <button className="button primary" disabled={Boolean(busy) || errors.length > 0} onClick={() => run("Compile", "project.compile", { includeTests: true, force })}>
               {busy === "Compile" ? "Compiling…" : "Compile"}

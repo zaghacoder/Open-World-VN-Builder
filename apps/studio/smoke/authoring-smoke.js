@@ -1,3 +1,7 @@
+// The harness deliberately trusts the throw-away smoke project, so destructive
+// and custom-code confirmations resolve without opening native dialogs.
+window.confirm = () => true;
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const waitFor = async (predicate, label, timeout = 10000) => {
@@ -41,6 +45,19 @@ const before = await window.owvn.invoke("project.snapshot");
 const originalLineId = before.entities.dialogues.find((item) => item.id === "arrival")
   .nodes.find((item) => item.id === "n1").lineId || "";
 checks.push("project opened: " + before.project.name);
+
+const skip = await waitFor(() => document.querySelector(".skip-link"), "skip link");
+skip.focus();
+if (document.activeElement !== skip) throw new Error("skip link is not keyboard focusable");
+if (!document.querySelector("#studio-main")) throw new Error("main workspace target is missing");
+checks.push("keyboard skip link");
+
+await clickText(".topbar-actions button", "New project");
+const dialog = await waitFor(() => document.querySelector('[role="dialog"]'), "new project dialog");
+if (dialog.getAttribute("aria-modal") !== "true") throw new Error("new project dialog is not modal");
+window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+await waitFor(() => !document.querySelector('[role="dialog"]'), "new project dialog to close on Escape");
+checks.push("dialog keyboard semantics");
 
 for (const label of ["Overview", "Presentation", "Build & test", "Advanced"]) {
   await clickText(".nav-item", label);

@@ -139,6 +139,8 @@ h3 { font-size: 14px; }
 .alert { border-radius: 8px; padding: 10px 12px; margin: 12px 0; font-size: 12px; line-height: 1.5; }
 .alert.error { border: 1px solid rgba(224,122,130,.32); background: rgba(224,122,130,.07); color: #f0b8bc; }
 .alert.ok { border: 1px solid rgba(121,195,155,.3); background: rgba(121,195,155,.07); color: #b8dfc8; }
+.alert.warning { border: 1px solid rgba(230,180,90,.35); background: rgba(230,180,90,.08); color: #f0d5a0; }
+.alert.warning p { margin: 5px 0 0; }
 .alert ul { margin: 7px 0 0; padding-left: 18px; }
 .ok-box { border: 1px solid rgba(121,195,155,.2); background: rgba(121,195,155,.06); color: #b8dfc8; border-radius: 8px; padding: 10px 12px; font-size: 12px; }
 .empty { color: var(--faint); font-size: 12px; padding: 14px 2px; line-height: 1.6; }
@@ -174,6 +176,10 @@ input, select, textarea {
   color: var(--text); padding: 8px 10px; outline: none; transition: border-color .12s;
 }
 input:focus, select:focus, textarea:focus { border-color: #6d819a; }
+:focus-visible { outline: 2px solid #91b4d9; outline-offset: 2px; }
+button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
+.skip-link { position: fixed; left: 12px; top: -48px; z-index: 100; padding: 9px 13px; border-radius: 7px; background: #e7ecf3; color: #101820; font-weight: 700; text-decoration: none; transition: top .12s; }
+.skip-link:focus { top: 12px; }
 input:disabled { color: var(--faint); background: #0d141c; }
 textarea { resize: vertical; line-height: 1.45; }
 input[type="color"] { padding: 3px; width: 42px; flex: none; }

@@ -125,6 +125,7 @@ export default function AdvancedView({
         current.map((file) => (file.path === result.path ? { ...file, size: result.size } : file))
       );
       setNotice("Saved " + result.path);
+      await refreshSnapshot();
       return true;
     } catch (caught) {
       setError((caught as Error).message);
@@ -160,6 +161,7 @@ export default function AdvancedView({
       setShowNew(false);
       setNewPath("");
       await openFile(result.path, true);
+      await refreshSnapshot();
       setNotice("Created " + result.path);
     } catch (caught) {
       setError((caught as Error).message);
@@ -183,6 +185,7 @@ export default function AdvancedView({
       setDirty(false);
       setCheck(null);
       if (remaining.length) await openFile(remaining[0].path, true);
+      await refreshSnapshot();
       setNotice("Deleted " + selected);
     } catch (caught) {
       setError((caught as Error).message);
@@ -191,8 +194,28 @@ export default function AdvancedView({
     }
   };
 
+  const refreshSnapshot = async () => {
+    try {
+      onSnapshot(await invoke<ProjectSnapshot>("project.snapshot"));
+    } catch {
+      // The file operation already succeeded; a later refresh can retry.
+    }
+  };
+
   const checkProject = async () => {
     if (dirty && !(await saveFile())) return;
+    const latest = await invoke<ProjectSnapshot>("project.snapshot");
+    const customCode = latest.summary.customCode || [];
+    if (
+      customCode.length &&
+      !window.confirm(
+        `This project contains ${customCode.length} custom Python/Ren'Py file(s). ` +
+          "Ren'Py check compiles and runs this code with your user account. Continue only if you trust it."
+      )
+    ) {
+      setError("Ren'Py check cancelled: custom code was not trusted.");
+      return;
+    }
     setChecking(true);
     setCheck(null);
     setError(null);
@@ -200,6 +223,7 @@ export default function AdvancedView({
     try {
       const result = await invoke<{ ok?: boolean; diagnostics?: LintDiagnostic[] }>("project.lint", {
         sdk: sdkPath || "",
+        acknowledgeCustomCode: customCode.length > 0 ? true : undefined,
       });
       const diagnostics = Array.isArray(result.diagnostics) ? result.diagnostics : [];
       setCheck({ ok: result.ok !== false && diagnostics.length === 0, diagnostics });
