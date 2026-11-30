@@ -2,7 +2,7 @@
 
 **Product version:** 0.1.0  
 **Engine target:** Ren'Py 8.5.3 (exact; the SDK is external)  
-**Status:** Stage 7 AI-assisted authoring complete (focused scope)
+**Status:** Stage 7 AI-assisted authoring complete (focused scope); Stage 8 readiness hardening applied. Packaging and signing are not yet implemented.
 
 This page is the support boundary for the current build. It is deliberately narrower than the long-term architecture proposal. If a behavior is not listed here, treat it as unsupported until a stage document says otherwise.
 
@@ -143,10 +143,13 @@ narrator lines with a warning. Providers are described further in
 - RPC protocol version 1 exposes a catalog of methods, schema versions, and capabilities; `docs/RPC.md` and ADR 0001 define the extension boundary.
 - Mutating RPC calls and builds are serialized with a project lock. The desktop app holds a single-instance lock, but a cross-process project lease is not yet implemented.
 - Startup waits for a core readiness handshake; calls time out per method, pending calls fail cleanly on exit, and the sidecar restarts with bounded backoff. Core status is shown in the studio and logged to a rotating file.
+- Unsaved edits prompt before project open, view changes, refresh, entity selection, theme replacement, and closing the window. New records count as dirty until saved.
+- The Electron shell enables renderer sandboxing, denies new windows and renderer navigation, validates that IPC comes from the main frame, restricts core method names, and ignores development overrides in packaged builds.
+- Development builds permit Vite HMR origins in the CSP; production builds allow `connect-src 'self'` only.
 - Assisted Mode requires no coding.
 - Advanced Mode lists build, content, and custom files with an owner/editable badge. Generated `build/` output and structured `content/` JSON stay read-only; files under `custom/` are editable.
 - The Studio discovers the repository virtual environment automatically; `OWVN_PYTHON` can override it.
-- A permanent 37-check Electron smoke harness covers navigation, core readiness, AI Writer navigation/failure paths, advanced file lifecycle, a dialogue line-ID edit/save/reopen, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile (`npm run smoke`).
+- A permanent 38-check Electron smoke harness covers navigation, core readiness, AI Writer navigation/failure paths, advanced file lifecycle, a dialogue line-ID edit/save/reopen, the unsaved-change navigation guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile (`npm run smoke`).
 
 ## Advanced Mode
 

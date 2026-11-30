@@ -1,8 +1,8 @@
 # Architecture Proposal
 
-**Status:** approved; Stage 7 AI-assisted authoring implemented. **Target engine:** Ren'Py 8.5.3. **YOLO:** reference only.
+**Status:** approved; Stage 7 AI-assisted authoring implemented; Stage 8 readiness hardening applied. **Target engine:** Ren'Py 8.5.3. **YOLO:** reference only.
 
-> **Implementation note (Stage 7):** the sections below preserve the approved design rationale and long-term direction. The shipped Studio uses React + TypeScript + Vite, React Flow, plain CSS, and no Tailwind, Radix, Monaco, or Zustand. Stage 7 adds a local-first AI dialogue client with staged, approval-gated proposals. There is still no plugin host. Advanced Mode can edit custom sources, but generated output stays read-only. Section 14 records the implemented boundaries and is authoritative where the proposal differs.
+> **Implementation note (Stage 7/8 readiness):** the sections below preserve the approved design rationale and long-term direction. The shipped Studio uses React + TypeScript + Vite, React Flow, plain CSS, and no Tailwind, Radix, Monaco, or Zustand. Stage 7 adds a local-first AI dialogue client with staged, approval-gated proposals. Pre-Stage-8 hardening adds unsaved-change guards, Electron/IPC restrictions, a production CSP, Git history, and CI scaffolding; packaging is still absent. There is still no plugin host. Advanced Mode can edit custom sources, but generated output stays read-only. Section 14 records the implemented boundaries and is authoritative where the proposal differs.
 
 Labels used throughout: **[Verified]** inspected in the SDK/project; **[Recommendation]** proposed design; **[Assumption]** to confirm.
 
@@ -229,7 +229,7 @@ Effects are also typed: `set/add/mul`, `relationship`, `quest_stage`, `give/remo
 
 ### Schema, IDs, migrations
 
-- Canonical Python Pydantic models generate JSON Schema 2020-12 and TypeScript types. CI diffs generated schemas to prevent drift.
+- Canonical Python Pydantic models generate JSON Schema 2020-12 and TypeScript types. The exported schemas are checked in; an automated drift-diff CI gate remains a Stage 8 release task.
 - Semantic validators cover dangling refs, cycles, impossible conditions, event recursion, schedule overlaps, quest dead ends, duplicate labels, missing assets, type mismatches, and reachability warnings.
 - Project format and per-record schema versions are independent. Migrations are ordered, tested, and always preceded by a backup. A failed migration leaves the project untouched.
 - Runtime saves store `content_version` and `state_schema_version`. `after_load` runs idempotent migrations, never re-runs `default`, and calls `renpy.block_rollback()` if it mutates data.
@@ -324,9 +324,9 @@ simple beats; the core builds and validates the graph. See `STAGE-7.md`.
 | Layer | Scope | Gate |
 |---|---|---|
 | Static | Python types, JSON Schema, `.rpy` syntax, asset existence, orphan refs | every save/compile |
-| Unit | graph validation, condition/effect evaluation, migrations, compiler golden files | pytest + Vitest |
-| Integration | minimal project → compile → Ren'Py 8.5.3 lint → launch → testcase | CI, every PR |
-| E2E | Electron flows, save/load/rollback, dialogue choices, quests, build artifact | nightly/release |
+| Unit | graph validation, condition/effect evaluation, migrations, compiler golden files | hosted CI: Ruff, pytest without SDK, Studio typecheck/build |
+| Integration | minimal project → compile → Ren'Py 8.5.3 lint → launch → testcase | manual self-hosted CI job plus local verification |
+| E2E | Electron flows, save/load/rollback, dialogue choices, quests, build artifact | release |
 | Compatibility | exact SDK probe, 8.5.3 API assertions, locale/path tests | release |
 
 **Ren'Py test harness:** generated `testcases.rpy` drives the actual UI; a framework test label exercises state transitions, save slots, rollback, and after-load migrations. Every fixed defect gets a regression test. Test fixtures are tiny and checked in; they do not depend on YOLO.
@@ -353,7 +353,7 @@ simple beats; the core builds and validates the graph. See `STAGE-7.md`.
 
 **Stage 7 — AI-assisted authoring (focused scope, complete).** Local-first OpenAI-compatible provider, project-aware dialogue drafting, server-side validation and proposal staging, explicit apply/discard, Studio AI Writer, CLI, and optional remote HTTPS providers. The plugin host and content-pack import/export remain deferred. See `STAGE-7.md`.
 
-**Stage 8 — release hardening.** Performance work, signing, installers, cross-platform checks, compatibility matrix, and release QA. Stage 6.5 already covers the crash-recovery foundation (sidecar restart, logs, backup preview, audit).
+**Stage 8 — release hardening (not started).** Performance work, signing, installers, cross-platform checks, compatibility matrix, and release QA. Pre-stage readiness closed the data-loss and Electron trust gaps and recorded the exit gates in `STAGE-8-READINESS.md`; packaging, signing, frozen-sidecar distribution, and a clean-VM run remain open. Stage 6.5 already covers the crash-recovery foundation (sidecar restart, logs, backup preview, audit).
 
 Each stage expands only after the previous loop is verified end to end. A broad shell with non-functional panels is explicitly out of scope.
 

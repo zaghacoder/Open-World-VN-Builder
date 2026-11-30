@@ -1,6 +1,6 @@
 # Open World Visual Novel Builder
 
-**Status: Stage 7 AI-assisted authoring.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, and local-first AI dialogue drafting with explicit approval.
+**Status: Stage 7 complete; Stage 8 readiness hardening.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, and local-first AI dialogue drafting with explicit approval.
 
 ## What works
 
@@ -28,7 +28,10 @@
 - Sidecar readiness handshake, per-method timeouts, bounded restart with backoff, status reporting in the studio, rotating logs, and a single-instance guard.
 - Exact Python dependency lock, one-command bootstrap, and an `owvn doctor` environment check.
 - Export JSON Schemas for the authored model.
-- A permanent 37-check Electron smoke harness for navigation, core readiness, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile.
+- Unsaved-change guards across project open, view navigation, refresh, entity selection, theme edits, and Advanced files; a shared registry also covers window unload.
+- Electron hardening for packaged builds: development-only test hooks, renderer sandboxing, denied navigation/new windows, trusted-sender and method validation on IPC, and a production CSP without development origins.
+- Git baseline with a stage tag and a Windows CI workflow: hosted lint/unit/build, plus a manual self-hosted full-SDK integration job.
+- A permanent 38-check Electron smoke harness for navigation, core readiness, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, the unsaved-change guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile.
 
 ## Requirements
 
@@ -86,7 +89,7 @@ npm run build
 npm start
 ```
 
-The studio finds the repository virtual environment automatically. Set `OWVN_PYTHON` to use a different Python interpreter. The Ren'Py SDK path is entered in **Build & test** and stored locally, not in the project.
+The studio finds the repository virtual environment automatically. In development, set `OWVN_PYTHON` to use a different Python interpreter; packaged builds ignore that override. The Ren'Py SDK path is entered in **Build & test** and stored locally, not in the project.
 
 The example at `examples\harbor` contains the complete reference sample: one character, two connected map locations, one variable, three dialogues, a start event, a daily NPC schedule, a one-time encounter, a fetch quest with a completed outcome, a starting lantern, a relationship dimension, one scene timeline, one conditional ending, one layered sprite, a "Harbor Nocturne" theme, and 14 presentation assets (10 images, 3 audio, 1 font). It opens at the scene and starts at the harbor on Monday at 08:00 with $12.
 
@@ -97,12 +100,15 @@ The example at `examples\harbor` contains the complete reference sample: one cha
 - `framework/runtime` — Ren'Py runtime copied into builds.
 - `packages/schema` — exported JSON Schemas.
 - `examples/harbor` — authored reference sample project (source only).
-- `tests` — unit and integration tests.
+- `tests` — unit, release-fixture, and external-SDK integration tests.
+- `scripts` — bootstrap, doctor helpers, and the coarse `benchmark.py` core benchmark.
+- `.github/workflows/ci.yml` — hosted Windows lint/unit/build and a manual self-hosted Ren'Py integration job.
 - `requirements.lock` — exact Python runtime/test pins; `scripts/bootstrap.ps1` installs them.
-- `docs` — architecture, stage records, RPC contract, audit, and compatibility checklist.
+- `docs` — architecture, stage records, RPC contract, audit, release readiness, and compatibility checklist.
 
 ## Documents
 
+- `docs/STAGE-8-READINESS.md` — pre-Stage-8 hardening record, CI setup, and release gates.
 - `docs/STAGE-7.md` — Stage 7 AI-assisted authoring scope, provider contract, verification, and limits.
 - `docs/STAGE-6.5.md` — Stage 6.5 hardening scope, verification, and residual limits.
 - `docs/STAGE-6.md` — Stage 6 Advanced Mode scope, verification, and limits.
@@ -138,7 +144,7 @@ The example at `examples\harbor` contains the complete reference sample: one cha
 - NPC presence comes from schedules. A character with no schedule is treated as present for encounter checks.
 - Economy is item value plus a money counter; there is no shop screen or negotiation system yet.
 - Localization is export-only: stable IDs, CSV, and JSON. Translation import/application is not implemented.
-- The studio does not yet package to a signed standalone installer, and the product is verified on Windows only. A clean-machine install matrix is documented but not automated in CI.
+- The studio does not yet package to a signed standalone installer, and the product is verified on Windows only. CI now covers hosted unit/build and offers a manual self-hosted SDK job; a clean-machine install matrix still needs a packaged artifact and a dedicated runner.
 - Advanced mode edits only text files under `custom/` (`.rpy`, `.py`, `.json`, `.md`, `.txt`; 512 KB limit). Generated build output and authored JSON remain read-only. There is no Monaco, syntax highlighting, full-text search, diff/fork workflow, or build-profile editor.
 - Layered sprites are static layer groups. There is no authored sprite animation/ATL timeline, and the studio has no visual compositor; transparent props need artist-supplied transparent PNGs.
 - Assets are copied as-is. There is no transcoding, resizing, compression, thumbnail cache, or archive packing yet; the build copies the project's whole `assets/` tree.

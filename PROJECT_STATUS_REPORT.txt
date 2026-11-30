@@ -1,11 +1,13 @@
 OPEN WORLD VISUAL NOVEL BUILDER
 PROJECT STATUS REPORT
 
-Report date: 2026-11-30
+Report date: 2026-11-29
 Project root: D:\Ren'Py\Open World VN Builder
 Target engine: Ren'Py 8.5.3.26051504
 External SDK: D:\Descargas\Descargas\renpy-8.5.3-sdk
 Status: STAGE 7 (AI-ASSISTED AUTHORING) COMPLETE - focused scope
+        STAGE 8 READINESS HARDENING APPLIED
+        Stage 8 release engineering (packaging/signing/clean VM) NOT started
         working vertical slice, not full Ren'Py coverage
         plugin host and content-pack import/export remain deferred
 
@@ -18,9 +20,10 @@ dialogue assistant to the existing core, CLI, and Studio without weakening the
 ownership, validation, migration, backup, or approval boundaries built in
 Stages 1 through 6.5.
 
-Final automated result: 161 pytest tests passed in 73.88 seconds. The suite
+Final automated result: 163 pytest tests passed in 179.48 seconds. The suite
 includes 14 focused AI tests, one CLI endpoint-policy test with two checks, the
-Stage 6.5 hardening coverage, and four real-SDK integration tests.
+Stage 6.5 hardening coverage, two release-fixture gates, and four real-SDK
+integration tests. The SDK-independent CI slice is 157 passed, 4 deselected.
 
 The sample project examples/harbor was validated, compiled, linted, and
 exercised with the real Ren'Py 8.5.3 SDK. Lint passed. All six generated suites
@@ -31,10 +34,11 @@ c68fff55f35263a2f13e6d7cf09992949212691e614e158544797ebb0983ad27.
 The sample is source-only after verification (34 files, content version 31).
 
 The Studio builds cleanly (TypeScript, Vite, Electron). The renderer is split
-into a 310.50 kB application chunk (91.63 kB gzip), a 203.43 kB React Flow
+into a 311.25 kB application chunk (92.02 kB gzip), a 203.43 kB React Flow
 vendor chunk (66.47 kB gzip), and 44.27 kB CSS (8.80 kB gzip). The automated
-Electron smoke harness passed 37 checks, including AI Writer navigation,
-endpoint-failure reporting, and rejection of an unknown proposal token.
+Electron smoke harness passed 38 checks, including the unsaved-change guard, AI
+Writer navigation, endpoint-failure reporting, and rejection of an unknown
+proposal token.
 
 A live local-model pass used LFM2.5 2.6B coding-agent GGUF through KoboldCpp:
 the endpoint was ready, a 7-beat proposal was generated, and Apply wrote one
@@ -42,7 +46,14 @@ dialogue in a temporary project copy (8 nodes including the terminal end node).
 A separate CLI pass applied a 7-node dialogue and validated with zero issues.
 No model is bundled or downloaded by the product.
 
-owvn doctor reports 10 pass, 0 warn, 0 fail with the SDK and sample project.
+owvn doctor reports 10 pass, 0 warn, 0 fail with the SDK and sample project,
+including 12 pinned Python packages (Ruff is now pinned for CI).
+
+Git is initialized on main with baseline tag stage-7-baseline and readiness
+work on branch stage-8-readiness. A Windows CI workflow now runs hosted
+lint/unit/build and exposes a manual self-hosted full-SDK job. The integration
+job has not run on a hosted runner yet; local evidence is green.
+
 No files under D:\Ren'Py\You only live once were modified. The Ren'Py SDK
 remains external and untouched.
 
@@ -151,6 +162,30 @@ Stage 7 - AI-assisted authoring (focused scope)
   CLI endpoint-policy coverage.
 - Stage 7 documentation in docs/STAGE-7.md and docs/RPC.md.
 
+Stage 8 readiness - pre-stage hardening (not Stage 8 release work)
+- Git initialized on main; baseline commit 713564f tagged stage-7-baseline;
+  readiness changes committed separately on branch stage-8-readiness.
+- .gitignore covers Python/Node environments, build and dist output, .owvn
+  editor state, caches, coverage, and release/artifact folders.
+- Shared Studio unsaved-change registry guards project open, new project,
+  refresh, view changes, entity selection/new records, theme replacement, and
+  window unload. Advanced retains its local file-change prompt.
+- Electron packaged-build hardening: development-only capture/open/screenshot
+  hooks; OWVN_PYTHON, OWVN_REPO_ROOT, and VITE_DEV_SERVER_URL ignored when
+  packaged; renderer sandbox; denied navigation/new windows; trusted-sender
+  and method-name validation for IPC; reveal path existence check.
+- Production CSP excludes development localhost/WS origins; development keeps
+  them for Vite HMR.
+- Windows GitHub Actions workflow: hosted Ruff + SDK-independent pytest +
+  Studio build; manual self-hosted job for full SDK tests and Electron smoke.
+- Release fixture test keeps examples/harbor source-only (34 files, no build/
+  or .owvn/) and checks it opens with format version 1, 14 assets, and no
+  validation errors.
+- scripts/benchmark.py provides a repeatable core seed/load/validate/compile
+  measurement. It is not yet a performance gate.
+- Ruff 0.11.13 pinned; ten existing lint findings removed.
+- docs/STAGE-8-READINESS.md records CI setup, Stage 8 gates, and non-claims.
+
 Stage 1-6 behavior remains intact.
 
 ================================================================================
@@ -205,7 +240,7 @@ Python test suite:
   $env:RENPY_SDK='D:/Descargas/Descargas/renpy-8.5.3-sdk'
   ./.venv/Scripts/python.exe -m pytest -o addopts= -q
 
-  161 passed in 73.88s
+  163 passed in 179.48s
 
 Environment doctor:
 
@@ -213,7 +248,7 @@ Environment doctor:
 
   10 pass, 0 warn, 0 fail
   Python 3.12.10, Pydantic 2.14.4, Node 26.13.0, npm 11.20.0
-  11 locked Python packages, Ren'Py 8.5.3.26051504, clean project audit
+  12 locked Python packages, Ren'Py 8.5.3.26051504, clean project audit
 
 Sample validation and compile:
 
@@ -250,8 +285,8 @@ Studio build:
   npm run build
 
   TypeScript typecheck passed
-  68 modules transformed
-  renderer 310.50 kB (91.63 kB gzip)
+  69 modules transformed
+  renderer 311.25 kB (92.02 kB gzip)
   React Flow 203.43 kB (66.47 kB gzip)
   CSS 44.27 kB (8.80 kB gzip)
   Vite and Electron builds passed
@@ -261,13 +296,14 @@ Studio smoke:
   $env:RENPY_SDK='D:/Descargas/Descargas/renpy-8.5.3-sdk'
   npm run smoke
 
-  37 checks passed
+  38 checks passed
 
 The smoke checks were:
   core status ready; project opened; Overview, Presentation, Build & test,
   Advanced, and AI Writer; Advanced custom save/create/check/delete; AI endpoint failure surfaced; AI
   apply rejects an unknown token; all 13 content views; localization lineId
-  round trip; project reopen; project audit; backup preview; backup restore
+  round trip; unsaved-change navigation guard; project reopen; project audit;
+  backup preview; backup restore
   round trip; RPC catalog; rejection of an outside advanced path, a write to
   authored content, an unknown backup, and a missing project; compile of 46
   files in the temporary copy.
@@ -287,6 +323,18 @@ The real-SDK integration tests cover probe/version checks, lint parsing, test
 execution, and unsupported-SDK rejection. The six generated suites are
 regression/smoke coverage derived from the sample; they are not a general
 Ren'Py test framework and do not claim full engine coverage.
+
+Static and hosted-slice checks:
+
+  ./.venv/Scripts/python.exe -m ruff check packages tests scripts
+  ./.venv/Scripts/python.exe -m pytest -o addopts= -q -m "not integration"
+
+  Ruff: All checks passed
+  157 passed, 4 deselected in 87.15s
+
+CI configuration (.github/workflows/ci.yml) was YAML-parsed locally. The hosted
+workflow and the manual self-hosted integration job have not run on GitHub, so
+no remote-CI result is claimed.
 
 ================================================================================
 6. SAMPLE AND FILE STATE
@@ -327,6 +375,15 @@ temporary copies, which were removed.
 - AI proposals are memory-only, tokenized, time-limited, and content-version
   checked. Apply rechecks under the project lock and uses backup-first writes.
 - Sidecar crashes reject pending calls and restart with bounded backoff.
+- Git tracks authored source, docs, tests, and build scripts only. Virtual
+  environments, dependencies, generated build/dist output, editor metadata, and
+  backups are ignored.
+- Packaged Electron builds ignore development test hooks and environment
+  overrides, run the renderer sandboxed, deny new windows/navigation, validate
+  IPC senders and core method names, and serve a production CSP without Vite
+  origins.
+- Unsaved Studio edits prompt before destructive navigation. New records are
+  dirty until saved; a declined prompt leaves the editor state intact.
 
 ================================================================================
 8. KNOWN LIMITS
@@ -356,21 +413,31 @@ temporary copies, which were removed.
 - There is no operation journal; atomic writes, backups, and validation-on-load
   are the recovery path.
 - The plugin host and content-pack import/export are deferred.
-- There is no installer, code signing, or remote collaboration.
-- The project is verified in the current Windows workspace; a clean-machine CI
-  matrix and macOS/Linux release checks remain future work.
+- There is no installer, code signing, frozen Python sidecar, auto-update, or
+  remote collaboration.
+- The project is verified in the current Windows workspace. CI configuration
+  exists, but the hosted workflow and self-hosted SDK job have not run on
+  GitHub; a clean-machine install matrix and macOS/Linux checks remain Stage 8.
+- Performance measurements are a coarse local benchmark, not yet documented
+  budgets or an automated regression gate.
+- The Git repository has no configured remote. The history and tags are local
+  until a remote is added.
 
 ================================================================================
 9. NEXT STAGE CANDIDATES
 ================================================================================
 
-Stage 7 is complete for the agreed AI-assisted authoring scope. The next
-increment should be a separate decision:
+Stage 7 is complete for the agreed AI-assisted authoring scope. Stage 8
+readiness hardening is applied, but Stage 8 release engineering has not started.
+The next increment should be a separate decision:
+- Stage 8A: frozen sidecar, installer, signing/checksums, clean-VM install and
+  uninstall, packaged update/recovery behavior;
+- Stage 8B: compatibility matrix, save/migration fixtures, performance budgets,
+  security/accessibility review, and cross-platform decision;
 - plugin manifest and out-of-process host with explicit permissions;
 - content-pack import/export with dry-run diff, conflict reporting, and backup
   integration;
 - translation import with stable line IDs;
-- packaging, code signing, and a clean-machine matrix;
 - AI patch workflows, streaming, or retrieval only after the approval boundary
   is extended deliberately.
 
@@ -390,5 +457,7 @@ dialogue against a user-supplied local or HTTPS endpoint.
 
 The sample is source-only, the test, lint, suite, build, doctor, smoke, and live
 model evidence is green for this workspace, and Stage 1-6 behavior remains
-intact. This is a strong, honest vertical slice - not a finished commercial
-product and not a claim of full Ren'Py coverage.
+intact. The repository now has history, CI scaffolding, unsaved-change
+protection, and a production-oriented Electron boundary. This is a strong,
+honest vertical slice - not a finished commercial product, not a signed
+installer, and not a claim of full Ren'Py coverage.
