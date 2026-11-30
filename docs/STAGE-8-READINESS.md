@@ -1,11 +1,15 @@
 # Stage 8 readiness
 
-**Status:** pre-Stage-8 hardening applied. Stage 8 release engineering is **not**
-complete. Ren'Py target: **8.5.3**. Verified platform: **Windows**.
+**Status:** historical pre-Stage-8 checkpoint. Stage 8 release engineering is
+recorded in `docs/STAGE-8.md`; this file preserves the readiness findings and
+the gates that existed before packaging. Ren'Py target: **8.5.3**. Verified
+platform: **Windows x64**.
 
 This record covers the work done after Stage 7 and before Stage 8 formally
-starts. It is a checkpoint, not a release claim. The product still has no
-installer, signing, frozen Python sidecar, or automated clean-machine run.
+started. It is a checkpoint, not a release claim. At the time of writing the
+product had no installer, signing, frozen Python sidecar, or automated
+clean-machine run. Several of those gates are now closed; see `STAGE-8.md` for
+the current evidence and the genuinely open limits.
 
 ## Why this checkpoint exists
 

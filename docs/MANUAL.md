@@ -1,14 +1,22 @@
 # Open World VN Builder — user manual
 
-This manual covers the shipped Stage 7 Studio and headless CLI for Ren'Py 8.5.3. For the exact support boundary, read `docs/SUPPORTED-FEATURES.md`.
+This manual covers the shipped Stage 8 Studio and headless CLI for Ren'Py 8.5.3. For the exact support boundary, read `docs/SUPPORTED-FEATURES.md`; for release and installer evidence, read `docs/STAGE-8.md`.
 
 ## 1. Requirements
 
-- Windows 10/11 (the current release target).
-- Python 3.12 and Node.js 20+.
+- Windows 10/11 x64 (the current release target).
+- Installed release: no Python or Node.js installation is required. Development/packaging from source needs Python 3.12 and Node.js 22.12+.
 - An external Ren'Py **8.5.3** SDK. The SDK is never copied into a project or modified.
-- No separate Ren'Py install is needed to create, validate, or compile a project. Lint, tests, and launch need the SDK.
+- No separate Ren'Py install is needed to create, validate, compile, or audit a project. Lint, generated tests, and launch need the SDK.
 - Optional AI drafting needs an OpenAI-compatible endpoint. A local KoboldCpp, llama.cpp, LM Studio, or Ollama server is recommended; no model is bundled.
+
+### Installed release
+
+1. Verify `OpenWorldVNBuilder-Setup-0.1.0.exe` with the adjacent `SHA256SUMS.txt`.
+2. Run the installer. It is per-user, installs without administrator rights by default, and lets you choose the directory.
+3. Launch **Open World VN Builder** from the Start menu or desktop shortcut.
+
+The build is unsigned, so Windows SmartScreen may ask for confirmation. The installed app includes Electron, the frozen Python sidecar, and the OWVN framework. Uninstall removes the application directory but preserves `%APPDATA%\owvn-studio` (settings and logs are kept; projects live wherever you created them). The external Ren'Py SDK is still required for lint, tests, and launch; set it in **Build & test**.
 
 The repository virtual environment is the recommended Python environment:
 
@@ -23,12 +31,14 @@ For a manual install, use `pip install -r requirements.lock` followed by `pip in
 
 ### Clean-machine checklist
 
-On a machine with Python 3.12 and Node.js 20+ but no repository environment:
+For a packaged release, verify the artifact hash, install it, launch it, create and compile a project, then uninstall. The app must work without Python, Node.js, or a Ren'Py SDK; lint/test/launch still require the SDK. This procedure has been run on the current Windows host but **not** in a clean VM; do not treat it as a clean-machine certification until that run is attached to `docs/STAGE-8.md`.
+
+For development from a checkout, on a machine with Python 3.12 and Node.js 22.12+ but no repository environment:
 
 1. From the checkout root, run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\bootstrap.ps1`.
 2. Set `RENPY_SDK` to the external 8.5.3 SDK and run `.\.venv\Scripts\owvn.exe doctor --sdk $env:RENPY_SDK`.
 3. Run `.\.venv\Scripts\python.exe -m pytest -o addopts= -q`.
-4. In `apps\studio`, run `npm run build` and then `npm run smoke`.
+4. In `apps\studio`, run `npm run build`, `npm run smoke`, and (for packaging) `npm run dist`.
 5. Open `examples\harbor`, compile, lint, and run the generated suites.
 
 The bootstrap installs the exact `requirements.lock`, the editable package without dependency resolution, and Studio from `package-lock.json`. It then runs the doctor. `-CheckOnly` verifies an existing environment and changes nothing.
@@ -295,6 +305,8 @@ build/<profile>/       generated Ren'Py project
 
 **Advanced Mode will not save.** Writes are limited to `.rpy`, `.py`, `.json`, `.md`, and `.txt` under `custom/`, with a 512 KB limit. Generated `build/` files and structured `content/` data are intentionally read-only there.
 
+**Check with Ren'Py or a build asks to trust custom code.** The project contains `.py` or `.rpy` files under `custom/`. These are executable. Review the files, then confirm once for the project; the core rejects lint, tests, and launch with error `-32013` until the Studio sends `acknowledgeCustomCode: true`. The CLI is deliberately explicit: `owvn lint`, `owvn test`, and `owvn launch` require `--trust-custom-code` after you review the files.
+
 **Check with Ren'Py cannot find the SDK.** Set the SDK root in **Build & test** or set `RENPY_SDK`. The check compiles the project before linting, so a compile or ownership error is reported first.
 
 **A build stops with an ownership error.** A generated file was edited by hand. Move custom code into `custom/`, or rebuild with **Compile with force** / `--force` if the edit is disposable.
@@ -325,6 +337,12 @@ that ID already exists; choose another title.
 
 **The Studio window is blank after a build.** Run `npm run build` in `apps/studio` before `npm start`; `npm run dev` serves the renderer from Vite.
 
+**Windows says the installer is unsafe.** The artifact is unsigned. Verify the SHA-256 against `SHA256SUMS.txt` and the release manifest before choosing **More info → Run anyway**. Do not disable SmartScreen globally.
+
+**The installed app says the bundled core is missing.** The sidecar was not installed or was quarantined. Reinstall the app and check that `resources\sidecar\owvn-core.exe` exists beside the executable. The error message includes the exact expected path.
+
+**The installed app will not start a second copy.** This is intentional: the single-instance lock focuses the existing window. If the existing process is wedged, end it in Task Manager before relaunching.
+
 ## 12. Verification commands used for this release
 
 ```powershell
@@ -334,9 +352,11 @@ $env:RENPY_SDK = "D:\Descargas\Descargas\renpy-8.5.3-sdk"
 cd apps\studio
 npm run build
 npm run smoke
+npm run pack
+npm run smoke:packaged
 ```
 
-The Studio smoke harness currently performs 38 checks, including core readiness, AI Writer navigation/failure paths, the unsaved-change guard, audit, backup preview, and negative RPC paths. The status report records the exact pass counts and remaining limits.
+`npm run smoke` performs 40 checks, including keyboard skip/dialog behavior, core readiness, AI Writer navigation/failure paths, the unsaved-change guard, audit, backup preview, and negative RPC paths. `npm run smoke:packaged` launches the frozen, packaged app and checks the window, renderer, core handshake, project create/reopen/validate/compile/audit, startup log, and frozen mode. Build the installer with `npm run dist`; see `docs/STAGE-8.md` for the install/upgrade/uninstall and checksum procedure.
 
 Run lint and the SDK-independent suite with:
 
@@ -345,4 +365,4 @@ Run lint and the SDK-independent suite with:
 ./.venv/Scripts/python.exe -m pytest -o addopts= -q -m "not integration"
 ```
 
-`docs/STAGE-8-READINESS.md` documents the hosted CI job, the manual self-hosted SDK job, and the release gates that remain open.
+`docs/STAGE-8.md` documents the release artifacts, security/accessibility review, compatibility/performance gates, and remaining limits. `docs/STAGE-8-READINESS.md` remains the historical pre-Stage-8 checkpoint.

@@ -2,7 +2,7 @@
 
 **Product version:** 0.1.0  
 **Engine target:** Ren'Py 8.5.3 (exact; the SDK is external)  
-**Status:** Stage 7 AI-assisted authoring complete (focused scope); Stage 8 readiness hardening applied. Packaging and signing are not yet implemented.
+**Status:** Stage 8 release engineering complete for an unsigned Windows x64 build. Packaging is implemented; Authenticode signing is not.
 
 This page is the support boundary for the current build. It is deliberately narrower than the long-term architecture proposal. If a behavior is not listed here, treat it as unsupported until a stage document says otherwise.
 
@@ -21,7 +21,8 @@ This page is the support boundary for the current build. It is deliberately narr
 | Read-only backup restore preview | Supported (Stage 6.5) |
 | Project audit for orphaned/unregistered assets | Supported (Stage 6.5) |
 | Exact dependency lock, bootstrap, and environment doctor | Supported (Stage 6.5) |
-| Standalone installer / code signing | Not yet |
+| Standalone NSIS installer (Windows x64) | Supported, per-user; unsigned |
+| Code signing / auto-update | Not yet |
 | Git integration or built-in version control | Not yet |
 
 ## Authoring kinds
@@ -145,11 +146,14 @@ narrator lines with a warning. Providers are described further in
 - Startup waits for a core readiness handshake; calls time out per method, pending calls fail cleanly on exit, and the sidecar restarts with bounded backoff. Core status is shown in the studio and logged to a rotating file.
 - Unsaved edits prompt before project open, view changes, refresh, entity selection, theme replacement, and closing the window. New records count as dirty until saved.
 - The Electron shell enables renderer sandboxing, denies new windows and renderer navigation, validates that IPC comes from the main frame, restricts core method names, and ignores development overrides in packaged builds.
+- The packaged app runs a frozen Python sidecar with a bundled `framework/`; Python, Node.js, and the Ren'Py SDK are not required for create/validate/compile/audit.
+- Custom `.py`/`.rpy` files under `custom/` require a Studio trust confirmation before lint, tests, or launch; the RPC core rejects those calls without the matching acknowledgement, and the CLI requires `--trust-custom-code`.
+- Project format/schema and runtime save-schema versions are checked; newer project formats are rejected before any write, and newer saves are logged and left unchanged rather than migrated backward.
 - Development builds permit Vite HMR origins in the CSP; production builds allow `connect-src 'self'` only.
 - Assisted Mode requires no coding.
 - Advanced Mode lists build, content, and custom files with an owner/editable badge. Generated `build/` output and structured `content/` JSON stay read-only; files under `custom/` are editable.
 - The Studio discovers the repository virtual environment automatically; `OWVN_PYTHON` can override it.
-- A permanent 38-check Electron smoke harness covers navigation, core readiness, AI Writer navigation/failure paths, advanced file lifecycle, a dialogue line-ID edit/save/reopen, the unsaved-change navigation guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile (`npm run smoke`).
+- A permanent 40-check Electron smoke harness covers keyboard skip/dialog behavior, navigation, core readiness, AI Writer navigation/failure paths, advanced file lifecycle, a dialogue line-ID edit/save/reopen, the unsaved-change navigation guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile (`npm run smoke`).
 
 ## Advanced Mode
 
@@ -185,13 +189,15 @@ narrator lines with a warning. Providers are described further in
 - Save/load compatibility across incompatible content removals.
 - Shops, negotiation, pathfinding, diagonal movement, branching scene timelines, or sprite animation editing.
 - Translation import/application.
-- In-process untrusted plugins, content-pack import/export, and installer packaging. The versioned extension contract exists, but the plugin host does not.
+- In-process untrusted plugins and content-pack import/export. The versioned extension contract exists, but the plugin host does not.
+- Authenticode signing, auto-update, a clean-VM certification, and non-Windows installers. The Stage 8 installer is unsigned and Windows x64 only.
 - AI streaming, tool calling, embeddings/retrieval, automatic scene wiring, or generated choices.
 - A full visual compositor for sprite layers.
 
 ## Related documents
 
 - `docs/MANUAL.md` — hands-on usage.
+- `docs/STAGE-8.md` — release engineering, installer evidence, security/accessibility review, and remaining limits.
 - `docs/STAGE-7.md` — AI-assisted authoring scope, provider contract, verification, and limits.
 - `docs/STAGE-6.5.md` — hardening scope, verification, and residual limits.
 - `docs/RPC.md` — protocol catalog, errors, and extension boundary.

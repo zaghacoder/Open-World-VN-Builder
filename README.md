@@ -1,6 +1,6 @@
 # Open World Visual Novel Builder
 
-**Status: Stage 7 complete; Stage 8 readiness hardening.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, and local-first AI dialogue drafting with explicit approval.
+**Status: Stage 8 release engineering complete for an unsigned Windows x64 build.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, and local-first AI dialogue drafting with explicit approval. See `docs/STAGE-8.md` for the release evidence and remaining limits.
 
 ## What works
 
@@ -30,13 +30,17 @@
 - Export JSON Schemas for the authored model.
 - Unsaved-change guards across project open, view navigation, refresh, entity selection, theme edits, and Advanced files; a shared registry also covers window unload.
 - Electron hardening for packaged builds: development-only test hooks, renderer sandboxing, denied navigation/new windows, trusted-sender and method validation on IPC, and a production CSP without development origins.
-- Git baseline with `stage-7-baseline` and `stage-8-readiness` tags, plus a Windows CI workflow: hosted lint/unit/build and a manual self-hosted full-SDK integration job.
-- A permanent 38-check Electron smoke harness for navigation, core readiness, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, the unsaved-change guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile.
+- Frozen Python sidecar and framework bundled into a per-user NSIS installer; the packaged app needs no Python, Node, or Ren'Py SDK to create, validate, compile, and audit a project.
+- Deterministic packaging gates: frozen `app.info` handshake, repaired packaged self-test, release checksums/manifest, and a hardened Electron 45 runtime.
+- Compatibility gates for the project format, record schemas, and runtime save schema, including forward-version rejection before writes and newer saves logged without rewriting their schema version.
+- Explicit custom-code trust: `.py` / `.rpy` files under `custom/` block lint, tests, and launch until the user confirms; the core enforces the same acknowledgement (`-32013`), and the CLI requires `--trust-custom-code`.
+- Git baseline with `stage-7-baseline`, `stage-8-readiness`, and the Stage 8 release tag, plus Windows CI (hosted lint/unit/build, manual self-hosted full-SDK integration) and an unsigned release workflow.
+- A permanent 40-check Electron smoke harness for navigation, core readiness, keyboard skip/dialog behavior, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, the unsaved-change guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile.
 
 ## Requirements
 
 - Python 3.12.
-- Node.js 20+ and npm.
+- Node.js 22.12+ and npm (development and packaging only; the installed app bundles its runtime).
 - Ren'Py 8.5.3 SDK (external; set `RENPY_SDK` or pass `--sdk`). The SDK is never embedded or modified.
 - Optional for AI drafting: an OpenAI-compatible local endpoint such as KoboldCpp, llama.cpp, LM Studio, or Ollama. No model is bundled or downloaded.
 
@@ -74,6 +78,16 @@ py -3.12 -m venv .venv
 
 `bootstrap.ps1 -CheckOnly` runs the same `doctor` checks without changing the environment.
 
+## Install the Windows build
+
+The release artifact is an unsigned, per-user NSIS installer for Windows 10/11 x64:
+
+```powershell
+.\OpenWorldVNBuilder-Setup-0.1.0.exe
+```
+
+Verify it against the adjacent `SHA256SUMS.txt` before running it. Windows SmartScreen may warn because the build is not Authenticode-signed. The installed app bundles Electron, Python, and the OWVN framework; Python, Node.js, and the Ren'Py SDK are not required to create, validate, compile, or audit a project. The external Ren'Py 8.5.3 SDK is still required for lint, generated tests, and launch. User data is kept under Electron `userData` and is preserved by uninstall. See `docs/STAGE-8.md` for install, upgrade, uninstall, and release-verification details.
+
 ## Studio
 
 ```powershell
@@ -102,13 +116,17 @@ The example at `examples\harbor` contains the complete reference sample: one cha
 - `examples/harbor` — authored reference sample project (source only).
 - `tests` — unit, release-fixture, and external-SDK integration tests.
 - `scripts` — bootstrap, doctor helpers, and the coarse `benchmark.py` core benchmark.
+- `packaging` — frozen-sidecar entry point, icon generator, and build-only requirements.
+- `apps/studio/electron-builder.yml` — NSIS/unpacked packaging and bundled sidecar/framework resources.
 - `.github/workflows/ci.yml` — hosted Windows lint/unit/build and a manual self-hosted Ren'Py integration job.
-- `requirements.lock` — exact Python runtime/test pins; `scripts/bootstrap.ps1` installs them.
+- `.github/workflows/release.yml` — tag/manual unsigned installer build and checksum gate.
+- `requirements.lock` — exact Python runtime/test pins; `scripts/bootstrap.ps1` installs them. `requirements-build.lock` adds PyInstaller for packaging.
 - `docs` — architecture, stage records, RPC contract, audit, release readiness, and compatibility checklist.
 
 ## Documents
 
-- `docs/STAGE-8-READINESS.md` — pre-Stage-8 hardening record, CI setup, and release gates.
+- `docs/STAGE-8.md` — release engineering, security/accessibility review, compatibility/performance gates, installer evidence, and remaining limits.
+- `docs/STAGE-8-READINESS.md` — historical pre-Stage-8 hardening record, CI setup, and the gates this stage closed.
 - `docs/STAGE-7.md` — Stage 7 AI-assisted authoring scope, provider contract, verification, and limits.
 - `docs/STAGE-6.5.md` — Stage 6.5 hardening scope, verification, and residual limits.
 - `docs/STAGE-6.md` — Stage 6 Advanced Mode scope, verification, and limits.
@@ -144,7 +162,7 @@ The example at `examples\harbor` contains the complete reference sample: one cha
 - NPC presence comes from schedules. A character with no schedule is treated as present for encounter checks.
 - Economy is item value plus a money counter; there is no shop screen or negotiation system yet.
 - Localization is export-only: stable IDs, CSV, and JSON. Translation import/application is not implemented.
-- The studio does not yet package to a signed standalone installer, and the product is verified on Windows only. CI now covers hosted unit/build and offers a manual self-hosted SDK job; a clean-machine install matrix still needs a packaged artifact and a dedicated runner.
+- The installer is unsigned and Windows x64 only. Windows SmartScreen/Defender may warn; SHA-256 sums are published, but no Authenticode certificate is configured. A clean-VM install matrix has not been run; packaging is verified on the current Windows host, including install, upgrade, uninstall, missing-sidecar, single-instance, and sanitized-environment smoke tests. Hosted CI has not yet run because the repository has no remote.
 - Advanced mode edits only text files under `custom/` (`.rpy`, `.py`, `.json`, `.md`, `.txt`; 512 KB limit). Generated build output and authored JSON remain read-only. There is no Monaco, syntax highlighting, full-text search, diff/fork workflow, or build-profile editor.
 - Layered sprites are static layer groups. There is no authored sprite animation/ATL timeline, and the studio has no visual compositor; transparent props need artist-supplied transparent PNGs.
 - Assets are copied as-is. There is no transcoding, resizing, compression, thumbnail cache, or archive packing yet; the build copies the project's whole `assets/` tree.

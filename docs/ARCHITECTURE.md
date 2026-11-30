@@ -1,8 +1,8 @@
 # Architecture Proposal
 
-**Status:** approved; Stage 7 AI-assisted authoring implemented; Stage 8 readiness hardening applied. **Target engine:** Ren'Py 8.5.3. **YOLO:** reference only.
+**Status:** approved; Stage 7 AI-assisted authoring implemented; Stage 8 release engineering implemented for an unsigned Windows x64 build. **Target engine:** Ren'Py 8.5.3. **YOLO:** reference only.
 
-> **Implementation note (Stage 7/8 readiness):** the sections below preserve the approved design rationale and long-term direction. The shipped Studio uses React + TypeScript + Vite, React Flow, plain CSS, and no Tailwind, Radix, Monaco, or Zustand. Stage 7 adds a local-first AI dialogue client with staged, approval-gated proposals. Pre-Stage-8 hardening adds unsaved-change guards, Electron/IPC restrictions, a production CSP, Git history, and CI scaffolding; packaging is still absent. There is still no plugin host. Advanced Mode can edit custom sources, but generated output stays read-only. Section 14 records the implemented boundaries and is authoritative where the proposal differs.
+> **Implementation note (Stage 7/8 readiness):** the sections below preserve the approved design rationale and long-term direction. The shipped Studio uses React + TypeScript + Vite, React Flow, plain CSS, and no Tailwind, Radix, Monaco, or Zustand. Stage 7 adds a local-first AI dialogue client with staged, approval-gated proposals. Pre-Stage-8 hardening added unsaved-change guards, Electron/IPC restrictions, a production CSP, Git history, and CI scaffolding. Stage 8 adds a frozen Python sidecar, a per-user NSIS installer, release checksums, compatibility/performance gates, and the custom-code trust boundary; the build remains unsigned and Windows-only. There is still no plugin host. Advanced Mode can edit custom sources, but generated output stays read-only. Section 14 records the implemented boundaries and is authoritative where the proposal differs.
 
 Labels used throughout: **[Verified]** inspected in the SDK/project; **[Recommendation]** proposed design; **[Assumption]** to confirm.
 
@@ -69,7 +69,7 @@ The studio is not a Ren'Py game. The shipped game does not contain the studio, e
 | Core | Python 3.12 + Pydantic v2 | Same language as Ren'Py 3.12; schemas, validation, compiler, tests, SDK bridge. |
 | IPC | JSON-RPC 2.0 over stdio | No localhost port, no CORS, easy lifecycle, streaming notifications. |
 | Index | SQLite + FTS5 | Fast cross-entity search/references; portable cache, rebuildable. |
-| Packaging | electron-builder + PyInstaller | Signed installer; Python sidecar bundled as a one-folder app. |
+| Packaging | electron-builder + PyInstaller | Unsigned NSIS installer; Python sidecar bundled as a one-folder app. |
 | Tests | pytest, Vitest, Playwright, Ren'Py lint/test | Unit → integration → actual-engine E2E. |
 
 **Why not PySide6 alone:** a single Python UI stack is simpler to package, but a node graph, timeline, theme editor, diff view, and rich text tooling are materially slower to build and less accessible. **Why not Tauri:** smaller binaries, but adds Rust and WebView2 variability without changing the core architecture. **Why not a browser app:** fails the desktop authoring requirement and complicates local SDK/process access.
@@ -229,10 +229,10 @@ Effects are also typed: `set/add/mul`, `relationship`, `quest_stage`, `give/remo
 
 ### Schema, IDs, migrations
 
-- Canonical Python Pydantic models generate JSON Schema 2020-12 and TypeScript types. The exported schemas are checked in; an automated drift-diff CI gate remains a Stage 8 release task.
+- Canonical Python Pydantic models generate JSON Schema 2020-12 and TypeScript types. The exported schemas are checked in, and `tests/test_schema.py` compares every checked-in document with the current models so drift fails CI.
 - Semantic validators cover dangling refs, cycles, impossible conditions, event recursion, schedule overlaps, quest dead ends, duplicate labels, missing assets, type mismatches, and reachability warnings.
 - Project format and per-record schema versions are independent. Migrations are ordered, tested, and always preceded by a backup. A failed migration leaves the project untouched.
-- Runtime saves store `content_version` and `state_schema_version`. `after_load` runs idempotent migrations, never re-runs `default`, and calls `renpy.block_rollback()` if it mutates data.
+- Runtime saves store `content_version` and `schema_version` (currently 1). `after_load` backfills missing state, preserves a newer schema field with a log message, never re-runs `default`, and calls `renpy.block_rollback()` if it mutates data.
 - Saves are not promised across incompatible content removals; the compiler reports which open saves would break, and the runtime degrades unknown IDs to safe placeholders rather than crashing.
 
 ## 6. Ren'Py integration strategy
@@ -353,7 +353,7 @@ simple beats; the core builds and validates the graph. See `STAGE-7.md`.
 
 **Stage 7 — AI-assisted authoring (focused scope, complete).** Local-first OpenAI-compatible provider, project-aware dialogue drafting, server-side validation and proposal staging, explicit apply/discard, Studio AI Writer, CLI, and optional remote HTTPS providers. The plugin host and content-pack import/export remain deferred. See `STAGE-7.md`.
 
-**Stage 8 — release hardening (not started).** Performance work, signing, installers, cross-platform checks, compatibility matrix, and release QA. Pre-stage readiness closed the data-loss and Electron trust gaps and recorded the exit gates in `STAGE-8-READINESS.md`; packaging, signing, frozen-sidecar distribution, and a clean-VM run remain open. Stage 6.5 already covers the crash-recovery foundation (sidecar restart, logs, backup preview, audit).
+**Stage 8 — release hardening (complete for unsigned Windows x64).** Frozen Python sidecar and framework bundling, per-user NSIS installer, install/upgrade/uninstall verification, release checksums/manifest, custom-code trust acknowledgement, project/save schema compatibility gates, performance budgets, Electron security upgrade, and keyboard/dialog accessibility checks. Authenticode signing, auto-update, a clean-VM certification, and non-Windows packaging remain open. See `STAGE-8.md`; `STAGE-8-READINESS.md` records the pre-stage gates.
 
 Each stage expands only after the previous loop is verified end to end. A broad shell with non-functional panels is explicitly out of scope.
 
@@ -475,7 +475,8 @@ packages/core/owvn_core (Python 3.12)
 - Streaming AI responses, model tool calls, embeddings/retrieval, prompt logging, and automatic scene wiring.
 - Arbitrary `.rpy` import into structured records, or editing generated `build/` output through the Studio.
 - Translation import.
-- Installer/signing pipeline.
+- Authenticode signing and auto-update.
+- A clean-VM certification and non-Windows packaging.
 - Full Ren'Py page-coverage claim.
 
-These are not accidental omissions; they are outside the focused Stage 6–6.5 boundary recorded in `docs/SUPPORTED-FEATURES.md`, `docs/STAGE-6.md`, and `docs/STAGE-6.5.md`.
+These are not accidental omissions; they are outside the focused Stage 8 boundary recorded in `docs/SUPPORTED-FEATURES.md` and `docs/STAGE-8.md`.

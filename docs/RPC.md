@@ -95,6 +95,15 @@ token with `-32011` or `-32012`, refuses a colliding ID, then writes the record
 through the same backup-first `save_record` path as authored content. The
 Studio never applies automatically.
 
+## Custom-code confirmation
+
+`project.lint`, `project.test`, and `project.launch` refuse a project that
+contains `.py` or `.rpy` files under `custom/` unless the request includes
+`"acknowledgeCustomCode": true`. The refusal is `-32013` with
+`data.files` (first 20) and `data.count`. Compile, audit, and structured
+authoring do not execute custom code and do not require it. The Studio asks
+once per project and sends the flag; a raw CLI client must opt in explicitly.
+
 ## Errors
 
 Standard JSON-RPC errors are used for framing and unknown methods. Expected
@@ -116,6 +125,7 @@ include structured `issues` where available.
 | -32010 | AI endpoint unavailable or returned an unusable draft |
 | -32011 | AI proposal is unknown or expired |
 | -32012 | AI proposal is stale or the project changed |
+| -32013 | Custom executable code requires explicit confirmation |
 
 ## Extension boundary
 
