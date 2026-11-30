@@ -305,7 +305,6 @@ def render_assets(
 
 
 def render_dialogue(dialogue: Dialogue, bundle: ContentBundle) -> str:
-    nodes = _dialogue_nodes(dialogue)
     lines = [GENERATED_HEADER.rstrip(), "", f"# Dialogue: {dialogue.name}", ""]
     for node in dialogue.nodes:
         label = _node_label(dialogue, node)

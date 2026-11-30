@@ -16,15 +16,13 @@ from typing import Any, Iterator, TypeVar
 
 from pydantic import ValidationError as PydanticValidationError
 
-from . import __version__, paths
+from . import __version__
 from .assets import import_asset as import_asset_file
 from .assets import remove_asset as remove_asset_file
 from .bundle import ContentBundle
 from .errors import Issue, ProjectError, ValidationFailure
 from .ids import new_project_id, slugify
 from .migrations import (
-    PROJECT_FORMAT_VERSION,
-    RECORD_SCHEMA_VERSION,
     project_migrations,
     record_migrations,
 )
