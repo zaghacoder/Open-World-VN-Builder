@@ -20,6 +20,9 @@ dist/
 dist-electron/
 *.log
 
+# Packaged sidecar output (rebuilt by npm run build:sidecar)
+apps/studio/resources/sidecar/
+
 # Tooling and release output
 .ruff_cache/
 .coverage

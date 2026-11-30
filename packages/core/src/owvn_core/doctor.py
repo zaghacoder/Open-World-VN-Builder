@@ -15,7 +15,7 @@ from .sdk import detect_sdk
 from .store import ProjectStore
 
 MINIMUM_PYTHON = (3, 12)
-MINIMUM_NODE = 20
+MINIMUM_NODE = (22, 12)
 
 
 def repo_root(start: Path | None = None) -> Path | None:
@@ -66,11 +66,12 @@ def _parse_lock(path: Path) -> dict[str, str]:
     return expected
 
 
-def _major(version: str) -> int | None:
+def _node_at_least(version: str, minimum: tuple[int, int]) -> bool:
     try:
-        return int(version.lstrip("v").split(".", 1)[0])
-    except (AttributeError, ValueError):
-        return None
+        parts = version.lstrip("v").split(".")
+        return (int(parts[0]), int(parts[1])) >= minimum
+    except (AttributeError, IndexError, ValueError):
+        return False
 
 
 def run_doctor(
@@ -110,13 +111,12 @@ def run_doctor(
     if node_version is None:
         _check(checks, "node", "Node.js", "warn", "not found; Studio cannot run")
     else:
-        node_major = _major(node_version)
         _check(
             checks,
             "node",
             "Node.js",
-            "pass" if node_major is not None and node_major >= MINIMUM_NODE else "fail",
-            f"{node_version} (minimum {MINIMUM_NODE})",
+            "pass" if _node_at_least(node_version, MINIMUM_NODE) else "fail",
+            f"{node_version} (minimum {MINIMUM_NODE[0]}.{MINIMUM_NODE[1]})",
         )
     npm_version = _command_version("npm", ["--version"])
     _check(

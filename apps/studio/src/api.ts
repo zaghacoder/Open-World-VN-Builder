@@ -16,7 +16,7 @@ declare global {
         filters?: { name: string; extensions: string[] }[]
       ): Promise<string | null>;
       reveal(target: string): Promise<void>;
-      appInfo(): Promise<{ version: string; repoRoot: string; python: string }>;
+      appInfo(): Promise<{ version: string; repoRoot: string; python: string; mode: "source" | "frozen" }>;
       coreStatus(): Promise<CoreStatus>;
       onCoreStatus(listener: (status: CoreStatus) => void): () => void;
     };

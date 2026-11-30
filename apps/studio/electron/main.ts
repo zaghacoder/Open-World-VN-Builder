@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -11,12 +11,48 @@ type Pending = {
 
 type CoreState = "starting" | "ready" | "stopped" | "error";
 type CoreStatus = { state: CoreState; detail: string; attempt: number };
+type CoreRuntime = {
+  mode: "source" | "frozen";
+  command: string;
+  args: string[];
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  root: string;
+};
 
 const CORE_START_TIMEOUT = 20_000;
 const CORE_CALL_TIMEOUT = 60_000;
 const CORE_MAX_RESTARTS = 5;
 const CORE_LOG_LIMIT = 2 * 1024 * 1024;
 const devMode = !app.isPackaged;
+const selfTestPath = process.env.OWVN_SELF_TEST_RESULT || undefined;
+const profileOverride = process.env.OWVN_USER_DATA_DIR;
+if (profileOverride) {
+  const resolved = path.resolve(profileOverride);
+  fs.mkdirSync(resolved, { recursive: true });
+  app.setPath("userData", resolved);
+}
+
+function startupLog(message: string): void {
+  try {
+    const file = path.join(app.getPath("userData"), "studio.log");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.appendFileSync(file, new Date().toISOString() + " [main] " + message + "\n", "utf8");
+  } catch {
+    // Startup logging must never prevent the application from opening.
+  }
+}
+
+startupLog(
+  "boot packaged=" +
+    app.isPackaged +
+    " selfTest=" +
+    Boolean(selfTestPath) +
+    " profileOverride=" +
+    Boolean(profileOverride) +
+    " version=" +
+    app.getVersion()
+);
 
 function callTimeout(method: string): number {
   if (method === "project.test") return 600_000;
@@ -38,21 +74,14 @@ class Sidecar {
   private stabilityTimer: NodeJS.Timeout | null = null;
   private status: CoreStatus = { state: "starting", detail: "not started", attempt: 0 };
 
-  constructor(
-    private readonly repoRoot: string,
-    private readonly allowDevOverrides: boolean
-  ) {}
+  constructor(private readonly runtime: CoreRuntime) {}
 
-  pythonExecutable(): string {
-    if (this.allowDevOverrides && process.env.OWVN_PYTHON) return process.env.OWVN_PYTHON;
-    const candidates = [
-      path.join(this.repoRoot, ".venv", "Scripts", "python.exe"),
-      path.join(this.repoRoot, ".venv", "bin", "python"),
-    ];
-    for (const candidate of candidates) {
-      if (fs.existsSync(candidate)) return candidate;
-    }
-    return process.platform === "win32" ? "python" : "python3";
+  coreExecutable(): string {
+    return this.runtime.command;
+  }
+
+  runtimeMode(): "source" | "frozen" {
+    return this.runtime.mode;
   }
 
   getStatus(): CoreStatus {
@@ -147,15 +176,23 @@ class Sidecar {
   }
 
   private spawn(): void {
-    const env: NodeJS.ProcessEnv = { ...process.env, PYTHONIOENCODING: "utf-8" };
-    const core = path.join(this.repoRoot, "packages", "core", "src");
-    if (fs.existsSync(core)) {
-      env.PYTHONPATH = env.PYTHONPATH ? core + path.delimiter + env.PYTHONPATH : core;
+    const { command, args, cwd, env } = this.runtime;
+    if (
+      this.runtime.mode === "frozen" &&
+      (!path.isAbsolute(command) || !fs.existsSync(command))
+    ) {
+      throw new Error(
+        "Bundled OWVN core was not found at " +
+          command +
+          ". Reinstall Open World VN Builder or rebuild the sidecar."
+      );
     }
-    const child = spawn(this.pythonExecutable(), ["-m", "owvn_core.rpc"], {
-      cwd: this.repoRoot,
+    this.log("starting " + this.runtime.mode + " core: " + command);
+    const child = spawn(command, args, {
+      cwd,
       env,
       stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
     });
     this.child = child;
     this.buffer = "";
@@ -279,7 +316,17 @@ class Sidecar {
     this.child = null;
     this.ready = false;
     this.buffer = "";
-    if (child && !child.killed) child.kill();
+    if (!child || child.exitCode !== null) return;
+    if (process.platform === "win32" && child.pid) {
+      // The sidecar may own Ren'Py lint/test child processes. Kill the tree so
+      // closing Studio cannot leave an engine build running in the background.
+      spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+        stdio: "ignore",
+        windowsHide: true,
+        timeout: 5_000,
+      });
+    }
+    if (child.exitCode === null) child.kill();
   }
 
   stop(): void {
@@ -309,10 +356,65 @@ function resolveRepoRoot(): string {
   return candidates[0] ?? process.cwd();
 }
 
+function findDevelopmentPython(repoRoot: string): string {
+  if (process.env.OWVN_PYTHON) return process.env.OWVN_PYTHON;
+  const candidates = [
+    path.join(repoRoot, ".venv", "Scripts", "python.exe"),
+    path.join(repoRoot, ".venv", "bin", "python"),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return process.platform === "win32" ? "python" : "python3";
+}
+
+function resolveCoreRuntime(): CoreRuntime {
+  if (!devMode) {
+    const root = path.join(process.resourcesPath, "sidecar");
+    const command = path.join(root, process.platform === "win32" ? "owvn-core.exe" : "owvn-core");
+    const userData = app.getPath("userData");
+    fs.mkdirSync(userData, { recursive: true });
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      PYTHONIOENCODING: "utf-8",
+      PYTHONNOUSERSITE: "1",
+      PYTHONDONTWRITEBYTECODE: "1",
+      OWVN_ROOT: process.resourcesPath,
+    };
+    for (const name of [
+      "PYTHONPATH",
+      "PYTHONHOME",
+      "PYTHONSTARTUP",
+      "PYTHONUSERBASE",
+      "OWVN_PYTHON",
+      "OWVN_REPO_ROOT",
+    ]) {
+      delete env[name];
+    }
+    return { mode: "frozen", command, args: [], cwd: userData, env, root };
+  }
+
+  const repoRoot = resolveRepoRoot();
+  const env: NodeJS.ProcessEnv = { ...process.env, PYTHONIOENCODING: "utf-8" };
+  const core = path.join(repoRoot, "packages", "core", "src");
+  if (fs.existsSync(core)) {
+    env.PYTHONPATH = env.PYTHONPATH ? core + path.delimiter + env.PYTHONPATH : core;
+  }
+  return {
+    mode: "source",
+    command: findDevelopmentPython(repoRoot),
+    args: ["-m", "owvn_core.rpc"],
+    cwd: repoRoot,
+    env,
+    root: repoRoot,
+  };
+}
+
 app.disableHardwareAcceleration();
 
-const repoRoot = resolveRepoRoot();
-const sidecar = new Sidecar(repoRoot, devMode);
+const runtime = resolveCoreRuntime();
+const repoRoot = runtime.root;
+const sidecar = new Sidecar(runtime);
 let mainWindow: BrowserWindow | null = null;
 
 async function createWindow(): Promise<void> {
@@ -335,8 +437,8 @@ async function createWindow(): Promise<void> {
   window.on("closed", () => {
     if (mainWindow === window) mainWindow = null;
   });
-  window.webContents.on("console-message", (_event, level, message) => {
-    console.log("[renderer:" + String(level) + "]", message);
+  window.webContents.on("console-message", (details) => {
+    console.log("[renderer:" + details.level + "]", details.message);
   });
   window.webContents.on("did-fail-load", (_event, code, description, url) => {
     console.error("[studio] load failed", code, description, url);
@@ -450,8 +552,98 @@ async function createWindow(): Promise<void> {
   }
 }
 
+async function runSelfTest(resultPath: string): Promise<void> {
+  const checks: string[] = [];
+  const root = fs.mkdtempSync(path.join(app.getPath("temp"), "owvn-selftest-"));
+  const result: Record<string, unknown> = {
+    format: "owvn-packaged-selftest",
+    formatVersion: 1,
+    appVersion: app.getVersion(),
+    packaged: app.isPackaged,
+    runtimeMode: runtime.mode,
+    core: runtime.command,
+    resources: process.resourcesPath,
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+  };
+  try {
+    await createWindow();
+    if (!mainWindow) throw new Error("Studio window was not created");
+    checks.push("window created");
+    const ui = await mainWindow.webContents.executeJavaScript(
+      "({title: document.title, root: Boolean(document.querySelector(\"#root\")), text: document.body.innerText.length})"
+    );
+    if (!ui.root || !ui.text) throw new Error("Studio renderer did not mount");
+    checks.push("renderer mounted");
+
+    const info: any = await sidecar.call("app.info");
+    if (!info || info.name !== "Open World VN Builder") throw new Error("Core handshake failed");
+    checks.push("core handshake");
+
+    const project = path.join(root, "project");
+    const created: any = await sidecar.call("project.create", {
+      path: project,
+      name: "OWVN Self Test",
+    });
+    if (!created || !created.project || created.project.formatVersion !== 1) {
+      throw new Error("Project creation returned an unexpected snapshot");
+    }
+    checks.push("project create");
+
+    const reopened: any = await sidecar.call("project.open", { path: project });
+    if (!reopened || reopened.project.id !== created.project.id) {
+      throw new Error("Project reopen returned a different project");
+    }
+    checks.push("project reopen");
+
+    const validation: any = await sidecar.call("project.validate");
+    const errors = (validation.issues || []).filter((issue: any) => issue.severity === "error");
+    if (errors.length) throw new Error("Starter project validation failed: " + JSON.stringify(errors));
+    checks.push("project validate");
+
+    const build: any = await sidecar.call("project.compile", { includeTests: true, force: true });
+    if (!build || !build.output) throw new Error("Starter project did not compile");
+    checks.push("project compile");
+
+    const audit: any = await sidecar.call("project.audit");
+    if (!audit || !Array.isArray(audit.issues)) throw new Error("Project audit returned no issues array");
+    checks.push("project audit");
+
+    result.ok = true;
+    result.checks = checks;
+    result.coreInfo = {
+      version: info.version,
+      protocolVersion: info.protocolVersion,
+      python: info.python,
+      platform: info.platform,
+      frozen: runtime.mode === "frozen",
+    };
+    result.project = { id: created.project.id, contentVersion: created.project.contentVersion };
+    result.build = { output: build.output, files: build.files };
+  } catch (error) {
+    result.ok = false;
+    result.checks = checks;
+    result.error = error instanceof Error ? error.message : String(error);
+    result.stack = error instanceof Error ? error.stack : undefined;
+  } finally {
+    sidecar.stop();
+    try {
+      fs.rmSync(root, { recursive: true, force: true });
+    } catch {
+      // A temporary project can be left behind for diagnostics; never mask the test result.
+    }
+    try {
+      fs.mkdirSync(path.dirname(resultPath), { recursive: true });
+      fs.writeFileSync(resultPath, JSON.stringify(result, null, 2) + "\n", "utf8");
+    } catch (error) {
+      console.error("[studio] could not write self-test result", error);
+    }
+    app.exit(result.ok ? 0 : 1);
+  }
+}
+
 const captureMode = devMode && Boolean(process.env.OWVN_CAPTURE_SCRIPT || process.env.OWVN_SCREENSHOT);
-const primaryInstance = captureMode || app.requestSingleInstanceLock();
+const primaryInstance = captureMode || Boolean(selfTestPath) || app.requestSingleInstanceLock();
 
 if (!primaryInstance) {
   app.quit();
@@ -501,7 +693,8 @@ if (!primaryInstance) {
     return {
       version: app.getVersion(),
       repoRoot,
-      python: sidecar.pythonExecutable(),
+      python: sidecar.coreExecutable(),
+      mode: sidecar.runtimeMode(),
     };
   });
 
@@ -513,6 +706,10 @@ if (!primaryInstance) {
   });
 
   app.whenReady().then(async () => {
+    if (selfTestPath) {
+      await runSelfTest(selfTestPath);
+      return;
+    }
     await createWindow();
     app.on("activate", async () => {
       if (BrowserWindow.getAllWindows().length === 0) await createWindow();

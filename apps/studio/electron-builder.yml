@@ -1,0 +1,51 @@
+appId: com.owvn.builder
+productName: Open World VN Builder
+copyright: Copyright (c) 2026 OWVN contributors
+
+directories:
+  output: release
+  buildResources: assets
+
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - "!**/*.map"
+  - "!node_modules/**/*"
+
+extraResources:
+  - from: resources/sidecar
+    to: sidecar
+    filter:
+      - "**/*"
+  - from: ../../framework
+    to: framework
+    filter:
+      - "**/*"
+
+asar: true
+compression: normal
+npmRebuild: false
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: assets/icon.ico
+  executableName: OpenWorldVNBuilder
+  requestedExecutionLevel: asInvoker
+  artifactName: OpenWorldVNBuilder-${version}-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Open World VN Builder
+  uninstallDisplayName: Open World VN Builder
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+  artifactName: OpenWorldVNBuilder-Setup-${version}.${ext}

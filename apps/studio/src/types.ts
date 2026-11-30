@@ -73,6 +73,7 @@ export interface ProjectSnapshot {
     themeName: string;
     counts: Record<EntityKind, number>;
     assets: { total: number; images: number; audio: number; fonts: number };
+    customCode: string[];
     warnings: string[];
   };
   issues: Issue[];

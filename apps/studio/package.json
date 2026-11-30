@@ -3,9 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "description": "Open World VN Builder desktop studio",
+  "author": "Open World VN Builder contributors",
   "main": "dist-electron/main.js",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
     "dev": "concurrently -k \"vite\" \"npm:dev:electron\"",
@@ -13,7 +14,12 @@
     "build:electron": "tsc -p tsconfig.electron.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "npm run typecheck && vite build && npm run build:electron",
+    "build:sidecar": "node scripts/build-sidecar.mjs",
+    "pack": "npm run build && npm run build:sidecar && electron-builder --dir --win --x64 --publish never",
+    "dist": "npm run build && npm run build:sidecar && electron-builder --win nsis --x64 --publish never && npm run release:checksums",
+    "release:checksums": "node scripts/release-checksums.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "smoke:packaged": "node scripts/packaged-smoke.mjs",
     "start": "electron ."
   },
   "dependencies": {
@@ -28,13 +34,15 @@
     "@vitejs/plugin-react": "^4.4.0",
     "concurrently": "^9.1.2",
     "cross-env": "^7.0.3",
-    "electron": "^36.0.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "typescript": "^5.8.3",
     "vite": "^6.3.0",
     "wait-on": "^8.0.3"
   },
   "allowScripts": {
-    "electron@36.9.5": true,
-    "esbuild@0.25.12": true
+    "electron@45.5.0": true,
+    "esbuild@0.25.12": true,
+    "electron-winstaller@5.4.0": false
   }
 }
