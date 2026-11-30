@@ -20,8 +20,9 @@ features, so they were closed before adding Stage 8 scope.
 
 - Git repository initialized on `main`; baseline commit `713564f`
   (`chore: establish Stage 7 baseline`) and tag `stage-7-baseline`.
-- Readiness work is on branch `stage-8-readiness` with separate commits for the
-  unsaved guard (`2860725`) and Electron hardening (`578f24e`).
+- Readiness work was committed separately on `stage-8-readiness` (unsaved guard
+  `2860725`, Electron hardening `578f24e`), then merged into `main` and tagged
+  `stage-8-readiness`.
 - `.gitignore` excludes `.venv/`, `node_modules/`, Vite/Electron output, Python
   caches, `.owvn/`, `.ruff_cache/`, coverage, and release/artifact folders.
 - No generated build output, editor state, sample backups, or SDK files are

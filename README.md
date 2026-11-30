@@ -30,7 +30,7 @@
 - Export JSON Schemas for the authored model.
 - Unsaved-change guards across project open, view navigation, refresh, entity selection, theme edits, and Advanced files; a shared registry also covers window unload.
 - Electron hardening for packaged builds: development-only test hooks, renderer sandboxing, denied navigation/new windows, trusted-sender and method validation on IPC, and a production CSP without development origins.
-- Git baseline with a stage tag and a Windows CI workflow: hosted lint/unit/build, plus a manual self-hosted full-SDK integration job.
+- Git baseline with `stage-7-baseline` and `stage-8-readiness` tags, plus a Windows CI workflow: hosted lint/unit/build and a manual self-hosted full-SDK integration job.
 - A permanent 38-check Electron smoke harness for navigation, core readiness, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, the unsaved-change guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile.
 
 ## Requirements

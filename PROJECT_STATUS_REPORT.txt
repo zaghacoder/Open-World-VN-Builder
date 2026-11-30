@@ -50,7 +50,7 @@ owvn doctor reports 10 pass, 0 warn, 0 fail with the SDK and sample project,
 including 12 pinned Python packages (Ruff is now pinned for CI).
 
 Git is initialized on main with baseline tag stage-7-baseline and readiness
-work on branch stage-8-readiness. A Windows CI workflow now runs hosted
+checkpoint tag stage-8-readiness. A Windows CI workflow now runs hosted
 lint/unit/build and exposes a manual self-hosted full-SDK job. The integration
 job has not run on a hosted runner yet; local evidence is green.
 
@@ -164,7 +164,8 @@ Stage 7 - AI-assisted authoring (focused scope)
 
 Stage 8 readiness - pre-stage hardening (not Stage 8 release work)
 - Git initialized on main; baseline commit 713564f tagged stage-7-baseline;
-  readiness changes committed separately on branch stage-8-readiness.
+  readiness changes committed separately and merged into main under tag
+  stage-8-readiness.
 - .gitignore covers Python/Node environments, build and dist output, .owvn
   editor state, caches, coverage, and release/artifact folders.
 - Shared Studio unsaved-change registry guards project open, new project,
