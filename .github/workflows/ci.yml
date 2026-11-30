@@ -33,10 +33,13 @@ jobs:
           python -m pip install -e . --no-deps
       - name: Lint
         shell: pwsh
-        run: python -m ruff check packages tests
+        run: python -m ruff check packages tests scripts
       - name: Unit tests without the external SDK
         shell: pwsh
         run: python -m pytest -o addopts= -q -m "not integration"
+      - name: Performance budget
+        shell: pwsh
+        run: python scripts/benchmark.py --records 250 --check
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
