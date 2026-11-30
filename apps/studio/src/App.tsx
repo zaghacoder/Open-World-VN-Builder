@@ -23,6 +23,7 @@ import {
   type EntityKind,
   type ProjectSnapshot,
 } from "./types";
+import { confirmDiscardChanges } from "./unsaved";
 
 type View = "overview" | EntityKind | "presentation" | "build" | "advanced" | "ai";
 
@@ -44,6 +45,17 @@ export default function App() {
   const notify = (message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(null), 2400);
+  };
+
+  const navigate = (next: View) => {
+    if (next === view) return;
+    if (!confirmDiscardChanges("switch views")) return;
+    setView(next);
+  };
+
+  const startNewProject = () => {
+    if (!confirmDiscardChanges("start a new project")) return;
+    setShowNew(true);
   };
 
   useEffect(() => {
@@ -92,8 +104,9 @@ export default function App() {
     setError(null);
   };
 
-  const doOpen = async (path: string) => {
+  const doOpen = async (path: string, guard = true) => {
     if (!path) return;
+    if (guard && !confirmDiscardChanges("open another project")) return;
     setBusy(true);
     setError(null);
     try {
@@ -107,12 +120,14 @@ export default function App() {
   };
 
   const browseAndOpen = async () => {
+    if (!confirmDiscardChanges("open another project")) return;
     const folder = await pickFolder("Open an OWVN project folder");
-    if (folder) await doOpen(folder);
+    if (folder) await doOpen(folder, false);
   };
 
   const refresh = async () => {
     if (!snapshot) return;
+    if (!confirmDiscardChanges("reload from disk")) return;
     try {
       setSnapshot(await refreshProject());
     } catch (caught) {
@@ -129,7 +144,7 @@ export default function App() {
           setOpenPath={setOpenPath}
           onOpen={doOpen}
           onBrowse={browseAndOpen}
-          onNew={() => setShowNew(true)}
+          onNew={startNewProject}
           busy={busy}
           error={error}
         />
@@ -140,7 +155,7 @@ export default function App() {
         <Overview
           snapshot={snapshot}
           onSnapshot={setSnapshot}
-          go={setView}
+          go={navigate}
           notify={notify}
           sdkPath={sdkPath}
         />
@@ -202,7 +217,7 @@ export default function App() {
             <button className="button ghost" onClick={refresh} title="Re-read the project from disk">Refresh</button>
           )}
           <button className="button ghost" onClick={browseAndOpen} disabled={busy}>Open</button>
-          <button className="button primary" onClick={() => setShowNew(true)} disabled={busy}>New project</button>
+          <button className="button primary" onClick={startNewProject} disabled={busy}>New project</button>
         </div>
       </header>
 
@@ -219,17 +234,17 @@ export default function App() {
         <aside className="sidebar">
           <nav>
             <span className="nav-label">Project</span>
-            <NavItem label="Overview" icon="◈" active={view === "overview"} onClick={() => setView("overview")} />
+            <NavItem label="Overview" icon="◈" active={view === "overview"} onClick={() => navigate("overview")} />
             <NavItem
               label="Presentation"
               icon="✦"
               count={snapshot?.assets.assets.length}
               active={view === "presentation"}
-              onClick={() => setView("presentation")}
+              onClick={() => navigate("presentation")}
             />
-            <NavItem label="AI Writer" icon="⌁" active={view === "ai"} onClick={() => setView("ai")} />
-            <NavItem label="Build & test" icon="▷" active={view === "build"} onClick={() => setView("build")} />
-            <NavItem label="Advanced" icon="⌘" active={view === "advanced"} onClick={() => setView("advanced")} />
+            <NavItem label="AI Writer" icon="⌁" active={view === "ai"} onClick={() => navigate("ai")} />
+            <NavItem label="Build & test" icon="▷" active={view === "build"} onClick={() => navigate("build")} />
+            <NavItem label="Advanced" icon="⌘" active={view === "advanced"} onClick={() => navigate("advanced")} />
             <span className="nav-label">Content</span>
             {KIND_ORDER.map((kind) => (
               <NavItem
@@ -238,7 +253,7 @@ export default function App() {
                 icon={ICONS[kind]}
                 count={snapshot?.entities[kind]?.length}
                 active={view === kind}
-                onClick={() => setView(kind)}
+                onClick={() => navigate(kind)}
               />
             ))}
           </nav>

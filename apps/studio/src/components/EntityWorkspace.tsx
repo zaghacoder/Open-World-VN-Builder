@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "../api";
+import { confirmDiscardChanges, useDirtyGuard } from "../unsaved";
 import {
   ApiError,
   KIND_SINGULAR,
@@ -961,7 +962,17 @@ export default function EntityWorkspace({
     [records, filter]
   );
 
+  const persisted = !isNew && selectedId ? records.find((record) => record.id === selectedId) : null;
+  const dirty = useMemo(() => {
+    if (!draft) return false;
+    if (isNew) return true;
+    return !persisted || JSON.stringify(draft) !== JSON.stringify(persisted);
+  }, [draft, isNew, persisted]);
+  useDirtyGuard("entity:" + kind, dirty);
+
   const select = (record: ProjectRecord) => {
+    if (!isNew && record.id === selectedId) return;
+    if (!confirmDiscardChanges("select another record")) return;
     setSelectedId(record.id);
     setDraft(clone(record));
     setIsNew(false);
@@ -971,6 +982,7 @@ export default function EntityWorkspace({
   };
 
   const startNew = () => {
+    if (!confirmDiscardChanges("create another record")) return;
     setSelectedId(null);
     setDraft(blankRecord(kind, snapshot));
     setIsNew(true);
