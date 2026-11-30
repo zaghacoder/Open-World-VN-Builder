@@ -1,0 +1,36 @@
+{
+  "description": "A small encounter when the player returns to the harbor.",
+  "entry": "g1",
+  "extensions": {},
+  "id": "harbor_greeting",
+  "name": "Back at the Harbor",
+  "nodes": [
+    {
+      "choices": [],
+      "effects": [],
+      "id": "g1",
+      "next": "g2",
+      "speaker": "mara",
+      "sprite": {
+        "action": "show",
+        "attributes": [
+          "happy"
+        ],
+        "sprite": "mara_harbor"
+      },
+      "text": "Back already? The fog missed you.",
+      "type": "say"
+    },
+    {
+      "choices": [],
+      "effects": [],
+      "id": "g2",
+      "type": "end"
+    }
+  ],
+  "schemaVersion": 1,
+  "tags": [
+    "starter",
+    "encounter"
+  ]
+}

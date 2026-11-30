@@ -1,0 +1,197 @@
+# Supported features
+
+**Product version:** 0.1.0  
+**Engine target:** Ren'Py 8.5.3 (exact; the SDK is external)  
+**Status:** Stage 7 AI-assisted authoring complete (focused scope)
+
+This page is the support boundary for the current build. It is deliberately narrower than the long-term architecture proposal. If a behavior is not listed here, treat it as unsupported until a stage document says otherwise.
+
+## Project lifecycle
+
+| Capability | Status |
+| --- | --- |
+| Create a project headlessly or in the Studio | Supported |
+| Open, validate, compile, lint, test, launch | Supported |
+| Stable string IDs for projects and every content record | Supported |
+| JSON Schemas for the authored model | Supported |
+| Per-record schema versions and project format version | Supported |
+| Forward migrations for prior authored formats | Supported, with backup-first behavior |
+| Source/build separation | Supported |
+| Automatic recovery snapshots and restore | Supported (Stage 5.5) |
+| Read-only backup restore preview | Supported (Stage 6.5) |
+| Project audit for orphaned/unregistered assets | Supported (Stage 6.5) |
+| Exact dependency lock, bootstrap, and environment doctor | Supported (Stage 6.5) |
+| Standalone installer / code signing | Not yet |
+| Git integration or built-in version control | Not yet |
+
+## Authoring kinds
+
+Thirteen record kinds are authored, validated, stored, and compiled:
+
+1. Characters
+2. Locations
+3. Variables
+4. Dialogues
+5. Events
+6. Quests
+7. Items
+8. Relationships
+9. Scenes
+10. Endings
+11. Schedules
+12. Encounters
+13. Sprites
+
+Every kind has a form editor in Assisted Mode. Dialogues additionally have a graph and node inspector. Scenes have an ordered timeline. Events, encounters, endings, scene steps, choices, and schedules use structured condition/effect rows.
+
+### Dialogue
+
+- Say, choice, jump, effect, and end nodes.
+- Stable node IDs, entry node, next/target links, choice conditions, choice effects, per-line localization IDs, speaker, text, sound, and sprite cues.
+- Visual graph with persisted node positions under `extensions.studio.positions`.
+- Save/reopen round-trips preserve camelCase authored fields; line IDs use `lineId` in the Studio and `lineId` in JSON.
+- A dialogue must keep at least one node.
+
+### Scenes and endings
+
+- Scene steps run in timeline order; a step's conditions gate that step, and effects apply before its dialogue runs.
+- Scene `location` is optional; when absent the runtime keeps the current location.
+- Ending resolution is deterministic: priority descending, then ID. The first matching ending unlocks the gallery entry.
+
+### World simulation
+
+- Directed location connections define travel; regions are labels, not separate records.
+- Clock stores day, weekday, and minute-of-day; cross-midnight schedules are allowed.
+- A character with no schedule is treated as present for encounter checks.
+- Quest stages carry `active`, `complete`, or `failed` outcomes.
+- Inventory respects `stackable`; money and item values are integers.
+- Relationships have authored dimensions and min/max bounds.
+
+## Presentation
+
+| Feature | Status |
+| --- | --- |
+| Theme colour tokens (11) | Supported |
+| Typography sizes, spacing, text scale, font asset | Supported |
+| Scene/dialogue/menu transitions and duration | Supported |
+| Music, SFX, voice volumes and fade | Supported |
+| Accessibility allow-flags, defaults, content notes | Supported |
+| Menu background | Supported |
+| Layered sprite definitions and per-line sprite cues | Supported (static layers) |
+| Location/scene backgrounds | Supported |
+| Image asset preview and audio playback in the Studio | Supported (Stage 5.5 audio preview) |
+| Live in-game theme preview / contrast checker | Not yet |
+| Sprite animation or ATL timeline authoring | Not yet |
+
+Fullscreen backgrounds use `fit "cover"`; images whose aspect ratio differs from the project are cropped rather than letterboxed.
+
+## Assets
+
+- Import copies a file into `assets/`, hashes it with SHA-256, records MIME/size/image dimensions, and registers it in `assets/registry.json`.
+- Identical content is idempotent; filename collisions keep the extension.
+- Registered paths are relative to `assets/`. The compiler also accepts and normalizes a leading `assets/`.
+- Deletion is blocked while the asset is referenced by authored content or the theme.
+- Image and audio previews are available in the Studio. Preview payloads are capped at 12 MB.
+- Builds copy the project's whole `assets/` directory. There is no transcoding, resizing, thumbnail cache, or archive packing.
+
+## Conditions and effects
+
+Conditions are a typed, flat AND list. Supported condition types:
+
+- variable comparison
+- quest stage
+- item count
+- relationship dimension
+- time (weekday and/or daypart)
+- money
+
+Supported effects: set/add variable, set quest stage, give/remove item, change relationship, advance time, change money, play music, play sound, stop music.
+
+Conditions do not form an arbitrary boolean tree in the authoring UI or model. Effects do not run scripts or call arbitrary Ren'Py labels from the structured editor.
+
+## Localization
+
+- Every say/choice line receives a stable localization ID, with optional manual override.
+- Export writes CSV and JSON catalogs with a `lineCount` summary.
+- Translation import and translated-text injection are **not** implemented; localization is export-only.
+
+## AI-assisted authoring
+
+| Capability | Status |
+| --- | --- |
+| OpenAI-compatible `/v1/models` and `/v1/chat/completions` | Supported |
+| Loopback HTTP and remote HTTPS endpoints | Supported |
+| API key header and `OWVN_AI_API_KEY` fallback | Supported |
+| Redirects, URL credentials, query strings, and fragments | Refused |
+| Project-aware dialogue prompt and compact context | Supported |
+| Model JSON beats to validated dialogue graph | Supported |
+| One automatic retry for malformed JSON | Supported |
+| Staged proposals, 15-minute TTL, content-version check | Supported |
+| Explicit Apply/Discard in Studio and `--apply` CLI | Supported |
+| Streaming, tool calls, embeddings, retrieval, prompt log | Not yet |
+| Choices, scene wiring, sprites, effects, or translation generation | Not yet |
+
+Generated dialogues are linear say chains plus an `end` node. The model may
+not invent characters, assets, effects, or targets. Unknown speakers become
+narrator lines with a warning. Providers are described further in
+`docs/STAGE-7.md` and `docs/RPC.md`.
+## Studio
+
+- Electron desktop shell with a React/TypeScript renderer.
+- Project overview, AI Writer, 13 content workspaces, presentation, build/test, and Advanced views.
+- All writes go through the Python core over line-delimited JSON-RPC 2.0 on stdio. No localhost HTTP listener.
+- RPC protocol version 1 exposes a catalog of methods, schema versions, and capabilities; `docs/RPC.md` and ADR 0001 define the extension boundary.
+- Mutating RPC calls and builds are serialized with a project lock. The desktop app holds a single-instance lock, but a cross-process project lease is not yet implemented.
+- Startup waits for a core readiness handshake; calls time out per method, pending calls fail cleanly on exit, and the sidecar restarts with bounded backoff. Core status is shown in the studio and logged to a rotating file.
+- Assisted Mode requires no coding.
+- Advanced Mode lists build, content, and custom files with an owner/editable badge. Generated `build/` output and structured `content/` JSON stay read-only; files under `custom/` are editable.
+- The Studio discovers the repository virtual environment automatically; `OWVN_PYTHON` can override it.
+- A permanent 37-check Electron smoke harness covers navigation, core readiness, AI Writer navigation/failure paths, advanced file lifecycle, a dialogue line-ID edit/save/reopen, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile (`npm run smoke`).
+
+## Advanced Mode
+
+- Read-only viewer for generated build output and authored content.
+- Editor for hand-written `.rpy`, `.py`, `.json`, `.md`, and `.txt` files under `custom/`.
+- Line-numbered editor with unsaved-change prompts, reload, `Ctrl+S`, create, and delete.
+- **Check with Ren'Py** saves, compiles, runs lint through the external SDK, and renders parsed diagnostics with file/line.
+- Writes are limited to `custom/`, resolved inside the project, UTF-8 only, and capped at 512 KB. NUL bytes and unsupported suffixes are rejected. Symlinked/junction paths are refused.
+- Existing custom files are backed up before overwrite or delete; backups can be restored from the regular backup panel.
+- No Monaco/syntax highlighting, full-text search, diff viewer, fork workflow, or build-profile editor yet.
+
+## Diagnostics and ownership
+
+- Ren'Py lint output is parsed into `{severity, code, message, path, line, source}` diagnostics.
+- Ren'Py 8.5.3 exits `0` even when lint reports problems; the parsed report, not the exit code, determines `ok`.
+- Test tracebacks are parsed into a file/line diagnostic with the exception message.
+- SDK timeouts return a failed result with a structured diagnostic instead of an unstructured crash.
+- Generated files carry ownership hashes. Rebuilding over a hand-edited generated file stops unless `--force` is explicit.
+- Builds are staged atomically and include a manifest.
+
+## Backups
+
+- Every authored write takes a timestamped backup under `.owvn/backups/`.
+- `owvn backup list` and **Build & test → Backups & recovery** list newest first with reason, time, files, and size.
+- `backup.preview` / `owvn backup preview` compares each backed-up file to the current project without writing; the studio shows create/update/unchanged before restore.
+- Restore validates the backup name, restricts paths to authored sources (`project.json`, `theme.json`, `assets/registry.json`, `content/<kind>/*.json`), creates a recovery snapshot, reloads the project, and rolls everything back on failure.
+- A restore can be scoped to selected files with `--file`.
+- Restoring an older backup restores every file in that backup; it is not a three-way merge.
+
+## Explicit non-goals for this stage
+
+- Full Ren'Py language coverage or arbitrary `.rpy` parsing back into visual records.
+- Save/load compatibility across incompatible content removals.
+- Shops, negotiation, pathfinding, diagonal movement, branching scene timelines, or sprite animation editing.
+- Translation import/application.
+- In-process untrusted plugins, content-pack import/export, and installer packaging. The versioned extension contract exists, but the plugin host does not.
+- AI streaming, tool calling, embeddings/retrieval, automatic scene wiring, or generated choices.
+- A full visual compositor for sprite layers.
+
+## Related documents
+
+- `docs/MANUAL.md` — hands-on usage.
+- `docs/STAGE-7.md` — AI-assisted authoring scope, provider contract, verification, and limits.
+- `docs/STAGE-6.5.md` — hardening scope, verification, and residual limits.
+- `docs/RPC.md` — protocol catalog, errors, and extension boundary.
+- `docs/STAGE-5.5.md` — hardening scope, verification, and limits.
+- `docs/ARCHITECTURE.md` — boundaries and implementation notes.
+- `docs/RENPY-8.5.3-COVERAGE.md` — SDK compatibility checklist.

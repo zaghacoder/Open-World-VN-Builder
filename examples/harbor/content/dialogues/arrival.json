@@ -1,0 +1,160 @@
+{
+  "description": "The starter scene: a choice at the edge of the harbor.",
+  "entry": "n1",
+  "extensions": {},
+  "id": "arrival",
+  "name": "Arrival",
+  "nodes": [
+    {
+      "choices": [],
+      "effects": [],
+      "id": "n1",
+      "next": "n2",
+      "speaker": "mara",
+      "sprite": {
+        "action": "show",
+        "attributes": [
+          "neutral",
+          "lantern"
+        ],
+        "sprite": "mara_harbor"
+      },
+      "text": "The harbor is quiet tonight.",
+      "type": "say"
+    },
+    {
+      "choices": [],
+      "effects": [],
+      "id": "n2",
+      "next": "n3",
+      "sound": "audio/lantern_chime.wav",
+      "text": "A lantern burns at the end of the pier.",
+      "type": "say"
+    },
+    {
+      "choices": [],
+      "effects": [],
+      "id": "n3",
+      "next": "n4",
+      "speaker": "mara",
+      "sprite": {
+        "action": "show",
+        "attributes": [
+          "happy",
+          "lantern"
+        ],
+        "sprite": "mara_harbor"
+      },
+      "text": "Stay a while? The fog is coming in.",
+      "type": "say"
+    },
+    {
+      "choices": [
+        {
+          "conditions": [],
+          "id": "choice_stay",
+          "target": "n5",
+          "text": "Stay a while"
+        },
+        {
+          "conditions": [],
+          "id": "choice_leave",
+          "target": "n7",
+          "text": "Head home"
+        }
+      ],
+      "effects": [],
+      "id": "n4",
+      "type": "choice"
+    },
+    {
+      "choices": [],
+      "effects": [
+        {
+          "quantity": 1,
+          "type": "set_variable",
+          "value": 1,
+          "variable": "harbor_visits"
+        },
+        {
+          "quantity": 1,
+          "quest": "find_keeper",
+          "stage": "return",
+          "type": "set_quest_stage"
+        },
+        {
+          "character": "mara",
+          "dimension": "trust",
+          "quantity": 1,
+          "type": "change_relationship",
+          "value": 1
+        },
+        {
+          "asset": "audio/lantern_chime.wav",
+          "quantity": 1,
+          "type": "play_sound"
+        }
+      ],
+      "id": "n5",
+      "next": "n6",
+      "type": "effect"
+    },
+    {
+      "choices": [],
+      "effects": [],
+      "id": "n6",
+      "lineId": "mara_tide_can_wait",
+      "next": "n9",
+      "speaker": "mara",
+      "sprite": {
+        "action": "show",
+        "attributes": [
+          "happy"
+        ],
+        "sprite": "mara_harbor"
+      },
+      "text": "Then stay. The tide can wait.",
+      "type": "say"
+    },
+    {
+      "choices": [],
+      "effects": [
+        {
+          "quantity": 1,
+          "type": "set_variable",
+          "value": 0,
+          "variable": "harbor_visits"
+        }
+      ],
+      "id": "n7",
+      "next": "n8",
+      "type": "effect"
+    },
+    {
+      "choices": [],
+      "effects": [],
+      "id": "n8",
+      "next": "n9",
+      "speaker": "mara",
+      "sprite": {
+        "action": "show",
+        "attributes": [
+          "worried"
+        ],
+        "sprite": "mara_harbor"
+      },
+      "text": "Goodnight. Mind the fog.",
+      "type": "say"
+    },
+    {
+      "choices": [],
+      "effects": [],
+      "id": "n9",
+      "type": "end"
+    }
+  ],
+  "schemaVersion": 1,
+  "tags": [
+    "starter"
+  ]
+}

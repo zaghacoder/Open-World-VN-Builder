@@ -1,0 +1,19 @@
+{
+  "activity": "Keeping the lantern and watching the pier.",
+  "character": "mara",
+  "conditions": [],
+  "description": "Mara is at the harbor during the day and early evening.",
+  "endMinute": 1200,
+  "extensions": {},
+  "id": "mara_harbor_day",
+  "location": "harbor",
+  "name": "Mara keeps the harbor",
+  "priority": 0,
+  "schemaVersion": 1,
+  "startMinute": 480,
+  "tags": [
+    "starter",
+    "schedule"
+  ],
+  "weekdays": []
+}

@@ -1,0 +1,42 @@
+{
+  "conditions": [
+    {
+      "op": "==",
+      "type": "variable",
+      "value": 0,
+      "variable": "harbor_visits"
+    }
+  ],
+  "description": "The first arrival gives the player a lantern and starts the quest.",
+  "effects": [
+    {
+      "item": "lantern",
+      "quantity": 1,
+      "type": "give_item"
+    },
+    {
+      "quantity": 1,
+      "quest": "find_keeper",
+      "stage": "search",
+      "type": "set_quest_stage"
+    },
+    {
+      "character": "mara",
+      "dimension": "trust",
+      "quantity": 1,
+      "type": "change_relationship",
+      "value": 1
+    }
+  ],
+  "extensions": {},
+  "id": "lantern_welcome",
+  "name": "The Lantern at the Pier",
+  "once": true,
+  "priority": 10,
+  "schemaVersion": 1,
+  "tags": [
+    "starter",
+    "event"
+  ],
+  "trigger": "start"
+}

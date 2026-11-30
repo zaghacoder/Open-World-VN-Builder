@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "owvn-builder"
+version = "0.1.0"
+description = "Open World Visual Novel Builder core and CLI"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic==2.14.4",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.2.0",
+]
+
+[project.scripts]
+owvn = "owvn_core.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "packages/core/src"}
+
+[tool.setuptools.packages.find]
+where = ["packages/core/src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["packages/core/src"]
+addopts = "-q"
+markers = [
+  "integration: requires an external Ren'Py 8.5.3 SDK",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

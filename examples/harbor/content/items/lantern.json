@@ -1,0 +1,16 @@
+{
+  "description": "A brass lantern that still burns after the fog rolls in.",
+  "extensions": {},
+  "icon": "images/icon.png",
+  "id": "lantern",
+  "initialQuantity": 1,
+  "itemType": "key",
+  "name": "Storm Lantern",
+  "schemaVersion": 1,
+  "stackable": false,
+  "tags": [
+    "starter",
+    "inventory"
+  ],
+  "value": 5
+}

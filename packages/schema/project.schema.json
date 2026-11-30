@@ -1,0 +1,215 @@
+{
+  "$defs": {
+    "ClockSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "startDay": {
+          "default": 1,
+          "maximum": 9999,
+          "minimum": 1,
+          "title": "Startday",
+          "type": "integer"
+        },
+        "startMinute": {
+          "default": 480,
+          "maximum": 1439,
+          "minimum": 0,
+          "title": "Startminute",
+          "type": "integer"
+        },
+        "startWeekday": {
+          "default": "monday",
+          "enum": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "title": "Startweekday",
+          "type": "string"
+        }
+      },
+      "title": "ClockSettings",
+      "type": "object"
+    },
+    "EngineTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "renpy",
+          "default": "renpy",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "const": "8.5.3",
+          "default": "8.5.3",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "title": "EngineTarget",
+      "type": "object"
+    },
+    "ProjectSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "$ref": "#/$defs/ClockSettings"
+        },
+        "defaultLanguage": {
+          "default": "en",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+          "title": "Defaultlanguage",
+          "type": "string"
+        },
+        "developer": {
+          "default": true,
+          "title": "Developer",
+          "type": "boolean"
+        },
+        "historyLength": {
+          "default": 100,
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Historylength",
+          "type": "integer"
+        },
+        "resolution": {
+          "$ref": "#/$defs/Resolution"
+        },
+        "saveDirectory": {
+          "maxLength": 80,
+          "minLength": 8,
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "title": "Savedirectory",
+          "type": "string"
+        },
+        "startingMoney": {
+          "default": 0,
+          "maximum": 1000000000,
+          "minimum": 0,
+          "title": "Startingmoney",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "saveDirectory"
+      ],
+      "title": "ProjectSettings",
+      "type": "object"
+    },
+    "Resolution": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "default": 1080,
+          "maximum": 4320,
+          "minimum": 360,
+          "title": "Height",
+          "type": "integer"
+        },
+        "width": {
+          "default": 1920,
+          "maximum": 7680,
+          "minimum": 640,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "title": "Resolution",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "contentVersion": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Contentversion",
+      "type": "integer"
+    },
+    "createdWith": {
+      "default": "0.1.0",
+      "title": "Createdwith",
+      "type": "string"
+    },
+    "engine": {
+      "$ref": "#/$defs/EngineTarget"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    },
+    "format": {
+      "const": "owvn.project",
+      "default": "owvn.project",
+      "title": "Format",
+      "type": "string"
+    },
+    "formatVersion": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Formatversion",
+      "type": "integer"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9_]{1,63}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "settings": {
+      "$ref": "#/$defs/ProjectSettings"
+    },
+    "startDialogue": {
+      "default": "arrival",
+      "pattern": "^[a-z][a-z0-9_]{1,63}$",
+      "title": "Startdialogue",
+      "type": "string"
+    },
+    "startLocation": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Startlocation"
+    },
+    "startScene": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Startscene"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "settings"
+  ],
+  "title": "Project",
+  "type": "object"
+}

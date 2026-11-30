@@ -1,0 +1,52 @@
+{
+  "base": "images/base.png",
+  "character": "mara",
+  "description": "Layered harbor sprite: body, expression, and an optional lantern.",
+  "extensions": {},
+  "id": "mara_harbor",
+  "layers": [
+    {
+      "attributes": [
+        {
+          "default": true,
+          "id": "neutral",
+          "image": "images/neutral.png"
+        },
+        {
+          "default": false,
+          "id": "happy",
+          "image": "images/happy.png"
+        },
+        {
+          "default": false,
+          "id": "worried",
+          "image": "images/worried.png"
+        }
+      ],
+      "id": "face"
+    },
+    {
+      "attributes": [
+        {
+          "default": true,
+          "id": "none",
+          "image": "images/none.png"
+        },
+        {
+          "default": false,
+          "id": "lantern",
+          "image": "images/lantern.png"
+        }
+      ],
+      "id": "prop"
+    }
+  ],
+  "name": "Mara - harbor",
+  "position": "center",
+  "schemaVersion": 1,
+  "tags": [
+    "starter",
+    "harbor"
+  ],
+  "zoom": 0.92
+}

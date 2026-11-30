@@ -1,0 +1,17 @@
+{
+  "description": "How many times the player has chosen to stay.",
+  "extensions": {},
+  "id": "harbor_visits",
+  "initial": 0,
+  "maximum": 999,
+  "minimum": 0,
+  "name": "Harbor Visits",
+  "options": [],
+  "schemaVersion": 1,
+  "scope": "player",
+  "tags": [
+    "starter",
+    "state"
+  ],
+  "type": "int"
+}

@@ -1,0 +1,126 @@
+# RPC and extension contract
+
+The Studio talks to the Python core over line-delimited JSON-RPC 2.0 on stdio.
+There is no localhost listener. Each request is one JSON object on one line;
+each response is one JSON object on one line.
+
+## Handshake
+
+Call `app.info` first. It returns the application version, the integer
+`protocolVersion`, the project and record schema versions, the capability list,
+and the sorted method names.
+
+```powershell
+owvn protocol --json
+```
+
+`rpc.catalog` returns the same contract with one descriptor per method:
+
+```json
+{
+  "name": "project.create",
+  "summary": "Create a starter project",
+  "params": {"path": "string", "name": "string"},
+  "result": "ProjectSnapshot"
+}
+```
+
+The descriptor is documentation and a compatibility check, not a second
+validator. The Python models and handler checks remain authoritative.
+
+## Versioning policy
+
+- `protocolVersion` is an integer. It changes only for a breaking request or
+  response change, a removed method, or a changed error meaning.
+- Adding a method, an optional parameter, a result field, or a capability is
+  backward compatible and does not bump the protocol version.
+- Method removal or a required-parameter change bumps the version and is
+  announced in the stage documentation.
+- `schemaVersions.project` and `schemaVersions.record` come from the migration
+  registry. A client must refuse a document newer than it understands; the core
+  already refuses newer project and record formats.
+- Plugins and future clients must declare the protocol version and capabilities
+  they require. They must not import Python internals as their integration
+  surface. See `docs/adr/0001-extension-contract.md`.
+
+## Method groups
+
+| Group | Methods |
+| --- | --- |
+| Application | `app.info`, `rpc.catalog`, `sdk.detect` |
+| Project | `project.create`, `project.open`, `project.close`, `project.snapshot`, `project.update`, `project.validate`, `project.audit` |
+| Authoring | `theme.save`, `entity.create`, `entity.save`, `entity.delete` |
+| Assets | `asset.import`, `asset.preview`, `asset.delete` |
+| Build and run | `project.compile`, `project.lint`, `project.test`, `project.launch`, `project.reveal` |
+| Localization | `localization.export` |
+| Recovery | `backup.list`, `backup.preview`, `backup.restore` |
+| Advanced Mode | `advanced.files`, `advanced.read`, `advanced.write`, `advanced.delete` |
+| AI authoring | `ai.status`, `ai.propose`, `ai.apply`, `ai.discard` |
+
+## AI proposals
+
+`ai.status` probes an OpenAI-compatible `/v1` endpoint and returns the loaded
+model list. A transport failure is reported as `{"ok": false, "error": ...}` so
+a status panel can show it without treating the endpoint as a bad request.
+
+`ai.propose` accepts `operation: "dialogue.draft"`, a prompt (at most 4,000
+characters), an optional title, and a provider:
+
+```json
+{
+  "baseUrl": "http://127.0.0.1:5001/v1",
+  "model": "",
+  "apiKey": "",
+  "temperature": 0.7,
+  "maxTokens": 900,
+  "timeout": 120
+}
+```
+
+HTTP is accepted only for loopback hosts; remote endpoints must use HTTPS.
+Redirects are refused so an API key cannot be forwarded to another origin.
+The key is never returned in a result or stored in the project. An empty key
+falls back to `OWVN_AI_API_KEY`.
+
+The model returns dialogue beats, not an arbitrary graph. The core resolves
+speaker IDs against the project, creates stable node IDs and a terminating
+`end` node, validates the resulting `Dialogue`, and stages it in memory. A
+proposal contains a random token, the canonical record, warnings, usage, and
+the `contentVersion` it was drafted from. Proposals expire after 15 minutes,
+are capped at 12, and are cleared when the project is opened, closed, or
+restored.
+
+`ai.apply` is the only write step. It rejects a missing, expired, or stale
+token with `-32011` or `-32012`, refuses a colliding ID, then writes the record
+through the same backup-first `save_record` path as authored content. The
+Studio never applies automatically.
+
+## Errors
+
+Standard JSON-RPC errors are used for framing and unknown methods. Expected
+builder failures use the server range and include a message; validation errors
+include structured `issues` where available.
+
+| Code | Meaning |
+| --- | --- |
+| -32700 | Parse error |
+| -32600 | Invalid request or JSON-RPC version |
+| -32601 | Unknown method |
+| -32602 | Invalid parameter shape |
+| -32603 | Unexpected internal error |
+| -32000 | Expected builder failure (validation, compile, SDK, project) |
+| -32002 | No project is open |
+| -32004 | Unknown record, file, or asset |
+| -32005 | Unsafe, unsupported, too large, or non-text content |
+| -32006 | Path outside the Advanced Mode boundary |
+| -32010 | AI endpoint unavailable or returned an unusable draft |
+| -32011 | AI proposal is unknown or expired |
+| -32012 | AI proposal is stale or the project changed |
+
+## Extension boundary
+
+The stable extension surface is the protocol above plus the documented JSON
+formats and the generated-file ownership hashes. It is not the Python module
+layout. Future plugin work must be additive to this catalog, must operate on
+`custom/` or through authoring RPC methods, and must never edit `build/` or
+authored `content/` directly.

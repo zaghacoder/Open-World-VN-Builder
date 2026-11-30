@@ -1,0 +1,223 @@
+"""Stable JSON-RPC protocol metadata for the headless core.
+
+The catalog is descriptive, not a runtime validator. It is the contract that
+Studio, CLI, and future extension clients can inspect before calling methods.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from . import __version__
+from .migrations import PROJECT_FORMAT_VERSION, RECORD_SCHEMA_VERSION
+
+RPC_PROTOCOL_VERSION = 1
+
+CAPABILITIES = (
+    "projects",
+    "structured-authoring",
+    "compile",
+    "lint",
+    "renpy-tests",
+    "localization-export",
+    "backup-restore",
+    "advanced-custom-edit",
+    "project-audit",
+    "ai-assisted-authoring",
+)
+
+# ``params`` uses descriptive type names rather than a schema language. Each
+# call is still validated by the models or explicit checks in the handler.
+METHODS: dict[str, dict[str, Any]] = {
+    "app.info": {
+        "summary": "Application, protocol, schema, and capability information",
+        "params": {},
+        "result": "AppInfo",
+    },
+    "rpc.catalog": {
+        "summary": "Machine-readable RPC catalog",
+        "params": {},
+        "result": "RpcCatalog",
+    },
+    "sdk.detect": {
+        "summary": "Detect and validate the external Ren'Py 8.5.3 SDK",
+        "params": {"path": "string"},
+        "result": "SdkInfo",
+    },
+    "project.create": {
+        "summary": "Create a starter project",
+        "params": {"path": "string", "name": "string"},
+        "result": "ProjectSnapshot",
+    },
+    "project.open": {
+        "summary": "Open an existing project",
+        "params": {"path": "string"},
+        "result": "ProjectSnapshot",
+    },
+    "project.close": {
+        "summary": "Close the current project",
+        "params": {},
+        "result": "null",
+    },
+    "project.snapshot": {
+        "summary": "Return the current project snapshot",
+        "params": {},
+        "result": "ProjectSnapshot",
+    },
+    "project.update": {
+        "summary": "Update project metadata",
+        "params": {"project": "ProjectUpdate"},
+        "result": "ProjectSnapshot",
+    },
+    "project.validate": {
+        "summary": "Re-read and validate authored content",
+        "params": {},
+        "result": "ProjectSnapshot",
+    },
+    "project.audit": {
+        "summary": "Report validation, asset, and recovery warnings without writing",
+        "params": {},
+        "result": "ProjectAudit",
+    },
+    "theme.save": {
+        "summary": "Persist presentation theme tokens",
+        "params": {"theme": "Theme"},
+        "result": "ProjectSnapshot",
+    },
+    "asset.import": {
+        "summary": "Copy and register a presentation asset",
+        "params": {"source": "string", "name": "string?", "kind": "string?", "tags": "array?", "description": "string?"},
+        "result": "ProjectSnapshot",
+    },
+    "asset.preview": {
+        "summary": "Read an imported image or audio asset for preview",
+        "params": {"id": "string"},
+        "result": "AssetPreview",
+    },
+    "asset.delete": {
+        "summary": "Remove an asset and its file",
+        "params": {"id": "string"},
+        "result": "ProjectSnapshot",
+    },
+    "project.compile": {
+        "summary": "Generate a Ren'Py build",
+        "params": {"output": "string?", "includeTests": "boolean?", "release": "boolean?", "force": "boolean?"},
+        "result": "BuildSummary",
+    },
+    "project.lint": {
+        "summary": "Compile and run Ren'Py lint",
+        "params": {"sdk": "string?", "output": "string?", "force": "boolean?"},
+        "result": "LintResult",
+    },
+    "project.test": {
+        "summary": "Compile and run generated Ren'Py test suites",
+        "params": {"sdk": "string?", "output": "string?", "suite": "string?", "force": "boolean?"},
+        "result": "TestResult",
+    },
+    "project.launch": {
+        "summary": "Compile and launch the game",
+        "params": {"sdk": "string?", "output": "string?", "force": "boolean?"},
+        "result": "LaunchResult",
+    },
+    "project.reveal": {
+        "summary": "Reveal a project-relative path in the desktop file manager",
+        "params": {"path": "string?"},
+        "result": "RevealResult",
+    },
+    "localization.export": {
+        "summary": "Export CSV and JSON localization catalogs",
+        "params": {"language": "string?", "output": "string?"},
+        "result": "LocalizationExport",
+    },
+    "entity.create": {
+        "summary": "Create a structured content record",
+        "params": {"kind": "string", "record": "object"},
+        "result": "ProjectSnapshot",
+    },
+    "entity.save": {
+        "summary": "Create or replace a structured content record",
+        "params": {"kind": "string", "record": "object"},
+        "result": "ProjectSnapshot",
+    },
+    "entity.delete": {
+        "summary": "Delete a structured content record",
+        "params": {"kind": "string", "id": "string"},
+        "result": "ProjectSnapshot",
+    },
+    "backup.list": {
+        "summary": "List recoverable backups, newest first",
+        "params": {},
+        "result": "BackupList",
+    },
+    "backup.preview": {
+        "summary": "Compare a backup with the current project before restoring",
+        "params": {"name": "string", "files": "array?"},
+        "result": "BackupPreview",
+    },
+    "backup.restore": {
+        "summary": "Restore selected backup files with rollback",
+        "params": {"name": "string", "files": "array?"},
+        "result": "BackupRestore",
+    },
+    "advanced.files": {
+        "summary": "List generated, authored, and custom text files",
+        "params": {},
+        "result": "AdvancedFiles",
+    },
+    "advanced.read": {
+        "summary": "Read a text file inside the Advanced Mode boundary",
+        "params": {"path": "string"},
+        "result": "AdvancedFile",
+    },
+    "advanced.write": {
+        "summary": "Write a custom source file with backup",
+        "params": {"path": "string", "text": "string"},
+        "result": "AdvancedWrite",
+    },
+    "advanced.delete": {
+        "summary": "Delete a custom source file with backup",
+        "params": {"path": "string"},
+        "result": "AdvancedDelete",
+    },
+    "ai.status": {
+        "summary": "Probe an OpenAI-compatible AI endpoint and list loaded models",
+        "params": {"provider": "AIProvider"},
+        "result": "AIStatus",
+    },
+    "ai.propose": {
+        "summary": "Draft a validated content change without writing the project",
+        "params": {"operation": "string", "prompt": "string", "title": "string?", "provider": "AIProvider"},
+        "result": "AIProposal",
+    },
+    "ai.apply": {
+        "summary": "Apply an explicitly approved AI proposal",
+        "params": {"token": "string"},
+        "result": "AIApply",
+    },
+    "ai.discard": {
+        "summary": "Discard a staged AI proposal",
+        "params": {"token": "string"},
+        "result": "AIDiscard",
+    },
+}
+
+
+def catalog() -> dict[str, Any]:
+    """Return the canonical, JSON-serializable protocol catalog."""
+
+    methods = []
+    for name in sorted(METHODS):
+        descriptor = METHODS[name]
+        methods.append({"name": name, **descriptor})
+    return {
+        "name": "Open World VN Builder",
+        "version": __version__,
+        "protocolVersion": RPC_PROTOCOL_VERSION,
+        "schemaVersions": {
+            "project": PROJECT_FORMAT_VERSION,
+            "record": RECORD_SCHEMA_VERSION,
+        },
+        "capabilities": list(CAPABILITIES),
+        "methods": methods,
+    }
+

@@ -1,0 +1,32 @@
+{
+  "contentVersion": 31,
+  "createdWith": "0.1.0",
+  "engine": {
+    "name": "renpy",
+    "version": "8.5.3"
+  },
+  "extensions": {},
+  "format": "owvn.project",
+  "formatVersion": 1,
+  "id": "prj_harbor_stage_two_6bf174",
+  "name": "Harbor: Stage Five",
+  "settings": {
+    "clock": {
+      "startDay": 1,
+      "startMinute": 480,
+      "startWeekday": "monday"
+    },
+    "defaultLanguage": "en",
+    "developer": true,
+    "historyLength": 100,
+    "resolution": {
+      "height": 1080,
+      "width": 1920
+    },
+    "saveDirectory": "owvn_harbor_stage_four_6bf174",
+    "startingMoney": 12
+  },
+  "startDialogue": "arrival",
+  "startLocation": "harbor",
+  "startScene": "harbor_night"
+}

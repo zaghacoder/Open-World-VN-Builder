@@ -1,0 +1,20 @@
+{
+  "ambience": "audio/harbor_ambience.wav",
+  "background": "images/harbor.png",
+  "connections": [
+    "lighthouse"
+  ],
+  "description": "A quiet harbor where the fog gathers after sunset.",
+  "extensions": {},
+  "id": "harbor",
+  "mapX": 180,
+  "mapY": 520,
+  "music": "audio/harbor_theme.wav",
+  "name": "Old Harbor",
+  "region": "North Reach",
+  "schemaVersion": 1,
+  "tags": [
+    "starter"
+  ],
+  "travelMinutes": 20
+}

@@ -1,0 +1,90 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "default": "",
+      "maxLength": 8000,
+      "title": "Description",
+      "type": "string"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    },
+    "icon": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9_./ -]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Icon"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9_]{1,63}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "initialQuantity": {
+      "default": 0,
+      "maximum": 999,
+      "minimum": 0,
+      "title": "Initialquantity",
+      "type": "integer"
+    },
+    "itemType": {
+      "default": "key",
+      "enum": [
+        "key",
+        "consumable",
+        "equipment",
+        "material"
+      ],
+      "title": "Itemtype",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "stackable": {
+      "default": true,
+      "title": "Stackable",
+      "type": "boolean"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    },
+    "value": {
+      "default": 0,
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Value",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "title": "Item",
+  "type": "object"
+}

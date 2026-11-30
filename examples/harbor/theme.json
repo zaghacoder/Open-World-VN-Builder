@@ -1,0 +1,48 @@
+{
+  "accessibility": {
+    "allowHighContrast": true,
+    "allowReducedMotion": true,
+    "contentNotes": "Contains quiet scenes about saying goodbye, coastal fog, and a lighthouse. No flashing imagery or sudden loud sounds.",
+    "defaultHighContrast": false,
+    "defaultReducedMotion": false
+  },
+  "audio": {
+    "fadeSeconds": 1.2,
+    "musicVolume": 0.65,
+    "sfxVolume": 0.8,
+    "voiceVolume": 0.9
+  },
+  "colors": {
+    "accent": "#e8b86a",
+    "accentText": "#1d1408",
+    "background": "#08111d",
+    "danger": "#e18b82",
+    "muted": "#9db0c2",
+    "overlay": "#06101ce6",
+    "success": "#8fc7a4",
+    "surface": "#101d2a",
+    "surfaceAlt": "#172839",
+    "surfaceHover": "#243a50",
+    "text": "#edf2f6"
+  },
+  "format": "owvn.theme",
+  "formatVersion": 1,
+  "menuBackground": "images/harbor.png",
+  "motion": {
+    "dialogueTransition": "dissolve",
+    "menuTransition": "dissolve",
+    "sceneTransition": "fade",
+    "transitionDuration": 0.45
+  },
+  "name": "Harbor Nocturne",
+  "typography": {
+    "bodySize": 29,
+    "defaultScale": 1.0,
+    "font": "fonts/dejavusans.ttf",
+    "headingSize": 42,
+    "lineSpacing": 1.4,
+    "maxScale": 1.8,
+    "nameSize": 35,
+    "smallSize": 18
+  }
+}

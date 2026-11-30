@@ -1,0 +1,16 @@
+{
+  "character": "mara",
+  "description": "How much Mara trusts the player.",
+  "dimension": "trust",
+  "extensions": {},
+  "id": "mara_trust",
+  "initial": 0,
+  "maximum": 10,
+  "minimum": -10,
+  "name": "Mara - Trust",
+  "schemaVersion": 1,
+  "tags": [
+    "starter",
+    "relationship"
+  ]
+}

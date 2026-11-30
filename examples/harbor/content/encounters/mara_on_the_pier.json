@@ -1,0 +1,19 @@
+{
+  "character": "mara",
+  "cooldownMinutes": 0,
+  "conditions": [],
+  "description": "A one-time greeting when the player returns to the harbor.",
+  "dialogue": "harbor_greeting",
+  "effects": [],
+  "extensions": {},
+  "id": "mara_on_the_pier",
+  "location": "harbor",
+  "name": "Mara on the Pier",
+  "once": true,
+  "priority": 5,
+  "schemaVersion": 1,
+  "tags": [
+    "starter",
+    "encounter"
+  ]
+}

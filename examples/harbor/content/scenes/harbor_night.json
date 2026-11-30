@@ -1,0 +1,39 @@
+{
+  "ambience": "audio/harbor_ambience.wav",
+  "description": "The harbor timeline: arrival, then a coda for those who stay.",
+  "extensions": {},
+  "id": "harbor_night",
+  "location": "harbor",
+  "music": "audio/harbor_theme.wav",
+  "name": "A Night at the Harbor",
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "conditions": [],
+      "dialogue": "arrival",
+      "effects": [],
+      "id": "arrival",
+      "note": "Meet Mara at the pier.",
+      "transition": "dissolve"
+    },
+    {
+      "conditions": [
+        {
+          "op": "==",
+          "quest": "find_keeper",
+          "stage": "return",
+          "type": "quest"
+        }
+      ],
+      "dialogue": "morning",
+      "effects": [],
+      "id": "morning",
+      "note": "Only after choosing to stay.",
+      "transition": "fade"
+    }
+  ],
+  "tags": [
+    "starter"
+  ],
+  "transition": "fade"
+}

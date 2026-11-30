@@ -1,0 +1,25 @@
+{
+  "description": "Mara keeps the lantern at the end of the pier.",
+  "extensions": {},
+  "id": "find_keeper",
+  "initialStage": "search",
+  "name": "Find the Keeper",
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "description": "Look for the keeper beyond the fog.",
+      "id": "search",
+      "name": "Search the pier"
+    },
+    {
+      "description": "The keeper has asked you to stay.",
+      "id": "return",
+      "name": "Stay with Mara",
+      "outcome": "complete"
+    }
+  ],
+  "tags": [
+    "starter",
+    "quest"
+  ]
+}

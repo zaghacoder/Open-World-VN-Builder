@@ -1,0 +1,80 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "character": {
+      "pattern": "^[a-z][a-z0-9_]{1,63}$",
+      "title": "Character",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 8000,
+      "title": "Description",
+      "type": "string"
+    },
+    "dimension": {
+      "default": "trust",
+      "pattern": "^[a-z][a-z0-9_]{1,63}$",
+      "title": "Dimension",
+      "type": "string"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9_]{1,63}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "initial": {
+      "default": 0,
+      "maximum": 1000,
+      "minimum": -1000,
+      "title": "Initial",
+      "type": "integer"
+    },
+    "maximum": {
+      "default": 100,
+      "maximum": 1000,
+      "minimum": -1000,
+      "title": "Maximum",
+      "type": "integer"
+    },
+    "minimum": {
+      "default": -100,
+      "maximum": 1000,
+      "minimum": -1000,
+      "title": "Minimum",
+      "type": "integer"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "character"
+  ],
+  "title": "Relationship",
+  "type": "object"
+}

@@ -1,0 +1,146 @@
+# Open World Visual Novel Builder
+
+**Status: Stage 7 AI-assisted authoring.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, and local-first AI dialogue drafting with explicit approval.
+
+## What works
+
+- Desktop studio (Electron + React) for characters, locations, variables, branching dialogues, scenes, events, endings, schedules, encounters, quests, items, relationships, sprites, theme tokens, and presentation assets.
+- Visual dialogue graph with a structured node inspector: conditional choices, line IDs, effects, and stable IDs.
+- Scene timeline for sequencing dialogue, with per-step conditions and effects.
+- Structured condition and effect editors for choices, events, scene steps, endings, and encounters, plus schedule conditions and time/money rules.
+- World editing for connected map locations, travel minutes, a starting clock and money, NPC schedules, and once-only/cooldown encounters.
+- Presentation editing for 11 theme colour tokens, typography, motion, audio defaults, accessibility notes, menu background, and asset import/preview/remove; layered sprites are authored in the Sprites workspace.
+- AI Writer for project-aware dialogue drafting through an OpenAI-compatible endpoint: connection test, model list, compact prompt, beat preview, warnings, raw JSON, and Apply/Discard. Drafts are staged server-side; Apply is the only write step.
+- Assisted mode forms plus an Advanced editor: generated build output and authored JSON stay read-only, while hand-written files under `custom/` can be created, edited, saved, deleted, and checked with Ren'Py.
+- Create, validate, and compile portable projects without the SDK.
+- Generate a playable Ren'Py 8.5.3 game with runtime state, map travel, clock/calendar, NPC presence, encounters, quests, inventory, economy, relationships, conditions, effects, start events, scene sequencing, and priority-resolved endings.
+- Themed dialogue, choice, HUD, journal, inventory, bonds, map, endings, accessibility, save/load, preferences, and main-menu screens.
+- Fullscreen location and scene backgrounds, layered sprites with expression/prop groups, per-line sprite cues and sounds, music/ambience/audio effects, and scene/step transitions.
+- Text scale, high-contrast palette, reduced-motion mode, and authored content notes.
+- Asset import with content hashes, image dimensions, flattening, duplicate detection, reference checks, and build copying.
+- Endings gallery, in-game history, and stable localization IDs with CSV/JSON export.
+- Generated Ren'Py test suites for foundation, progression (save / load / rollback), story/endings, world state/travel, presentation, and UI screens.
+- Run lint and tests through the external SDK, or launch the game.
+- Structured lint/test diagnostics with file and line, including Ren'Py's exit-zero lint quirk and process-tree termination on timeout.
+- Automatic authored-file and custom-source backups, newest-first listing, read-only restore previews, recovery snapshots, validated restore, and rollback on failure.
+- Project audit for validation errors plus orphaned and unregistered assets, available in the CLI, RPC, and Build & test.
+- JSON-RPC 2.0 sidecar over stdio; no localhost listener. A versioned protocol catalog advertises methods, schema versions, and capabilities.
+- Sidecar readiness handshake, per-method timeouts, bounded restart with backoff, status reporting in the studio, rotating logs, and a single-instance guard.
+- Exact Python dependency lock, one-command bootstrap, and an `owvn doctor` environment check.
+- Export JSON Schemas for the authored model.
+- A permanent 37-check Electron smoke harness for navigation, core readiness, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile.
+
+## Requirements
+
+- Python 3.12.
+- Node.js 20+ and npm.
+- Ren'Py 8.5.3 SDK (external; set `RENPY_SDK` or pass `--sdk`). The SDK is never embedded or modified.
+- Optional for AI drafting: an OpenAI-compatible local endpoint such as KoboldCpp, llama.cpp, LM Studio, or Ollama. No model is bundled or downloaded.
+
+## Quick start
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
+.\.venv\Scripts\owvn.exe doctor
+
+.\.venv\Scripts\owvn.exe init examples\Demo --name "Demo"
+.\.venv\Scripts\owvn.exe validate examples\Demo
+.\.venv\Scripts\owvn.exe compile examples\Demo
+.\.venv\Scripts\owvn.exe lint examples\Demo --sdk "D:\path\to\renpy-8.5.3-sdk"
+.\.venv\Scripts\owvn.exe test examples\Demo --sdk "D:\path\to\renpy-8.5.3-sdk"
+```
+
+`compile` never needs the SDK. `lint`, `test`, and `launch` do; set `RENPY_SDK` to avoid repeating `--sdk`.
+
+AI drafting is optional and separate:
+
+```powershell
+.\.venv\Scripts\owvn.exe ai status --base-url http://127.0.0.1:5001/v1
+.\.venv\Scripts\owvn.exe ai draft examples\harbor --base-url http://127.0.0.1:5001/v1 --prompt "Mara finds a mismatched cargo manifest."
+```
+
+Review the JSON, then add `--apply` to write the validated dialogue. The Studio equivalent is **AI Writer**.
+
+For a manual environment, install the exact runtime lock, then the package without resolving newer dependencies:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock
+.\.venv\Scripts\python.exe -m pip install -e . --no-deps
+```
+
+`bootstrap.ps1 -CheckOnly` runs the same `doctor` checks without changing the environment.
+
+## Studio
+
+```powershell
+cd apps\studio
+npm ci
+npm run dev
+```
+
+For a production renderer build:
+
+```powershell
+npm run build
+npm start
+```
+
+The studio finds the repository virtual environment automatically. Set `OWVN_PYTHON` to use a different Python interpreter. The Ren'Py SDK path is entered in **Build & test** and stored locally, not in the project.
+
+The example at `examples\harbor` contains the complete reference sample: one character, two connected map locations, one variable, three dialogues, a start event, a daily NPC schedule, a one-time encounter, a fetch quest with a completed outcome, a starting lantern, a relationship dimension, one scene timeline, one conditional ending, one layered sprite, a "Harbor Nocturne" theme, and 14 presentation assets (10 images, 3 audio, 1 font). It opens at the scene and starts at the harbor on Monday at 08:00 with $12.
+
+## Layout
+
+- `packages/core/src/owvn_core` — models, storage, validation, compiler, SDK bridge, RPC, CLI.
+- `apps/studio` — Electron main/preload and React renderer.
+- `framework/runtime` — Ren'Py runtime copied into builds.
+- `packages/schema` — exported JSON Schemas.
+- `examples/harbor` — authored reference sample project (source only).
+- `tests` — unit and integration tests.
+- `requirements.lock` — exact Python runtime/test pins; `scripts/bootstrap.ps1` installs them.
+- `docs` — architecture, stage records, RPC contract, audit, and compatibility checklist.
+
+## Documents
+
+- `docs/STAGE-7.md` — Stage 7 AI-assisted authoring scope, provider contract, verification, and limits.
+- `docs/STAGE-6.5.md` — Stage 6.5 hardening scope, verification, and residual limits.
+- `docs/STAGE-6.md` — Stage 6 Advanced Mode scope, verification, and limits.
+- `docs/RPC.md` — protocol handshake, method catalog, errors, and extension boundary.
+- `docs/adr/0001-extension-contract.md` — the public extension surface and plugin boundary.
+- `docs/STAGE-5.5.md` — Stage 5.5 hardening scope, verification, and known limits.
+- `docs/MANUAL.md` — setup, authoring, build/test, backups, and troubleshooting.
+- `docs/SUPPORTED-FEATURES.md` — support boundary and explicit non-goals.
+- `docs/STAGE-5.md` — Stage 5 presentation scope, semantics, verification, and known limits.
+- `docs/STAGE-4.md` — Stage 4 world scope, semantics, verification, and known limits.
+- `docs/STAGE-3.md` — Stage 3 scope, semantics, verification, and known limits.
+- `docs/STAGE-2.md` — Stage 2 vertical slice.
+- `docs/STAGE-1.md` — Stage 1 foundation.
+- `docs/ARCHITECTURE.md`
+- `docs/YOLO_AUDIT.md`
+- `docs/RENPY-8.5.3-COVERAGE.md`
+- `docs/RENPY-8.5.3-PAGE-INVENTORY.md`
+
+## Fixed constraints
+
+- Ren'Py **8.5.3** is the compatibility target.
+- The SDK is external and is never bundled, copied into the project, or modified.
+- Authored definitions, runtime state, player persistence, generated files, user scripts, and editor metadata stay separate.
+- Generated files are never overwritten after a user edits them; rebuilds stop and suggest
+  `--force` instead of silently replacing the file.
+- The YOLO project is reference material only and remains untouched.
+
+## Known limits
+
+- Stages 1–7 are a working vertical slice, not full Ren'Py coverage. The page inventory is being read incrementally; no full-coverage claim is made.
+- Scene steps are linear; conditions gate a step but do not branch the timeline. Conditions are flat AND lists.
+- Regions are labels on locations, not separate records. The map graph follows authored connections; there is no pathfinding or diagonal movement.
+- NPC presence comes from schedules. A character with no schedule is treated as present for encounter checks.
+- Economy is item value plus a money counter; there is no shop screen or negotiation system yet.
+- Localization is export-only: stable IDs, CSV, and JSON. Translation import/application is not implemented.
+- The studio does not yet package to a signed standalone installer, and the product is verified on Windows only. A clean-machine install matrix is documented but not automated in CI.
+- Advanced mode edits only text files under `custom/` (`.rpy`, `.py`, `.json`, `.md`, `.txt`; 512 KB limit). Generated build output and authored JSON remain read-only. There is no Monaco, syntax highlighting, full-text search, diff/fork workflow, or build-profile editor.
+- Layered sprites are static layer groups. There is no authored sprite animation/ATL timeline, and the studio has no visual compositor; transparent props need artist-supplied transparent PNGs.
+- Assets are copied as-is. There is no transcoding, resizing, compression, thumbnail cache, or archive packing yet; the build copies the project's whole `assets/` tree.
+- The theme editor has no live in-game preview, contrast checker, or per-background focal point. Fullscreen backgrounds use `fit "cover"` and crop at aspect mismatches.
+- AI drafting is limited to one linear dialogue proposal per request. It does not generate choices, scene wiring, sprites, audio, effects, or translations. The plugin runtime, content-pack import/export, and full migration tooling remain deferred; no in-process untrusted plugin path exists.

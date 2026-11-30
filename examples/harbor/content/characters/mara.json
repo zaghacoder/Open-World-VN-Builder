@@ -1,0 +1,14 @@
+{
+  "description": "The keeper of the lantern at the end of the pier.",
+  "dialogueColor": "#f0c987",
+  "extensions": {},
+  "id": "mara",
+  "name": "Mara",
+  "portrait": "images/portrait.png",
+  "schemaVersion": 1,
+  "tags": [
+    "starter",
+    "cast"
+  ],
+  "title": "Harbor keeper"
+}

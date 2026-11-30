@@ -1,0 +1,20 @@
+{
+  "ambience": "audio/harbor_ambience.wav",
+  "background": "images/lighthouse.png",
+  "connections": [
+    "harbor"
+  ],
+  "description": "A weathered lighthouse above the harbor.",
+  "extensions": {},
+  "id": "lighthouse",
+  "mapX": 620,
+  "mapY": 220,
+  "music": "audio/harbor_theme.wav",
+  "name": "Lantern Point",
+  "region": "North Reach",
+  "schemaVersion": 1,
+  "tags": [
+    "starter"
+  ],
+  "travelMinutes": 20
+}

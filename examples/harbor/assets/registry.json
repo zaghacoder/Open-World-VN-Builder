@@ -1,0 +1,238 @@
+{
+  "assets": [
+    {
+      "description": "Sample presentation asset generated for the harbor demo.",
+      "height": 720,
+      "id": "harbor",
+      "importedAt": "2026-11-29T17:58:07Z",
+      "kind": "image",
+      "mime": "image/png",
+      "name": "Harbor at night",
+      "path": "images/harbor.png",
+      "sha256": "8723474d285ccfc5e0101dc1da1947e211aaa723096da50628b79eaaaa02d172",
+      "size": 108116,
+      "tags": [
+        "background",
+        "harbor"
+      ],
+      "width": 1280
+    },
+    {
+      "description": "Sample presentation asset generated for the harbor demo.",
+      "height": 720,
+      "id": "lighthouse",
+      "importedAt": "2026-11-29T17:58:07Z",
+      "kind": "image",
+      "mime": "image/png",
+      "name": "Lighthouse cliff",
+      "path": "images/lighthouse.png",
+      "sha256": "91ef0a129eb2f7bcd49a3422242081eb10edc6017029510bf85064f7e3ad017e",
+      "size": 85248,
+      "tags": [
+        "background",
+        "lighthouse"
+      ],
+      "width": 1280
+    },
+    {
+      "description": "Sample presentation asset generated for the harbor demo.",
+      "height": 900,
+      "id": "base",
+      "importedAt": "2026-11-29T17:58:08Z",
+      "kind": "image",
+      "mime": "image/png",
+      "name": "Mara body",
+      "path": "images/base.png",
+      "sha256": "6f5ad82efa5e38e37c07315d1b7b9fd04b1cefeb28dcaccdc0c70ccaa999e51a",
+      "size": 12381,
+      "tags": [
+        "sprite",
+        "mara"
+      ],
+      "width": 600
+    },
+    {
+      "description": "Sample presentation asset generated for the harbor demo.",
+      "height": 900,
+      "id": "neutral",
+      "importedAt": "2026-11-29T17:58:08Z",
+      "kind": "image",
+      "mime": "image/png",
+      "name": "Mara neutral",
+      "path": "images/neutral.png",
+      "sha256": "dbfe4ba4ede58dd0c651d97071b6ab0ce3359b5da3e84ae107b2abd21ecb29c7",
+      "size": 2556,
+      "tags": [
+        "sprite",
+        "mara",
+        "expression"
+      ],
+      "width": 600
+    },
+    {
+      "description": "Sample presentation asset generated for the harbor demo.",
+      "height": 900,
+      "id": "happy",
+      "importedAt": "2026-11-29T17:58:09Z",
+      "kind": "image",
+      "mime": "image/png",
+      "name": "Mara happy",
+      "path": "images/happy.png",
+      "sha256": "a353e792a31f27302a8e46ce7203429b5c2d27cd2b9aff5a5be52013eaa10fa2",
+      "size": 3057,
+      "tags": [
+        "sprite",
+        "mara",
+        "expression"
+      ],
+      "width": 600
+    },
+    {
+      "description": "Sample presentation asset generated for the harbor demo.",
+      "height": 900,
+      "id": "worried",
+      "importedAt": "2026-11-29T17:58:10Z",
+      "kind": "image",
+      "mime": "image/png",
+      "name": "Mara worried",
+      "path": "images/worried.png",
+      "sha256": "61496038f16a611d375ca9e5d8cb2cb2d3fc889660a71b2438a20ca87f3c6e2c",
+      "size": 2721,
+      "tags": [
+        "sprite",
+        "mara",
+        "expression"
+      ],
+      "width": 600
+    },
+    {
+      "description": "Sample presentation asset generated for the harbor demo.",
+      "height": 900,
+      "id": "lantern",
+      "importedAt": "2026-11-29T17:58:10Z",
+      "kind": "image",
+      "mime": "image/png",
+      "name": "Mara lantern prop",
+      "path": "images/lantern.png",
+      "sha256": "6d3bc4366e406719c1d453dca47271b7eeb87f4c059312ae25b784131f084429",
+      "size": 11497,
+      "tags": [
+        "sprite",
+        "mara",
+        "prop"
+      ],
+      "width": 600
+    },
+    {
+      "description": "Sample presentation asset generated for the harbor demo.",
+      "id": "harbor_theme",
+      "importedAt": "2026-11-29T17:58:11Z",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "name": "Harbor nocturne",
+      "path": "audio/harbor_theme.wav",
+      "sha256": "f0b6b92f1ee4abc74fac0e1d29d16d8e7d2b2205d75178d42b4afdea3d8f8c12",
+      "size": 1764044,
+      "tags": [
+        "music",
+        "harbor"
+      ]
+    },
+    {
+      "description": "Sample presentation asset generated for the harbor demo.",
+      "id": "harbor_ambience",
+      "importedAt": "2026-11-29T17:58:12Z",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "name": "Tide ambience",
+      "path": "audio/harbor_ambience.wav",
+      "sha256": "379088777b7cbf737a740a19682095f69bf2cbf407a8975d11b911711e03572e",
+      "size": 1058444,
+      "tags": [
+        "ambience",
+        "harbor"
+      ]
+    },
+    {
+      "description": "Sample presentation asset generated for the harbor demo.",
+      "id": "lantern_chime",
+      "importedAt": "2026-11-29T17:58:12Z",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "name": "Lantern chime",
+      "path": "audio/lantern_chime.wav",
+      "sha256": "0eff87d8d49c829428fe193fa2031beea1fbb4bea44200947c5559f0c29e2de0",
+      "size": 158804,
+      "tags": [
+        "sfx"
+      ]
+    },
+    {
+      "description": "Sample presentation asset generated for the harbor demo.",
+      "id": "dejavusans",
+      "importedAt": "2026-11-29T17:58:13Z",
+      "kind": "font",
+      "mime": "application/octet-stream",
+      "name": "DejaVu Sans",
+      "path": "fonts/dejavusans.ttf",
+      "sha256": "3fdf69cabf06049ea70a00b5919340e2ce1e6d02b0cc3c4b44fb6801bd1e0d22",
+      "size": 756072,
+      "tags": [
+        "font"
+      ]
+    },
+    {
+      "description": "Sample UI asset.",
+      "height": 380,
+      "id": "portrait",
+      "importedAt": "2026-11-29T18:01:00Z",
+      "kind": "image",
+      "mime": "image/png",
+      "name": "Mara portrait",
+      "path": "images/portrait.png",
+      "sha256": "c98a273c6ed6b6e2a5b42c8d6b443a10fba74cdf2c6bac6d6553b1650aa61623",
+      "size": 6426,
+      "tags": [
+        "portrait",
+        "mara"
+      ],
+      "width": 380
+    },
+    {
+      "description": "Sample UI asset.",
+      "height": 150,
+      "id": "icon",
+      "importedAt": "2026-11-29T18:01:02Z",
+      "kind": "image",
+      "mime": "image/png",
+      "name": "Lantern icon",
+      "path": "images/icon.png",
+      "sha256": "dd4c85d833d88b33af7db9479de83e2125140e14db2a5001d243ad408be78527",
+      "size": 6197,
+      "tags": [
+        "icon",
+        "item"
+      ],
+      "width": 150
+    },
+    {
+      "description": "",
+      "height": 900,
+      "id": "none",
+      "importedAt": "2026-11-29T18:04:36Z",
+      "kind": "image",
+      "mime": "image/png",
+      "name": "No prop",
+      "path": "images/none.png",
+      "sha256": "7bbf40bd4e53ba52dc45d5c5382bfe5c108a1f0168ad01f406713c2a75c5dfe1",
+      "size": 2174,
+      "tags": [
+        "sprite",
+        "transparent"
+      ],
+      "width": 600
+    }
+  ],
+  "format": "owvn.assets",
+  "formatVersion": 1
+}

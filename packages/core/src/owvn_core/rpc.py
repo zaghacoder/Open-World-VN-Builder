@@ -1,0 +1,632 @@
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import secrets
+import sys
+import time
+import traceback
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from pydantic import ValidationError as PydanticValidationError
+
+from . import __version__
+from . import ai as ai_support
+from .compiler import build_summary, compile_project, generated_suites
+from .errors import CompileError, ProjectError, SDKError, ValidationFailure
+from .localization import export_localization
+from .models import Theme, dump
+from .protocol import METHODS, RPC_PROTOCOL_VERSION, catalog
+from .sdk import detect_sdk, find_sdk, launch_game, run_lint, run_test
+from .store import CONTENT_KINDS, CUSTOM_SUFFIXES, ProjectStore, atomic_write_text
+from .validation import issues_from_pydantic, validate_bundle
+
+
+ADVANCED_ROOTS = {"build", "content", "custom"}
+ADVANCED_MAX_BYTES = 512_000
+ADVANCED_OWNER = {"build": "generated", "content": "authored", "custom": "custom"}
+AI_PROPOSAL_TTL = 900.0
+AI_PROPOSAL_LIMIT = 12
+
+
+class RpcError(Exception):
+    def __init__(self, code: int, message: str, data: Any = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.data = data
+
+
+def _rpc_error(code: int, message: str, data: Any = None) -> RpcError:
+    return RpcError(code, message, data)
+
+
+def _issue_payload(issues) -> list[dict[str, Any]]:
+    return [
+        {
+            "severity": issue.severity,
+            "code": issue.code,
+            "message": issue.message,
+            "path": issue.path,
+        }
+        for issue in issues
+    ]
+
+
+def _exception_data(exc: BaseException) -> Any:
+    if isinstance(exc, ValidationFailure):
+        return {"issues": _issue_payload(exc.issues)}
+    return None
+
+
+def _advanced_target(
+    store: ProjectStore,
+    relative: str,
+    *,
+    writable: bool = False,
+) -> tuple[Path, str]:
+    """Resolve an Advanced Mode path and enforce its read/write boundary."""
+
+    if not relative or "\x00" in relative:
+        raise _rpc_error(-32602, "A file path is required")
+    root = store.root.resolve()
+    candidate = root / relative
+    cursor = candidate
+    while cursor != root and root in cursor.parents:
+        if cursor.is_symlink() or cursor.is_junction():
+            raise _rpc_error(-32005, "Symlinked or junction paths are not available in Advanced Mode")
+        cursor = cursor.parent
+    path = candidate.resolve()
+    if path == root or root not in path.parents:
+        raise _rpc_error(-32602, "Path is outside the project")
+    parts = path.relative_to(root).parts
+    if len(parts) < 2 or parts[0] not in ADVANCED_ROOTS:
+        raise _rpc_error(-32006, "Only build/, content/, and custom/ files are available")
+    if path.suffix.lower() not in CUSTOM_SUFFIXES:
+        raise _rpc_error(-32005, "Only .rpy, .py, .json, .md, and .txt files are supported")
+    if writable and (parts[0] != "custom" or path.suffix.lower() not in CUSTOM_SUFFIXES):
+        raise _rpc_error(-32006, "Only source files under custom/ can be written")
+    return path, Path(*parts).as_posix()
+
+
+class RpcServer:
+    def __init__(self, *, sdk: str | None = None) -> None:
+        self.store: ProjectStore | None = None
+        self.sdk_path = sdk
+        self._ai_proposals: dict[str, dict[str, Any]] = {}
+
+    def close(self) -> None:
+        self.store = None
+        self._ai_proposals.clear()
+
+    def _require_store(self) -> ProjectStore:
+        if self.store is None:
+            raise _rpc_error(-32002, "No project is open")
+        return self.store
+
+    def _snapshot(self) -> dict[str, Any]:
+        store = self._require_store()
+        project = store.project
+        issues = validate_bundle(
+            project,
+            store.bundle,
+            root=store.root,
+            theme=store.theme,
+            assets=store.assets,
+        )
+        return {
+            "root": str(store.root),
+            "project": dump(project),
+            "theme": dump(store.theme),
+            "assets": dump(store.assets),
+            "summary": store.summary(),
+            "issues": _issue_payload(issues),
+            "entities": {
+                kind: [dump(record) for record in getattr(store.bundle, kind)]
+                for kind in CONTENT_KINDS
+            },
+        }
+
+    def _sdk(self, explicit: str | None = None):
+        return find_sdk(explicit or self.sdk_path)
+
+    def _provider(self, raw: Any):
+        try:
+            return ai_support.provider_from_params(raw)
+        except ai_support.AIInputError as exc:
+            raise _rpc_error(-32602, str(exc)) from exc
+
+    def _purge_ai_proposals(self) -> None:
+        now = time.monotonic()
+        for token, proposal in list(self._ai_proposals.items()):
+            if now - proposal["created"] > AI_PROPOSAL_TTL:
+                del self._ai_proposals[token]
+
+    def _stage_ai(self, store: ProjectStore, draft: dict[str, Any]) -> dict[str, Any]:
+        self._purge_ai_proposals()
+        while len(self._ai_proposals) >= AI_PROPOSAL_LIMIT:
+            oldest = min(self._ai_proposals, key=lambda item: self._ai_proposals[item]["created"])
+            del self._ai_proposals[oldest]
+        token = "ai_" + secrets.token_urlsafe(24)
+        proposal = {
+            **draft,
+            "token": token,
+            "created": time.monotonic(),
+            "createdAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "projectRoot": str(store.root.resolve()),
+            "projectId": store.project.id,
+            "contentVersion": store.project.content_version,
+        }
+        self._ai_proposals[token] = proposal
+        return self._public_ai_proposal(proposal)
+
+    @staticmethod
+    def _public_ai_proposal(proposal: dict[str, Any]) -> dict[str, Any]:
+        return {key: value for key, value in proposal.items() if key not in {"created", "projectRoot"}}
+
+    def handle(self, method: str, params: dict[str, Any] | None) -> Any:
+        params = params or {}
+        if method == "app.info":
+            return {
+                "name": "Open World VN Builder",
+                "version": __version__,
+                "protocolVersion": RPC_PROTOCOL_VERSION,
+                "schemaVersions": catalog()["schemaVersions"],
+                "capabilities": catalog()["capabilities"],
+                "python": sys.version.split()[0],
+                "platform": sys.platform,
+                "cwd": str(Path.cwd()),
+                "methods": sorted(self.methods()),
+            }
+        if method == "rpc.catalog":
+            return catalog()
+        if method == "sdk.detect":
+            info = detect_sdk(params.get("path", ""))
+            return info.summary()
+        if method == "project.create":
+            name = str(params.get("name") or "").strip()
+            path = str(params.get("path") or "").strip()
+            if not name or not path:
+                raise _rpc_error(-32602, "project.create needs path and name")
+            self.store = ProjectStore.create(Path(path), name=name)
+            self._ai_proposals.clear()
+            return self._snapshot()
+        if method == "project.open":
+            path = str(params.get("path") or "").strip()
+            if not path:
+                raise _rpc_error(-32602, "project.open needs path")
+            self.store = ProjectStore.open(Path(path))
+            self._ai_proposals.clear()
+            return self._snapshot()
+        if method == "project.close":
+            self.close()
+            return {"ok": True}
+        if method == "project.snapshot":
+            return self._snapshot()
+        if method == "project.update":
+            store = self._require_store()
+            updates = params.get("project") or {}
+            payload = dump(store.project)
+            payload.update(updates)
+            try:
+                expected = type(store.project).model_validate(payload)
+            except PydanticValidationError as exc:
+                raise ValidationFailure(issues_from_pydantic(exc, "project.json")) from exc
+            with store.lock():
+                store.save_project(expected)
+            return self._snapshot()
+        if method == "project.validate":
+            store = self._require_store()
+            issues = validate_bundle(
+                store.project,
+                store.bundle,
+                root=store.root,
+                theme=store.theme,
+                assets=store.assets,
+            )
+            return {"issues": _issue_payload(issues), "summary": store.summary()}
+        if method == "project.audit":
+            store = self._require_store()
+            return store.audit()
+        if method == "theme.save":
+            store = self._require_store()
+            payload = params.get("theme")
+            if not isinstance(payload, dict):
+                raise _rpc_error(-32602, "theme.save needs a theme object")
+            try:
+                theme = Theme.model_validate(payload)
+            except PydanticValidationError as exc:
+                raise ValidationFailure(issues_from_pydantic(exc, "theme.json")) from exc
+            with store.lock():
+                store.save_theme(theme)
+            return self._snapshot()
+        if method == "asset.import":
+            store = self._require_store()
+            source = str(params.get("source") or "").strip()
+            if not source:
+                raise _rpc_error(-32602, "asset.import needs source")
+            tags = params.get("tags") or []
+            if not isinstance(tags, list):
+                raise _rpc_error(-32602, "asset.import tags must be a list")
+            with store.lock():
+                asset = store.import_asset(
+                    Path(source),
+                    name=params.get("name"),
+                    kind=params.get("kind"),
+                    tags=[str(tag) for tag in tags],
+                    description=str(params.get("description") or ""),
+                )
+            return {"asset": dump(asset), "snapshot": self._snapshot()}
+        if method == "asset.preview":
+            store = self._require_store()
+            asset_id = str(params.get("id") or "").strip()
+            asset = store.assets.by_id(asset_id)
+            if asset is None:
+                raise _rpc_error(-32004, f"Unknown asset: {asset_id}")
+            if asset.kind not in {"image", "audio"}:
+                raise _rpc_error(-32005, "Only image and audio assets can be previewed")
+            assets_root = (store.root / "assets").resolve()
+            path = (assets_root / asset.path).resolve()
+            if assets_root not in path.parents:
+                raise _rpc_error(-32005, "Asset path escapes the assets folder")
+            if not path.is_file():
+                raise _rpc_error(-32004, f"Asset file is missing: {asset.path}")
+            data = path.read_bytes()
+            if len(data) > 12 * 1024 * 1024:
+                raise _rpc_error(-32005, "Asset is larger than the 12 MB preview limit")
+            encoded = base64.b64encode(data).decode("ascii")
+            return {"id": asset.id, "mime": asset.mime, "dataUrl": f"data:{asset.mime};base64,{encoded}"}
+        if method == "asset.delete":
+            store = self._require_store()
+            asset_id = str(params.get("id") or "").strip()
+            if not asset_id:
+                raise _rpc_error(-32602, "asset.delete needs id")
+            with store.lock():
+                asset = store.delete_asset(asset_id)
+            return {"asset": dump(asset), "snapshot": self._snapshot()}
+        if method == "project.compile":
+            store = self._require_store()
+            with store.lock():
+                result = compile_project(
+                    store,
+                    include_tests=bool(params.get("includeTests", True)),
+                    force=bool(params.get("force", False)),
+                )
+            return build_summary(result)
+        if method == "project.lint":
+            store = self._require_store()
+            with store.lock():
+                result = compile_project(store, include_tests=True, force=bool(params.get("force", False)))
+                sdk = self._sdk(params.get("sdk"))
+                lint = run_lint(result.output, sdk)
+            return {"sdk": sdk.summary(), "build": build_summary(result), **lint.summary()}
+        if method == "project.test":
+            store = self._require_store()
+            with store.lock():
+                result = compile_project(store, include_tests=True, force=bool(params.get("force", False)))
+                sdk = self._sdk(params.get("sdk"))
+                suites = params.get("suites") or generated_suites(result.output) or [
+                    "owvn_foundation",
+                    "owvn_ui",
+                ]
+                tests = [
+                    {"suite": suite, **run_test(result.output, sdk, suite).summary()}
+                    for suite in suites
+                ]
+            return {
+                "ok": all(test["ok"] for test in tests),
+                "sdk": sdk.summary(),
+                "build": build_summary(result),
+                "tests": tests,
+            }
+        if method == "project.launch":
+            store = self._require_store()
+            with store.lock():
+                result = compile_project(store, include_tests=False, force=bool(params.get("force", False)))
+                sdk = self._sdk(params.get("sdk"))
+                process = launch_game(result.output, sdk)
+            return {"pid": process.pid, "output": str(result.output), "sdk": sdk.summary()}
+        if method == "project.reveal":
+            store = self._require_store()
+            return {"root": str(store.root)}
+        if method == "localization.export":
+            store = self._require_store()
+            output = params.get("output") or str(store.root / "localization")
+            return export_localization(
+                store.bundle,
+                output,
+                language=str(params.get("language") or "en"),
+            )
+        if method == "entity.create" or method == "entity.save":
+            store = self._require_store()
+            kind = str(params.get("kind") or "")
+            if kind not in CONTENT_KINDS:
+                raise _rpc_error(-32602, f"Unknown entity kind: {kind!r}")
+            record = params.get("record")
+            if not isinstance(record, dict):
+                raise _rpc_error(-32602, "entity.save needs a record object")
+            try:
+                model = CONTENT_KINDS[kind].model_validate(record)
+            except PydanticValidationError as exc:
+                raise ValidationFailure(
+                    issues_from_pydantic(exc, f"content/{kind}/{record.get('id', 'record')}.json")
+                ) from exc
+            with store.lock():
+                store.save_record(kind, model)
+            return self._snapshot()
+        if method == "entity.delete":
+            store = self._require_store()
+            kind = str(params.get("kind") or "")
+            if kind not in CONTENT_KINDS:
+                raise _rpc_error(-32602, f"Unknown entity kind: {kind!r}")
+            with store.lock():
+                store.delete_record(kind, str(params.get("id") or ""))
+            return self._snapshot()
+        if method == "backup.list":
+            store = self._require_store()
+            return {"backups": store.list_backups()}
+        if method == "backup.preview":
+            store = self._require_store()
+            name = str(params.get("name") or "").strip()
+            if not name:
+                raise _rpc_error(-32602, "backup.preview needs name")
+            files = params.get("files")
+            if files is not None and not isinstance(files, list):
+                raise _rpc_error(-32602, "backup.preview files must be a list")
+            return store.preview_backup(
+                name,
+                files=[str(item) for item in files] if files is not None else None,
+            )
+        if method == "backup.restore":
+            store = self._require_store()
+            name = str(params.get("name") or "").strip()
+            if not name:
+                raise _rpc_error(-32602, "backup.restore needs name")
+            files = params.get("files")
+            if files is not None and not isinstance(files, list):
+                raise _rpc_error(-32602, "backup.restore files must be a list")
+            with store.lock():
+                result = store.restore_backup(
+                    name,
+                    files=[str(item) for item in files] if files is not None else None,
+                )
+            self._ai_proposals.clear()
+            return {**result, "snapshot": self._snapshot()}
+        if method == "ai.status":
+            provider = self._provider(params.get("provider"))
+            return ai_support.status_payload(provider)
+        if method == "ai.propose":
+            store = self._require_store()
+            operation = str(params.get("operation") or "").strip()
+            if operation != "dialogue.draft":
+                raise _rpc_error(-32602, f"Unknown AI operation: {operation!r}")
+            prompt = str(params.get("prompt") or "")
+            title_value = params.get("title")
+            title = str(title_value) if title_value is not None else None
+            provider = self._provider(params.get("provider"))
+            before = store.project.content_version
+            try:
+                draft = ai_support.draft_dialogue(store, prompt=prompt, title=title, provider=provider)
+            except ai_support.AIInputError as exc:
+                raise _rpc_error(-32602, str(exc)) from exc
+            except ai_support.AIError as exc:
+                raise _rpc_error(-32010, str(exc)) from exc
+            if store.project.content_version != before:
+                raise _rpc_error(-32012, "The project changed while the AI was drafting")
+            return self._stage_ai(store, {"operation": operation, **draft})
+        if method == "ai.apply":
+            store = self._require_store()
+            token = str(params.get("token") or "").strip()
+            if not token:
+                raise _rpc_error(-32602, "ai.apply needs a proposal token")
+            self._purge_ai_proposals()
+            proposal = self._ai_proposals.get(token)
+            if proposal is None:
+                raise _rpc_error(-32011, "AI proposal is unknown or expired")
+            if (
+                proposal["projectRoot"] != str(store.root.resolve())
+                or proposal["projectId"] != store.project.id
+                or proposal["contentVersion"] != store.project.content_version
+            ):
+                del self._ai_proposals[token]
+                raise _rpc_error(-32012, "AI proposal is stale; draft it again")
+            try:
+                record = CONTENT_KINDS["dialogues"].model_validate(proposal["record"])
+            except PydanticValidationError as exc:
+                del self._ai_proposals[token]
+                raise ValidationFailure(issues_from_pydantic(exc, "AI proposal")) from exc
+            with store.lock():
+                if store.project.content_version != proposal["contentVersion"]:
+                    del self._ai_proposals[token]
+                    raise _rpc_error(-32012, "AI proposal is stale; draft it again")
+                if any(item.id == record.id for item in store.bundle.dialogues):
+                    del self._ai_proposals[token]
+                    raise _rpc_error(-32000, f"Dialogue already exists: {record.id}")
+                store.save_record("dialogues", record)
+            del self._ai_proposals[token]
+            return {
+                "ok": True,
+                "kind": "dialogues",
+                "targetId": record.id,
+                "summary": proposal["summary"],
+                "snapshot": self._snapshot(),
+            }
+        if method == "ai.discard":
+            token = str(params.get("token") or "").strip()
+            if not token:
+                raise _rpc_error(-32602, "ai.discard needs a proposal token")
+            self._purge_ai_proposals()
+            return {"discarded": self._ai_proposals.pop(token, None) is not None}
+        if method == "advanced.files":
+            store = self._require_store()
+            root = store.root.resolve()
+            files: list[dict[str, Any]] = []
+            for base in ("build", "content", "custom"):
+                directory = root / base
+                if not directory.is_dir():
+                    continue
+                for path in sorted(directory.rglob("*")):
+                    if (
+                        not path.is_file()
+                        or path.is_symlink()
+                        or path.suffix.lower() not in CUSTOM_SUFFIXES
+                    ):
+                        continue
+                    try:
+                        resolved = path.resolve()
+                        relative_path = resolved.relative_to(root)
+                    except (OSError, ValueError):
+                        continue
+                    if root not in resolved.parents or relative_path.parts[0] != base:
+                        continue
+                    cursor = path
+                    blocked = False
+                    while cursor != root and root in cursor.parents:
+                        if cursor.is_symlink() or cursor.is_junction():
+                            blocked = True
+                            break
+                        cursor = cursor.parent
+                    if blocked:
+                        continue
+                    owner = ADVANCED_OWNER[base]
+                    files.append({
+                        "path": relative_path.as_posix(),
+                        "size": resolved.stat().st_size,
+                        "kind": base,
+                        "owner": owner,
+                        "editable": owner == "custom",
+                    })
+            return {"files": files[:2000]}
+        if method == "advanced.read":
+            store = self._require_store()
+            relative = str(params.get("path") or "")
+            path, normalized = _advanced_target(store, relative)
+            if not path.is_file():
+                raise _rpc_error(-32004, f"File does not exist: {relative}")
+            if path.stat().st_size > ADVANCED_MAX_BYTES:
+                raise _rpc_error(-32005, "File is larger than the 512 KB editor limit")
+            data = path.read_bytes()
+            if len(data) > ADVANCED_MAX_BYTES:
+                raise _rpc_error(-32005, "File is larger than the 512 KB editor limit")
+            try:
+                text = data.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise _rpc_error(-32005, "File is not UTF-8 text") from exc
+            owner = ADVANCED_OWNER[normalized.split("/", 1)[0]]
+            return {
+                "path": normalized,
+                "text": text,
+                "size": len(data),
+                "owner": owner,
+                "editable": owner == "custom",
+            }
+        if method == "advanced.write":
+            store = self._require_store()
+            relative = str(params.get("path") or "")
+            text = params.get("text")
+            if not isinstance(text, str):
+                raise _rpc_error(-32602, "advanced.write needs text")
+            if "\x00" in text:
+                raise _rpc_error(-32602, "advanced.write does not accept binary text")
+            path, normalized = _advanced_target(store, relative, writable=True)
+            data = text.encode("utf-8")
+            if len(data) > ADVANCED_MAX_BYTES:
+                raise _rpc_error(-32005, "File is larger than the 512 KB editor limit")
+            if path.exists() and not path.is_file():
+                raise _rpc_error(-32602, f"Not a file: {normalized}")
+            created = not path.exists()
+            with store.lock():
+                backup = store.backup_custom_file(path, reason="custom-write")
+                atomic_write_text(path, text)
+            return {
+                "path": normalized,
+                "written": True,
+                "created": created,
+                "size": len(data),
+                "backup": str(backup) if backup else None,
+            }
+        if method == "advanced.delete":
+            store = self._require_store()
+            relative = str(params.get("path") or "")
+            path, normalized = _advanced_target(store, relative, writable=True)
+            if not path.is_file():
+                raise _rpc_error(-32004, f"File does not exist: {relative}")
+            with store.lock():
+                backup = store.backup_custom_file(path, reason="custom-delete")
+                path.unlink()
+            return {
+                "path": normalized,
+                "deleted": True,
+                "backup": str(backup) if backup else None,
+            }
+        raise _rpc_error(-32601, f"Unknown method: {method}")
+
+    def methods(self) -> list[str]:
+        return sorted(METHODS)
+
+
+def _response(request_id: Any, result: Any = None, error: RpcError | None = None) -> dict[str, Any]:
+    if error is not None:
+        payload: dict[str, Any] = {"code": error.code, "message": error.message}
+        if error.data is not None:
+            payload["data"] = error.data
+        return {"jsonrpc": "2.0", "id": request_id, "error": payload}
+    return {"jsonrpc": "2.0", "id": request_id, "result": result}
+
+
+def serve(stdin=None, stdout=None, *, sdk: str | None = None) -> int:
+    source = stdin or sys.stdin
+    sink = stdout or sys.stdout
+    server = RpcServer(sdk=sdk)
+    for line in source:
+        if not line.strip():
+            continue
+        request_id = None
+        try:
+            try:
+                request = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise _rpc_error(-32700, f"Parse error: {exc.msg}") from exc
+            if not isinstance(request, dict):
+                raise _rpc_error(-32600, "Request must be an object")
+            request_id = request.get("id")
+            if request.get("jsonrpc") != "2.0":
+                raise _rpc_error(-32600, "Only JSON-RPC 2.0 is supported")
+            method = request.get("method")
+            if not isinstance(method, str):
+                raise _rpc_error(-32600, "Request needs a method")
+            params = request.get("params")
+            if params is not None and not isinstance(params, dict):
+                raise _rpc_error(-32602, "Params must be an object or null")
+            result = server.handle(method, params)
+            response = _response(request_id, result=result)
+        except RpcError as exc:
+            response = _response(request_id, error=exc)
+        except (ProjectError, CompileError, SDKError, ValidationFailure) as exc:
+            response = _response(
+                request_id,
+                error=RpcError(-32000, str(exc), _exception_data(exc)),
+            )
+        except Exception as exc:  # pragma: no cover - defensive boundary
+            traceback.print_exc(file=sys.stderr)
+            response = _response(
+                request_id,
+                error=RpcError(-32603, f"{type(exc).__name__}: {exc}"),
+            )
+        sink.write(json.dumps(response, ensure_ascii=False) + "\n")
+        sink.flush()
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="owvn-rpc", description="OWVN JSON-RPC sidecar")
+    parser.add_argument("--sdk")
+    args = parser.parse_args(argv)
+    return serve(sdk=args.sdk)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

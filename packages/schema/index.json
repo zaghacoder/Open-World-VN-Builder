@@ -1,0 +1,20 @@
+{
+  "format": "owvn.schema-index",
+  "formatVersion": 1,
+  "schemas": {
+    "character": "character.schema.json",
+    "content-pack": "content-pack.schema.json",
+    "dialogue": "dialogue.schema.json",
+    "encounter": "encounter.schema.json",
+    "ending": "ending.schema.json",
+    "event": "event.schema.json",
+    "item": "item.schema.json",
+    "location": "location.schema.json",
+    "project": "project.schema.json",
+    "quest": "quest.schema.json",
+    "relationship": "relationship.schema.json",
+    "scene": "scene.schema.json",
+    "schedule": "schedule.schema.json",
+    "variable": "variable.schema.json"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "description": "A short coda shown only when the player chose to stay.",
+  "entry": "m1",
+  "extensions": {},
+  "id": "morning",
+  "name": "Morning After",
+  "nodes": [
+    {
+      "choices": [],
+      "effects": [],
+      "id": "m1",
+      "next": "m2",
+      "sprite": {
+        "action": "show",
+        "attributes": [
+          "neutral"
+        ],
+        "sprite": "mara_harbor"
+      },
+      "text": "By morning, the lantern has burned low.",
+      "type": "say"
+    },
+    {
+      "choices": [],
+      "effects": [],
+      "id": "m2",
+      "lineId": "mara_harbor_remembers",
+      "next": "m3",
+      "sound": "audio/lantern_chime.wav",
+      "speaker": "mara",
+      "sprite": {
+        "action": "show",
+        "attributes": [
+          "happy"
+        ],
+        "sprite": "mara_harbor"
+      },
+      "text": "You stayed. The harbor remembers that.",
+      "type": "say"
+    },
+    {
+      "choices": [],
+      "effects": [],
+      "id": "m3",
+      "type": "end"
+    }
+  ],
+  "schemaVersion": 1,
+  "tags": [
+    "starter"
+  ]
+}

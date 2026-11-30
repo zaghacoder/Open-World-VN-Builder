@@ -1,0 +1,236 @@
+from __future__ import annotations
+
+import io
+import json
+from pathlib import Path
+
+import pytest
+
+from owvn_core.errors import ValidationFailure
+from owvn_core.rpc import RpcServer, serve
+
+
+def call(server: RpcServer, method: str, params: dict | None = None):
+    return server.handle(method, params)
+
+
+def test_app_info_lists_protocol_methods() -> None:
+    server = RpcServer()
+    info = call(server, "app.info")
+    assert info["name"] == "Open World VN Builder"
+    assert info["protocolVersion"] == 1
+    assert info["schemaVersions"] == {"project": 1, "record": 1}
+    assert "advanced-custom-edit" in info["capabilities"]
+    assert "ai-assisted-authoring" in info["capabilities"]
+    assert info["methods"] == sorted(info["methods"])
+    assert "project.create" in info["methods"]
+    assert "entity.save" in info["methods"]
+    assert "rpc.catalog" in info["methods"]
+    assert {"ai.status", "ai.propose", "ai.apply", "ai.discard"} <= set(info["methods"])
+
+
+def test_rpc_catalog_matches_handshake() -> None:
+    server = RpcServer()
+    info = call(server, "app.info")
+    catalog = call(server, "rpc.catalog")
+    assert catalog["protocolVersion"] == info["protocolVersion"]
+    assert catalog["schemaVersions"] == info["schemaVersions"]
+    assert catalog["capabilities"] == info["capabilities"]
+    assert [item["name"] for item in catalog["methods"]] == info["methods"]
+    for item in catalog["methods"]:
+        assert isinstance(item["params"], dict)
+        assert item["summary"]
+        assert item["result"]
+
+
+def test_project_lifecycle_and_snapshot(tmp_path: Path) -> None:
+    server = RpcServer()
+    root = tmp_path / "harbor"
+    snapshot = call(server, "project.create", {"path": str(root), "name": "Harbor"})
+    assert snapshot["project"]["name"] == "Harbor"
+    assert snapshot["root"] == str(root.resolve())
+    assert snapshot["summary"]["counts"]["dialogues"] == 3
+    assert snapshot["summary"]["counts"]["scenes"] == 1
+    assert snapshot["summary"]["counts"]["endings"] == 1
+    assert snapshot["summary"]["counts"]["items"] == 1
+    assert snapshot["summary"]["startScene"] == "harbor_night"
+    assert {entity["id"] for entity in snapshot["entities"]["characters"]} == {"mara"}
+
+    updated = call(server, "project.update", {"project": {"name": "New Harbor"}})
+    assert updated["project"]["name"] == "New Harbor"
+    assert call(server, "project.snapshot")["project"]["name"] == "New Harbor"
+
+    reopened = RpcServer()
+    assert call(reopened, "project.open", {"path": str(root)})["project"]["name"] == "New Harbor"
+
+
+def test_localization_export_returns_files_and_line_count(tmp_path: Path) -> None:
+    server = RpcServer()
+    call(server, "project.create", {"path": str(tmp_path / "harbor"), "name": "Harbor"})
+    exported = call(server, "localization.export", {"language": "en"})
+    assert exported["lineCount"] > 0
+    assert Path(exported["csv"]).is_file()
+    assert Path(exported["json"]).is_file()
+    assert exported["language"] == "en"
+
+
+def test_entity_save_and_delete_round_trip(tmp_path: Path) -> None:
+    server = RpcServer()
+    call(server, "project.create", {"path": str(tmp_path / "harbor"), "name": "Harbor"})
+    record = {
+        "id": "tide",
+        "name": "Tide",
+        "description": "A variable",
+        "type": "int",
+        "initial": 3,
+        "minimum": 0,
+        "maximum": 10,
+        "scope": "world",
+        "tags": [],
+    }
+    snapshot = call(server, "entity.save", {"kind": "variables", "record": record})
+    assert any(item["id"] == "tide" for item in snapshot["entities"]["variables"])
+
+    deleted = call(server, "entity.delete", {"kind": "variables", "id": "tide"})
+    assert all(item["id"] != "tide" for item in deleted["entities"]["variables"])
+
+
+def test_backup_list_and_restore_round_trip(tmp_path: Path) -> None:
+    server = RpcServer()
+    snapshot = call(server, "project.create", {"path": str(tmp_path / "harbor"), "name": "Harbor"})
+    original = next(item for item in snapshot["entities"]["characters"] if item["id"] == "mara")
+    changed = {**original, "name": "Mara Changed"}
+    call(server, "entity.save", {"kind": "characters", "record": changed})
+    backups = call(server, "backup.list")["backups"]
+    assert backups
+    entry = next(item for item in backups if "content/characters/mara.json" in item["files"])
+    preview = call(server, "backup.preview", {"name": entry["name"]})
+    changed_file = next(
+        item for item in preview["files"] if item["path"] == "content/characters/mara.json"
+    )
+    assert changed_file["action"] == "update"
+    assert preview["updates"] >= 1
+    restored = call(server, "backup.restore", {"name": entry["name"]})
+    assert restored["restored"] == ["content/characters/mara.json"]
+    assert restored["recoverySnapshot"]
+    mara = next(item for item in restored["snapshot"]["entities"]["characters"] if item["id"] == "mara")
+    assert mara["name"] == original["name"]
+
+    with pytest.raises(Exception):
+        call(server, "backup.restore", {"name": "../outside"})
+    with pytest.raises(Exception):
+        call(server, "backup.restore", {"name": entry["name"], "files": "project.json"})
+
+
+def test_invalid_entity_is_reported_with_issue_data(tmp_path: Path) -> None:
+    server = RpcServer()
+    call(server, "project.create", {"path": str(tmp_path / "harbor"), "name": "Harbor"})
+    with pytest.raises(ValidationFailure) as caught:
+        call(server, "entity.save", {"kind": "items", "record": {"id": "bad", "name": "Bad", "value": -1}})
+    assert caught.value.issues
+
+
+def test_advanced_read_and_write_stays_inside_project(tmp_path: Path) -> None:
+    server = RpcServer()
+    call(server, "project.create", {"path": str(tmp_path / "harbor"), "name": "Harbor"})
+    written = call(server, "advanced.write", {"path": "custom/notes.md", "text": "# Notes\n"})
+    assert written["written"] is True
+    assert written["created"] is True
+    opened = call(server, "advanced.read", {"path": "custom/notes.md"})
+    assert opened["text"] == "# Notes\n"
+    assert opened["owner"] == "custom"
+    assert opened["editable"] is True
+    files = call(server, "advanced.files")["files"]
+    entry = next(item for item in files if item["path"] == "custom/notes.md")
+    assert entry["owner"] == "custom"
+    assert entry["editable"] is True
+
+    for path in ("../outside.txt", "project.json", "assets/registry.json", "custom/icon.png"):
+        with pytest.raises(Exception):
+            call(server, "advanced.read", {"path": path})
+    for path in ("../outside.txt", "project.json", "build/script.rpy", "custom/icon.png"):
+        with pytest.raises(Exception):
+            call(server, "advanced.write", {"path": path, "text": "no"})
+    with pytest.raises(Exception):
+        call(server, "advanced.write", {"path": "custom/large.rpy", "text": "x" * 512_001})
+    with pytest.raises(Exception):
+        call(server, "advanced.write", {"path": "custom/binary.rpy", "text": "x\x00y"})
+
+    real = tmp_path / "harbor" / "custom" / "real.rpy"
+    real.write_text("label real:\n    return\n", encoding="utf-8")
+    link = tmp_path / "harbor" / "custom" / "link.rpy"
+    try:
+        link.symlink_to(real)
+    except OSError:
+        pass
+    else:
+        assert all(item["path"] != "custom/link.rpy" for item in call(server, "advanced.files")["files"])
+        with pytest.raises(Exception):
+            call(server, "advanced.read", {"path": "custom/link.rpy"})
+        with pytest.raises(Exception):
+            call(server, "advanced.write", {"path": "custom/link.rpy", "text": "no"})
+
+
+def test_custom_edits_and_deletes_can_be_restored(tmp_path: Path) -> None:
+    server = RpcServer()
+    call(server, "project.create", {"path": str(tmp_path / "harbor"), "name": "Harbor"})
+    call(server, "advanced.write", {"path": "custom/notes.md", "text": "# One\n"})
+    call(server, "advanced.write", {"path": "custom/notes.md", "text": "# Two\n"})
+
+    backups = call(server, "backup.list")["backups"]
+    entry = next(
+        item
+        for item in backups
+        if item["reason"] == "custom-write" and "custom/notes.md" in item["files"]
+    )
+    call(server, "backup.restore", {"name": entry["name"], "files": ["custom/notes.md"]})
+    assert call(server, "advanced.read", {"path": "custom/notes.md"})["text"] == "# One\n"
+
+    deleted = call(server, "advanced.delete", {"path": "custom/notes.md"})
+    assert deleted["deleted"] is True
+    with pytest.raises(Exception):
+        call(server, "advanced.read", {"path": "custom/notes.md"})
+    deleted_backup = next(
+        item
+        for item in call(server, "backup.list")["backups"]
+        if item["reason"] == "custom-delete"
+    )
+    call(server, "backup.restore", {"name": deleted_backup["name"]})
+    assert call(server, "advanced.read", {"path": "custom/notes.md"})["text"] == "# One\n"
+
+
+def test_serve_handles_parse_and_request_errors() -> None:
+    stdin = io.StringIO(
+        "{not json\n"
+        + json.dumps({"jsonrpc": "2.0", "id": 1, "method": "nope"})
+        + "\n"
+        + json.dumps({"jsonrpc": "2.0", "id": 2, "method": "project.snapshot", "params": []})
+        + "\n"
+    )
+    stdout = io.StringIO()
+    assert serve(stdin, stdout) == 0
+    responses = [json.loads(line) for line in stdout.getvalue().splitlines()]
+    assert responses[0]["error"]["code"] == -32700
+    assert responses[0]["id"] is None
+    assert responses[1]["error"]["code"] == -32601
+    assert responses[2]["error"]["code"] == -32602
+
+
+def test_serve_exposes_validation_issue_payload(tmp_path: Path) -> None:
+    root = tmp_path / "harbor"
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "project.create", "params": {"path": str(root), "name": "Harbor"}},
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "entity.save",
+            "params": {"kind": "items", "record": {"id": "bad", "name": "Bad", "value": -1}},
+        },
+    ]
+    stdin = io.StringIO("".join(json.dumps(request) + "\n" for request in requests))
+    stdout = io.StringIO()
+    serve(stdin, stdout)
+    responses = [json.loads(line) for line in stdout.getvalue().splitlines()]
+    assert "result" in responses[0]
+    assert responses[1]["error"]["code"] == -32000
+    assert responses[1]["error"]["data"]["issues"][0]["severity"] == "error"
