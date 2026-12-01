@@ -53,6 +53,7 @@ from .models import (
     Schedule,
     Sprite,
     Theme,
+    TranslationCatalog,
     Variable,
     dump,
 )
@@ -468,6 +469,7 @@ class ProjectStore:
         self.bundle = ContentBundle()
         self.theme = Theme()
         self.assets = AssetRegistry()
+        self.translations: dict[str, TranslationCatalog] = {}
         self.issues: list[Issue] = []
 
     @classmethod
@@ -850,6 +852,30 @@ class ProjectStore:
                     )
                 records.append(record)
             setattr(bundle, kind, records)
+        translations: dict[str, TranslationCatalog] = {}
+        localization_dir = self.root / "localization"
+        if localization_dir.is_dir():
+            for path in sorted(localization_dir.glob("*.json")):
+                if not re.fullmatch(r"[a-z]{2}(-[A-Z]{2})?", path.stem):
+                    continue
+                relative = path.relative_to(self.root).as_posix()
+                try:
+                    catalog = TranslationCatalog.model_validate(read_json(path))
+                except PydanticValidationError as exc:
+                    issues.extend(issues_from_pydantic(exc, relative))
+                    continue
+                if catalog.language != path.stem:
+                    issues.append(
+                        Issue(
+                            "error",
+                            "localization.language_mismatch",
+                            f"Catalog says {catalog.language!r} but the file is {path.name!r}",
+                            relative,
+                        )
+                    )
+                    continue
+                translations[path.stem] = catalog
+        bundle.translations = translations
         issues.extend(
             validate_bundle(
                 project,
@@ -862,6 +888,7 @@ class ProjectStore:
         raise_for_errors(issues)
         self.project = project
         self.bundle = bundle
+        self.translations = translations
         self.issues = issues
 
     @property
@@ -907,7 +934,71 @@ class ProjectStore:
                 "fonts": sum(1 for asset in self.assets.assets if asset.kind == "font"),
             },
             "customCode": self.custom_code_files(),
+            "translations": [
+                {
+                    "language": language,
+                    "lineCount": len(catalog.lines),
+                    "translatedCount": sum(
+                        1 for line in catalog.lines if line.translation.strip()
+                    ),
+                }
+                for language, catalog in sorted(self.translations.items())
+            ],
             "warnings": [issue.format() for issue in self.issues if issue.severity == "warning"],
+        }
+
+    def preview_localization(
+        self, source: Path | str, *, language: str | None = None
+    ) -> dict[str, Any]:
+        if self.project is None:
+            raise ProjectError("Project is not loaded")
+        from .localization import preview_localization
+
+        return preview_localization(self.bundle, source, language=language)
+
+    def import_localization(
+        self, source: Path | str, *, language: str | None = None
+    ) -> dict[str, Any]:
+        if self.project is None:
+            raise ProjectError("Project is not loaded")
+        from .localization import catalog_from_file, preview_localization
+
+        preview = preview_localization(self.bundle, source, language=language)
+        if preview["invalid"] or preview["duplicateCount"]:
+            detail = preview["invalid"][0]["message"] if preview["invalid"] else "duplicate lineId"
+            raise ProjectError(f"Localization import cannot be applied: {detail}")
+        language = preview["language"]
+        if not language:
+            raise ProjectError("Localization import needs a target language")
+        catalog = catalog_from_file(self.bundle, source, language=language)
+        target = self.root / "localization" / f"{language}.json"
+        backup = self._backup(target, "localization")
+        old_catalog = self.translations.get(language)
+        atomic_write_json(target, dump(catalog))
+        self.translations = {**self.translations, language: catalog}
+        self.bundle.translations = dict(self.translations)
+        try:
+            issues = self._validation()
+            raise_for_errors(issues)
+            self.issues = issues
+            self.save_project()
+        except BaseException:
+            if old_catalog is None:
+                self.translations.pop(language, None)
+            else:
+                self.translations[language] = old_catalog
+            self.bundle.translations = dict(self.translations)
+            if backup is not None:
+                shutil.copy2(backup, target)
+            else:
+                target.unlink(missing_ok=True)
+            raise
+        return {
+            "preview": preview,
+            "language": language,
+            "path": str(target),
+            "backup": str(backup) if backup is not None else None,
+            "contentVersion": self.project.content_version,
         }
 
     def audit(self) -> dict[str, Any]:

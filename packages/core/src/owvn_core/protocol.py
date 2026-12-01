@@ -20,6 +20,7 @@ CAPABILITIES = (
     "lint",
     "renpy-tests",
     "localization-export",
+    "localization-import",
     "backup-restore",
     "advanced-custom-edit",
     "project-audit",
@@ -129,6 +130,16 @@ METHODS: dict[str, dict[str, Any]] = {
         "summary": "Export CSV and JSON localization catalogs",
         "params": {"language": "string?", "output": "string?"},
         "result": "LocalizationExport",
+    },
+    "localization.preview": {
+        "summary": "Compare a translated CSV/JSON file without writing",
+        "params": {"path": "string", "language": "string?"},
+        "result": "LocalizationPreview",
+    },
+    "localization.import": {
+        "summary": "Back up, validate, and apply a translated catalog",
+        "params": {"path": "string", "language": "string?"},
+        "result": "LocalizationImport",
     },
     "entity.create": {
         "summary": "Create a structured content record",

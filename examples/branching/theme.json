@@ -1,0 +1,46 @@
+{
+  "accessibility": {
+    "allowHighContrast": true,
+    "allowReducedMotion": true,
+    "contentNotes": "",
+    "defaultHighContrast": false,
+    "defaultReducedMotion": false
+  },
+  "audio": {
+    "fadeSeconds": 1.0,
+    "musicVolume": 0.7,
+    "sfxVolume": 0.8,
+    "voiceVolume": 0.9
+  },
+  "colors": {
+    "accent": "#f0c987",
+    "accentText": "#171208",
+    "background": "#0a0e16",
+    "danger": "#e08585",
+    "muted": "#93a0b3",
+    "overlay": "#070b12e6",
+    "success": "#8fbf9f",
+    "surface": "#111827",
+    "surfaceAlt": "#1b2432",
+    "surfaceHover": "#2b3a50",
+    "text": "#e8edf5"
+  },
+  "format": "owvn.theme",
+  "formatVersion": 1,
+  "motion": {
+    "dialogueTransition": "dissolve",
+    "menuTransition": "dissolve",
+    "sceneTransition": "fade",
+    "transitionDuration": 0.35
+  },
+  "name": "Harbor Dusk",
+  "typography": {
+    "bodySize": 28,
+    "defaultScale": 1.0,
+    "headingSize": 40,
+    "lineSpacing": 1.35,
+    "maxScale": 1.5,
+    "nameSize": 34,
+    "smallSize": 18
+  }
+}

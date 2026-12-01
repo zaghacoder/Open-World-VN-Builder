@@ -1,0 +1,27 @@
+{
+  "id": "lantern",
+  "schemaVersion": 2,
+  "name": "The Lantern Road",
+  "description": "",
+  "tags": [],
+  "extensions": {},
+  "entry": "l1",
+  "nodes": [
+    {
+      "id": "l1",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "The lantern road ends at a quiet crossing.",
+      "lineId": "line_tidecross_l1",
+      "next": "l2",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "l2",
+      "type": "end",
+      "choices": [],
+      "effects": []
+    }
+  ]
+}

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from owvn_core.compiler import compile_project
+from owvn_core.localization import export_localization
 from owvn_core.models import Condition, ConditionGroup
 from owvn_core.sdk import find_sdk, run_lint, run_test
 from owvn_core.store import ProjectStore
@@ -92,7 +93,7 @@ def test_conditional_choice_is_hidden_at_runtime(tmp_path: Path) -> None:
         "    testcase hidden_choice:\n"
         "        advance until screen \"choice\"\n"
         "        assert eval (len(renpy.get_screen(\"choice\").scope[\"items\"]) == 1)\n"
-        "        assert eval (renpy.get_screen(\"choice\").scope[\"items\"][0].caption == \"Stay a while\")\n"
+        "        assert eval (renpy.substitute(renpy.get_screen(\"choice\").scope[\"items\"][0].caption) == \"Stay a while\")\n"
         "        exit\n",
         encoding="utf-8",
     )
@@ -137,4 +138,24 @@ def test_recursive_condition_truth_table_runs_in_renpy(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     test = run_test(result.output, find_sdk(), "owvn_recursive_logic_check", timeout=90)
+    assert test.ok, test.stdout + test.stderr
+
+
+@pytest.mark.skipif(not Sdk, reason="set RENPY_SDK to a Ren'Py 8.5.3 SDK")
+def test_translated_dialogue_displays_in_real_renpy(tmp_path: Path) -> None:
+    store = ProjectStore.create(tmp_path / "Translated", name="Translated Harbor")
+    exported = export_localization(store.bundle, tmp_path / "es.json", language="es")
+    path = Path(exported["json"])
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload["lines"][0]["translation"] = "Hola desde el puerto."
+    choice = next(line for line in payload["lines"] if line["kind"] == "choice")
+    choice["translation"] = "Quedarse un rato."
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    store.import_localization(path)
+
+    result = compile_project(store, include_tests=True)
+    sdk = find_sdk()
+    lint = run_lint(result.output, sdk, output_dir=tmp_path / "lint", timeout=120)
+    assert lint.ok, lint.report + lint.stdout + lint.stderr
+    test = run_test(result.output, sdk, "owvn_localization", timeout=90)
     assert test.ok, test.stdout + test.stderr

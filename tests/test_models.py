@@ -20,8 +20,10 @@ from owvn_core.models import (
     Relationship,
     Resolution,
     Scene,
+    SceneOutcome,
     SceneStep,
     Variable,
+    unreachable_scene_steps,
 )
 
 
@@ -212,6 +214,47 @@ def test_scene_steps_are_unique_and_non_empty() -> None:
         )
     scene = Scene(id="night", name="Night", steps=[SceneStep(id="arrival", dialogue="arrival")])
     assert scene.steps[0].dialogue == "arrival"
+
+
+def test_scene_outcomes_validate_targets_and_cycles() -> None:
+    with pytest.raises(ValidationError, match="unknown step"):
+        Scene(
+            id="night",
+            name="Night",
+            steps=[
+                SceneStep(
+                    id="arrival",
+                    dialogue="arrival",
+                    outcomes=[SceneOutcome(target="missing")],
+                )
+            ],
+        )
+    with pytest.raises(ValidationError, match="cycle"):
+        Scene(
+            id="night",
+            name="Night",
+            steps=[
+                SceneStep(id="arrival", dialogue="arrival", outcomes=[SceneOutcome(target="again")]),
+                SceneStep(id="again", dialogue="morning", outcomes=[SceneOutcome(target="arrival")]),
+            ],
+        )
+    scene = Scene(
+        id="night",
+        name="Night",
+        steps=[
+            SceneStep(
+                id="arrival",
+                dialogue="arrival",
+                outcomes=[
+                    SceneOutcome(label="Stay", target="stay", conditions=[Condition(type="money", op=">=", value=3)]),
+                    SceneOutcome(label="Leave", target=None),
+                ],
+            ),
+            SceneStep(id="stay", dialogue="morning"),
+        ],
+    )
+    assert scene.steps[0].outcomes[0].target == "stay"
+    assert unreachable_scene_steps(scene.steps) == []
 
 
 def test_ending_priority_and_shape() -> None:

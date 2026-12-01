@@ -1,12 +1,13 @@
 # Open World Visual Novel Builder
 
-**Status: Stage 9.1 recursive logic complete; Stage 8 Windows packaging remains the release baseline.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, local-first AI dialogue drafting with explicit approval, and nested `all`/`any`/`not` conditions. Project format 2 and record schema 2 migrate v1 projects with backups. See `docs/STAGE-9.1.md` and `docs/adr/0002-recursive-logic-v2.md` for the new contract; `docs/STAGE-8.md` remains the packaging evidence.
+**Status: Stage 9.1 recursive logic complete; Stage 10 branching, undo/recovery, localization import, and benchmark verification complete. Stage 8 Windows packaging remains the release baseline.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, local-first AI dialogue drafting with explicit approval, and nested `all`/`any`/`not` conditions. Project format 2 and record schema 2 migrate v1 projects with backups. See `docs/STAGE-9.1.md` and `docs/adr/0002-recursive-logic-v2.md` for the new contract; `docs/STAGE-8.md` remains the packaging evidence.
 
 ## What works
 
 - Desktop studio (Electron + React) for characters, locations, variables, branching dialogues, scenes, events, endings, schedules, encounters, quests, items, relationships, sprites, theme tokens, and presentation assets.
 - Visual dialogue graph with a structured node inspector: conditional choices, line IDs, effects, and stable IDs.
-- Scene timeline for sequencing dialogue, with per-step conditions and effects.
+- Branching scene timelines: typed outcomes, first-match resolution, forward merges, terminal steps, cycle/forward-target validation, unreachable-step warnings, and Studio outcome editing with reorder/delete.
+- Scene timeline for sequencing dialogue, with per-step conditions, effects, and conditional outcomes.
 - Recursive condition editor for choices, events, scene steps, endings, schedules, and encounters: `all`/`any`/`not` groups, nested add/remove, keyboard-accessible controls, readable summaries, and time/money leaf rules.
 - World editing for connected map locations, travel minutes, a starting clock and money, NPC schedules, and once-only/cooldown encounters.
 - Presentation editing for 11 theme colour tokens, typography, motion, audio defaults, accessibility notes, menu background, and asset import/preview/remove; layered sprites are authored in the Sprites workspace.
@@ -18,8 +19,9 @@
 - Fullscreen location and scene backgrounds, layered sprites with expression/prop groups, per-line sprite cues and sounds, music/ambience/audio effects, and scene/step transitions.
 - Text scale, high-contrast palette, reduced-motion mode, and authored content notes.
 - Asset import with content hashes, image dimensions, flattening, duplicate detection, reference checks, and build copying.
-- Endings gallery, in-game history, and stable localization IDs with CSV/JSON export.
-- Generated Ren'Py test suites for foundation, progression (save / load / rollback), story/endings, world state/travel, presentation, and UI screens.
+- Endings gallery, in-game history, and stable localization IDs with CSV/JSON export, preview, and import. Translated dialogue and choices are loaded by `lineId` from `owvn_content/translations.json`; incomplete catalogs fall back to the source language.
+- 250-command draft undo/redo with field coalescing, debounced autosave, and crash recovery of an unsaved entity draft.
+- Generated Ren'Py test suites for foundation, progression (save / load / rollback), story/endings, world state/travel, presentation, UI screens, and an optional localization suite when translated content is present.
 - Run lint and tests through the external SDK, or launch the game.
 - Structured lint/test diagnostics with file and line, including Ren'Py's exit-zero lint quirk and process-tree termination on timeout.
 - Automatic authored-file and custom-source backups, newest-first listing, read-only restore previews, recovery snapshots, validated restore, and rollback on failure.
@@ -36,7 +38,7 @@
 - Backup-first, idempotent v1→v2 condition migration; legacy flat lists become one `all` group, empty lists become always-active, and `extensions` data is preserved.
 - Explicit custom-code trust: `.py` / `.rpy` files under `custom/` block lint, tests, and launch until the user confirms; the core enforces the same acknowledgement (`-32013`), and the CLI requires `--trust-custom-code`.
 - Git baseline with `stage-7-baseline`, `stage-8-readiness`, and the Stage 8 release tag, plus Windows CI (hosted lint/unit/build, manual self-hosted full-SDK integration) and an unsigned release workflow.
-- A permanent 41-check Electron smoke harness for navigation, core readiness, keyboard skip/dialog behavior, recursive condition editing/save, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, the unsaved-change guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile.
+- A permanent 41-check Electron smoke harness for navigation, core readiness, keyboard skip/dialog behavior, recursive condition editing/save, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, the unsaved-change guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile. A separate JavaScript harness proves 100 undo/redo steps and history limits; a two-process forced-kill recovery smoke is included for capable hosts.
 
 ## Requirements
 
@@ -106,7 +108,7 @@ npm start
 
 The studio finds the repository virtual environment automatically. In development, set `OWVN_PYTHON` to use a different Python interpreter; packaged builds ignore that override. The Ren'Py SDK path is entered in **Build & test** and stored locally, not in the project.
 
-The example at `examples\harbor` contains the complete reference sample: one character, two connected map locations, one variable, three dialogues, a start event, a daily NPC schedule, a one-time encounter, a fetch quest with a completed outcome, a starting lantern, a relationship dimension, one scene timeline, one conditional ending, one layered sprite, a "Harbor Nocturne" theme, and 14 presentation assets (10 images, 3 audio, 1 font). It opens at the scene and starts at the harbor on Monday at 08:00 with $12.
+The example at `examples\harbor` contains the complete reference world/presentation sample: one character, two connected map locations, one variable, three dialogues, a start event, a daily NPC schedule, a one-time encounter, a fetch quest with a completed outcome, a starting lantern, a relationship dimension, one scene timeline, one conditional ending, one layered sprite, a "Harbor Nocturne" theme, and 14 presentation assets (10 images, 3 audio, 1 font). It opens at the scene and starts at the harbor on Monday at 08:00 with $12. `examples\branching` is the Stage 10 branch/merge sample: one scene with two forward merge points (`crossing`, `finale`), three ending records, conditional outcomes, and no unreachable steps.
 
 ## Layout
 
@@ -114,7 +116,8 @@ The example at `examples\harbor` contains the complete reference sample: one cha
 - `apps/studio` — Electron main/preload and React renderer.
 - `framework/runtime` — Ren'Py runtime copied into builds.
 - `packages/schema` — exported JSON Schemas.
-- `examples/harbor` — authored reference sample project (source only).
+- `examples/harbor` — the reference world/presentation sample (source only).
+- `examples/branching` — branching sample with two merge points, three endings, and no unreachable scene steps.
 - `tests` — unit, release-fixture, and external-SDK integration tests.
 - `scripts` — bootstrap, doctor helpers, and the coarse `benchmark.py` core benchmark.
 - `packaging` — frozen-sidecar entry point, icon generator, and build-only requirements.
@@ -126,6 +129,7 @@ The example at `examples\harbor` contains the complete reference sample: one cha
 
 ## Documents
 
+- `docs/STAGE-10.md` — branching, undo/recovery, localization import, benchmark, verification, and limits.
 - `docs/STAGE-9.1.md` — recursive logic scope, migration/format contract, verification, and limits.
 - `docs/adr/0002-recursive-logic-v2.md` — the condition AST and schema-v2 decision.
 - `docs/STAGE-8.md` — release engineering, security/accessibility review, compatibility/performance gates, installer evidence, and remaining limits.
@@ -160,13 +164,13 @@ The example at `examples\harbor` contains the complete reference sample: one cha
 ## Known limits
 
 - Stages 1–9.1 are a working vertical slice, not full Ren'Py coverage. The page inventory is being read incrementally; no full-coverage claim is made.
-- Scene steps are linear; conditions gate a step but do not branch the timeline. Conditions are recursive `all`/`any`/`not` groups (Stage 9.1).
+- Scene steps with outcomes can branch forward to later steps or terminal paths; backward/cyclic targets are rejected. Conditions are recursive `all`/`any`/`not` groups (Stage 9.1).
 - Regions are labels on locations, not separate records. The map graph follows authored connections; there is no pathfinding or diagonal movement.
 - NPC presence comes from schedules. A character with no schedule is treated as present for encounter checks.
 - Economy is item value plus a money counter; there is no shop screen or negotiation system yet.
-- Localization is export-only: stable IDs, CSV, and JSON. Translation import/application is not implemented.
+- Localization imports CSV/JSON catalogs with preview, duplicate/extra/changed-row reporting, language validation, backup-first apply, and rollback. Translated choices keep Ren'Py's raw menu caption and are rendered through `renpy.substitute`. Catalogs are per language under `localization/`; there is no automatic machine translation or plural/gender grammar.
 - The installer is unsigned and Windows x64 only. Windows SmartScreen/Defender may warn; SHA-256 sums are published, but no Authenticode certificate is configured. A clean-VM install matrix has not been run; packaging is verified on the current Windows host, including install, upgrade, uninstall, missing-sidecar, single-instance, and sanitized-environment smoke tests. Hosted CI has not yet run because the repository has no remote.
-- Advanced mode edits only text files under `custom/` (`.rpy`, `.py`, `.json`, `.md`, `.txt`; 512 KB limit). Generated build output and authored JSON remain read-only. There is no Monaco, syntax highlighting, full-text search, diff/fork workflow, or build-profile editor.
+- Advanced mode edits only text files under `custom/` (`.rpy`, `.py`, `.json`, `.md`, `.txt`; 512 KB limit). Generated build output and authored JSON remain read-only. There is no Monaco, syntax highlighting, project-wide search/refactor, diff/fork workflow, or build-profile editor; project search/refactor is deferred beyond Stage 10.
 - Layered sprites are static layer groups. There is no authored sprite animation/ATL timeline, and the studio has no visual compositor; transparent props need artist-supplied transparent PNGs.
 - Assets are copied as-is. There is no transcoding, resizing, compression, thumbnail cache, or archive packing yet; the build copies the project's whole `assets/` tree.
 - The theme editor has no live in-game preview, contrast checker, or per-background focal point. Fullscreen backgrounds use `fit "cover"` and crop at aspect mismatches.

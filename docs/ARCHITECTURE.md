@@ -1,6 +1,6 @@
 # Architecture Proposal
 
-**Status:** approved; Stage 7 AI-assisted authoring implemented; Stage 8 release engineering implemented for an unsigned Windows x64 build. **Target engine:** Ren'Py 8.5.3. **YOLO:** reference only.
+**Status:** approved; Stage 7 AI-assisted authoring, Stage 8 unsigned Windows x64 release engineering, Stage 9.1 recursive logic, and Stage 10 branching/localization/recovery implemented. **Target engine:** Ren'Py 8.5.3. **YOLO:** reference only.
 
 > **Implementation note (Stage 7/8 readiness):** the sections below preserve the approved design rationale and long-term direction. The shipped Studio uses React + TypeScript + Vite, React Flow, plain CSS, and no Tailwind, Radix, Monaco, or Zustand. Stage 7 adds a local-first AI dialogue client with staged, approval-gated proposals. Pre-Stage-8 hardening added unsaved-change guards, Electron/IPC restrictions, a production CSP, Git history, and CI scaffolding. Stage 8 adds a frozen Python sidecar, a per-user NSIS installer, release checksums, compatibility/performance gates, and the custom-code trust boundary; the build remains unsigned and Windows-only. There is still no plugin host. Advanced Mode can edit custom sources, but generated output stays read-only. Section 14 records the implemented boundaries and is authoritative where the proposal differs.
 
@@ -209,11 +209,11 @@ Effects are also typed: `set/add/mul`, `relationship`, `quest_stage`, `give/remo
 ### Stage 3 implementation notes
 
 - A project's `startScene` takes precedence over `startDialogue`; a project without scenes keeps the Stage 2 direct-dialogue entry point.
-- Scene steps are ordered records with an ID, dialogue reference, optional note, conditions, and effects. A failing condition skips the step; a passing step applies effects, calls the dialogue, and continues.
+- Scene steps are ordered records with an ID, dialogue reference, optional note, conditions, effects, and an optional ordered list of outcomes. A failing condition skips the step; otherwise effects apply, the dialogue runs, and matching outcomes jump forward or end the scene. Without a matching outcome the scene falls through.
 - Choices carry an optional recursive condition expression and a stable line ID. Generated `menu` options use Ren'Py's native `if` suffix; `owvn_conditions_met` is the same evaluator used by events and endings.
 - Endings are resolved after the scene returns. Sort order is priority descending, then ID; the first match becomes `owvn_state["ending"]` and unlocks `persistent.owvn_endings`.
 - Say/choice line IDs derive from dialogue+node (and choice index) unless overridden. Uniqueness is enforced by model and bundle validation, not at export time.
-- Localization export is a catalog, not a translation runtime. The generated script records the stable key through `owvn_say`/`owvn_choose`; automatic `_()` wrapping and translated text injection are later work.
+- Localization is a catalog plus a runtime index keyed by stable `lineId`. The generated script records the key through `owvn_say`/`owvn_choose`; Stage 10 writes `translations.json`, loads a language from `persistent.owvn_language`, and falls back to authored source for missing entries. Ren'Py menus keep raw `"[_owvn_choice_text_...]"` captions and render them through `renpy.substitute`.
 
 ### Stage 4 implementation notes
 
@@ -239,6 +239,15 @@ Effects are also typed: `set/add/mul`, `relationship`, `quest_stage`, `give/remo
 - Generated screens use `owvn_text_size()`, `owvn_color()`, and `owvn_rgba()` so theme and accessibility changes do not require regeneration.
 - Asset import flattens paths, preserves extensions on collision, is idempotent for identical SHA-256 content, records MIME/dimensions, and blocks deletion while referenced. The compiler copies the project's `assets/` tree into the build.
 - The `owvn_presentation` test suite is generated for every project and asserts the loaded theme, asset registry, and sprite definitions.
+
+### Stage 10 implementation notes
+
+- `SceneStep.outcomes` is additive and defaults to `[]`; project/record format stays 2. Outcomes are evaluated in order after step effects/dialogue. Only later step IDs are legal; a `null` target ends the scene. `scene_step_edges` is the shared graph used by cycle detection, reachability, and code generation.
+- Scene compilation emits a label per step, merge labels for steps with multiple incoming edges, explicit outcome jumps, fallthrough jumps, and returns for terminal steps. Branch effects target separate `effect` nodes because Ren'Py's `Choice` model has no `effects` field.
+- `DraftHistory` is a bounded 250-command stack. Field keys coalesce within 700 ms; structural edits do not. Autosave runs after 650 ms and stores the draft under a project-root + entity-kind key. The recovery banner applies it; save/discard clears it. Deterministic 100-edit/redo and recovery round-trip harnesses live in `apps/studio/scripts`.
+- Localization catalogs are `owvn.localization` v1 files at `localization/<language>.json`; import is preview-first, backup-first, atomic, and rolls back after a failed reload/validation. CSV requires `lineId`; JSON accepts the export shape. Language codes are `xx` or `xx-YY`.
+- The compiler writes `game/owvn_content/translations.json` and the optional `owvn_localization` Ren'Py suite, which runs only when a first-scene say line has a translation. The other six suites remain unconditional.
+- The Studio Build view combines export, file preview/diff, explicit Apply, and per-language summary chips. There is no automatic translation or plural/gender grammar.
 
 ### Schema, IDs, migrations
 
@@ -344,7 +353,7 @@ simple beats; the core builds and validates the graph. See `STAGE-7.md`.
 
 **Ren'Py test harness:** generated `testcases.rpy` drives the actual UI; a framework test label exercises state transitions, save slots, rollback, and after-load migrations. Every fixed defect gets a regression test. Test fixtures are tiny and checked in; they do not depend on YOLO.
 
-**Verified current baseline:** 186 Python tests pass with the external SDK, including real-Ren'Py lint and six generated suites (`owvn_foundation`, `owvn_progression`, `owvn_story`, `owvn_world`, `owvn_presentation`, `owvn_ui`). The Electron smoke harness covers the assisted authoring and recovery paths. Coverage is intentionally vertical, not full engine coverage.
+**Verified current baseline:** 197 Python tests pass with the external SDK, including real-Ren'Py lint and six generated suites (`owvn_foundation`, `owvn_progression`, `owvn_story`, `owvn_world`, `owvn_presentation`, `owvn_ui`), plus an optional seventh `owvn_localization` suite when translations exist. The Electron smoke harness covers assisted authoring; deterministic history/recovery harnesses cover the draft stack. Coverage is intentionally vertical, not full engine coverage.
 
 ## 11. Roadmap
 
@@ -354,7 +363,7 @@ simple beats; the core builds and validates the graph. See `STAGE-7.md`.
 
 **Stage 2 — vertical slice (complete).** One tiny sample game: characters, locations, variables, one branching dialogue, one event, one quest, one item, one relationship, exports to Ren'Py, plays, saves, reloads, rolls back, and lints. Assisted UI for those entities plus an Advanced view (read-only at Stage 2).
 
-**Stage 3 — narrative scale (complete).** Dialogue is sequenced by scene timelines; conditions/effects, conditional choices, stable line IDs, history, ending resolution, and an ending gallery are implemented. Localization IDs export to CSV/JSON. See `STAGE-3.md` for semantics and limits.
+**Stage 3 — narrative scale (complete).** Dialogue is sequenced by scene timelines; conditions/effects, conditional choices, stable line IDs, history, ending resolution, and an ending gallery are implemented. Localization IDs export to CSV/JSON and, since Stage 10, import with preview/diff. See `STAGE-3.md` and `STAGE-10.md`.
 
 **Stage 4 — world simulation (complete).** Map/regions/travel, clock/calendar, schedules, NPC presence, encounters, quest journal, inventory/economy, relationship dimensions. See `STAGE-4.md` for semantics and limits.
 
@@ -369,6 +378,8 @@ simple beats; the core builds and validates the graph. See `STAGE-7.md`.
 **Stage 9.1 — recursive logic (complete).** Conditions are recursive `all`/`any`/`not` groups with a 16-level and 256-node cap; project format and record schema 2 migrate flat v1 lists with backups; the compiler, runtime, validators, schema, and Studio editor share the same contract. See `STAGE-9.1.md` and ADR 0002.
 
 **Stage 8 — release hardening (complete for unsigned Windows x64).** Frozen Python sidecar and framework bundling, per-user NSIS installer, install/upgrade/uninstall verification, release checksums/manifest, custom-code trust acknowledgement, project/save schema compatibility gates, performance budgets, Electron security upgrade, and keyboard/dialog accessibility checks. Authenticode signing, auto-update, a clean-VM certification, and non-Windows packaging remain open. See `STAGE-8.md`; `STAGE-8-READINESS.md` records the pre-stage gates.
+
+**Stage 10 — branching, recovery, localization, scale (complete).** Typed forward-only scene outcomes with merges/terminals/fallback and cycle/reachability checks; Studio outcome editing; 250-command undo/redo, coalescing, autosave, and crash recovery; localization preview/diff/import with backup and runtime language fallback; 250-record benchmark. Project/record format stays 2; protocol stays 1 with 36 methods and 12 capabilities. See `STAGE-10.md`.
 
 Each stage expands only after the previous loop is verified end to end. A broad shell with non-functional panels is explicitly out of scope.
 
@@ -399,12 +410,12 @@ Each stage expands only after the previous loop is verified end to end. A broad 
 
 Approval of these six items is the Stage 0 exit criterion.
 
-## 14. Implemented Stage 6–7 boundaries
+## 14. Implemented Stage 6–10 boundaries
 
 ### Runtime components
 
 ```text
-apps/studio (Electron 36 + React 19 + Vite 6 + React Flow)
+apps/studio (Electron 45 + React 19 + Vite 6 + React Flow)
         │ JSON-RPC 2.0, one JSON object per line, over child-process stdio
         ▼
 packages/core/owvn_core (Python 3.12)
@@ -419,7 +430,8 @@ packages/core/owvn_core (Python 3.12)
   cli.py         headless commands
         │
         ├── framework/runtime/*  copied into every build
-        └── examples/harbor/     source-only reference project
+        ├── examples/harbor/     source-only world/presentation sample
+        └── examples/branching/  source-only branch/merge sample
 ```
 
 ### Ownership and persistence
@@ -481,15 +493,14 @@ packages/core/owvn_core (Python 3.12)
 ### Studio verification
 
 - The production build is `vite build` plus `tsc` for Electron; there is no bundling of the Python sidecar.
-- `npm run smoke` drives a temporary copy of the sample through Electron, the real RPC core, core readiness, Advanced custom-file edit/create/check/delete, AI Writer navigation/failure/unknown-token paths, save/reopen, project audit, backup preview/restore, negative authorization paths, protocol catalog, and compile.
-- The smoke harness and the four real-SDK integration tests are the repeatable UI/engine gate.
+- `npm run smoke` drives a temporary copy of the sample through Electron, the real RPC core, core readiness, Advanced custom-file edit/create/check/delete, AI Writer navigation/failure/unknown-token paths, save/reopen, project audit, backup preview/restore, negative authorization paths, protocol catalog, and compile (41 checks).
+- `npm run test:history` and `npm run test:recovery` cover deterministic draft behavior; `npm run smoke:recovery` is the optional two-process forced-kill harness. The smoke harness and the real-SDK integration tests are the repeatable UI/engine gate.
 
 ### Deliberately absent
 
-- Plugin host, content-pack import/export, Monaco editor, full-text search, diff/fork, and remote collaboration.
+- Plugin host, content-pack import/export, Monaco editor, project-wide search/refactor, diff/fork, and remote collaboration.
 - Streaming AI responses, model tool calls, embeddings/retrieval, prompt logging, and automatic scene wiring.
 - Arbitrary `.rpy` import into structured records, or editing generated `build/` output through the Studio.
-- Translation import.
 - Authenticode signing and auto-update.
 - A clean-VM certification and non-Windows packaging.
 - Full Ren'Py page-coverage claim.

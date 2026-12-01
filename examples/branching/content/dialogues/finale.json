@@ -1,0 +1,27 @@
+{
+  "id": "finale",
+  "schemaVersion": 2,
+  "name": "Dawn",
+  "description": "",
+  "tags": [],
+  "extensions": {},
+  "entry": "f1",
+  "nodes": [
+    {
+      "id": "f1",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "By dawn, the tide has made its choice.",
+      "lineId": "line_tidecross_f1",
+      "next": "f2",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "f2",
+      "type": "end",
+      "choices": [],
+      "effects": []
+    }
+  ]
+}

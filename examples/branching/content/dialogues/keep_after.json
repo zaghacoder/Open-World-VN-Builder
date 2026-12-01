@@ -1,0 +1,27 @@
+{
+  "id": "keep_after",
+  "schemaVersion": 2,
+  "name": "The Long Watch",
+  "description": "",
+  "tags": [],
+  "extensions": {},
+  "entry": "k1",
+  "nodes": [
+    {
+      "id": "k1",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "You and the keeper share the lantern until dawn.",
+      "lineId": "line_tidecross_k1",
+      "next": "k2",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "k2",
+      "type": "end",
+      "choices": [],
+      "effects": []
+    }
+  ]
+}

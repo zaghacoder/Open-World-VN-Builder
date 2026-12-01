@@ -1,0 +1,92 @@
+{
+  "id": "crossing",
+  "schemaVersion": 2,
+  "name": "The Tidecross",
+  "description": "",
+  "tags": [],
+  "extensions": {},
+  "entry": "t1",
+  "nodes": [
+    {
+      "id": "t1",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "At the tidecross, the beacon waits unlit.",
+      "lineId": "line_tidecross_t1",
+      "next": "t2",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "t2",
+      "type": "choice",
+      "choices": [
+        {
+          "id": "light",
+          "text": "Light the beacon.",
+          "target": "t3a"
+        },
+        {
+          "id": "guard",
+          "text": "Keep the lantern.",
+          "target": "t4a"
+        }
+      ],
+      "effects": []
+    },
+    {
+      "id": "t3a",
+      "type": "effect",
+      "next": "t3",
+      "choices": [],
+      "effects": [
+        {
+          "type": "set_variable",
+          "variable": "beacon",
+          "value": 1,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "t3",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "The beacon takes the flame and throws it across the water.",
+      "lineId": "line_tidecross_t3",
+      "next": "t5",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "t4a",
+      "type": "effect",
+      "next": "t4",
+      "choices": [],
+      "effects": [
+        {
+          "type": "set_variable",
+          "variable": "beacon",
+          "value": 0,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "t4",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "You cup the lantern close. The crossing stays dark.",
+      "lineId": "line_tidecross_t4",
+      "next": "t5",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "t5",
+      "type": "end",
+      "choices": [],
+      "effects": []
+    }
+  ]
+}

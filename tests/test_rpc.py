@@ -23,6 +23,7 @@ def test_app_info_lists_protocol_methods() -> None:
     assert "advanced-custom-edit" in info["capabilities"]
     assert "ai-assisted-authoring" in info["capabilities"]
     assert "recursive-logic" in info["capabilities"]
+    assert "localization-import" in info["capabilities"]
     assert info["methods"] == sorted(info["methods"])
     assert "project.create" in info["methods"]
     assert "entity.save" in info["methods"]
@@ -101,6 +102,28 @@ def test_localization_export_returns_files_and_line_count(tmp_path: Path) -> Non
     assert Path(exported["csv"]).is_file()
     assert Path(exported["json"]).is_file()
     assert exported["language"] == "en"
+
+
+def test_localization_preview_and_import_round_trip(tmp_path: Path) -> None:
+    server = RpcServer()
+    root = tmp_path / "harbor"
+    call(server, "project.create", {"path": str(root), "name": "Harbor"})
+    exported = call(server, "localization.export", {"language": "es"})
+    path = Path(exported["json"])
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload["lines"][0]["translation"] = "Hola."
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    preview = call(server, "localization.preview", {"path": str(path)})
+    assert preview["ok"] is True
+    assert preview["language"] == "es"
+    assert preview["translatedCount"] == 1
+
+    imported = call(server, "localization.import", {"path": str(path)})
+    assert imported["snapshot"]["summary"]["translations"] == [
+        {"language": "es", "lineCount": 1, "translatedCount": 1}
+    ]
+    assert (root / "localization" / "es.json").is_file()
 
 
 def test_entity_save_and_delete_round_trip(tmp_path: Path) -> None:

@@ -1,0 +1,25 @@
+{
+  "id": "long_watch",
+  "schemaVersion": 2,
+  "name": "The Long Watch",
+  "description": "",
+  "tags": [
+    "ending"
+  ],
+  "extensions": {},
+  "priority": 20,
+  "hidden": false,
+  "epilogue": "The lantern road keeps its keeper.",
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "variable",
+        "op": ">=",
+        "variable": "route",
+        "value": 1
+      }
+    ]
+  },
+  "effects": []
+}

@@ -1,0 +1,126 @@
+{
+  "id": "tidecross",
+  "schemaVersion": 2,
+  "name": "The Tidecross",
+  "description": "Two merges and three endings.",
+  "tags": [],
+  "extensions": {},
+  "steps": [
+    {
+      "id": "opening",
+      "dialogue": "opening",
+      "note": "Choose a road.",
+      "transition": "fade",
+      "effects": [],
+      "outcomes": [
+        {
+          "label": "lantern road",
+          "target": "lantern_merge",
+          "conditions": {
+            "type": "all",
+            "children": [
+              {
+                "type": "variable",
+                "op": ">=",
+                "variable": "route",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "label": "cliff road",
+          "target": "cliff_merge"
+        }
+      ]
+    },
+    {
+      "id": "lantern_merge",
+      "dialogue": "lantern",
+      "note": "Merge one, lantern side.",
+      "transition": "dissolve",
+      "effects": [],
+      "outcomes": [
+        {
+          "label": "to the crossing",
+          "target": "crossing"
+        }
+      ]
+    },
+    {
+      "id": "cliff_merge",
+      "dialogue": "cliff",
+      "note": "Merge one, cliff side.",
+      "transition": "dissolve",
+      "effects": [],
+      "outcomes": [
+        {
+          "label": "to the crossing",
+          "target": "crossing"
+        }
+      ]
+    },
+    {
+      "id": "crossing",
+      "dialogue": "crossing",
+      "note": "Decide the beacon.",
+      "transition": "fade",
+      "effects": [],
+      "outcomes": [
+        {
+          "label": "beacon lit",
+          "target": "beacon",
+          "conditions": {
+            "type": "all",
+            "children": [
+              {
+                "type": "variable",
+                "op": ">=",
+                "variable": "beacon",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "label": "lantern kept",
+          "target": "keep"
+        }
+      ]
+    },
+    {
+      "id": "beacon",
+      "dialogue": "beacon_after",
+      "note": "Merge two, beacon side.",
+      "transition": "dissolve",
+      "effects": [],
+      "outcomes": [
+        {
+          "label": "to dawn",
+          "target": "finale"
+        }
+      ]
+    },
+    {
+      "id": "keep",
+      "dialogue": "keep_after",
+      "note": "Merge two, watch side.",
+      "transition": "dissolve",
+      "effects": [],
+      "outcomes": [
+        {
+          "label": "to dawn",
+          "target": "finale"
+        }
+      ]
+    },
+    {
+      "id": "finale",
+      "dialogue": "finale",
+      "note": "Resolve an ending.",
+      "transition": "fade",
+      "effects": [],
+      "outcomes": []
+    }
+  ]
+}

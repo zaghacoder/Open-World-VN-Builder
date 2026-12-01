@@ -1,0 +1,14 @@
+{
+  "id": "route",
+  "schemaVersion": 2,
+  "name": "Road taken",
+  "description": "0 cliff, 1 lanterns.",
+  "tags": [],
+  "extensions": {},
+  "type": "int",
+  "scope": "player",
+  "initial": 0,
+  "minimum": 0,
+  "maximum": 1,
+  "options": []
+}

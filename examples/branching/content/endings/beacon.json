@@ -1,0 +1,25 @@
+{
+  "id": "beacon",
+  "schemaVersion": 2,
+  "name": "The Beacon",
+  "description": "",
+  "tags": [
+    "ending"
+  ],
+  "extensions": {},
+  "priority": 30,
+  "hidden": false,
+  "epilogue": "The harbor answers with every light it has.",
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "variable",
+        "op": ">=",
+        "variable": "beacon",
+        "value": 1
+      }
+    ]
+  },
+  "effects": []
+}

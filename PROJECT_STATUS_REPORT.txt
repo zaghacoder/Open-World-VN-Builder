@@ -5,7 +5,8 @@ Report date: 2026-12-01
 Project root: D:\Ren'Py\Open World VN Builder
 Target engine: Ren'Py 8.5.3.26051504
 External SDK: D:\Descargas\Descargas\renpy-8.5.3-sdk
-Status: STAGE 9.1 (RECURSIVE LOGIC) COMPLETE - focused scope
+Status: STAGE 10 (BRANCHING, RECOVERY, LOCALIZATION, SCALE) COMPLETE
+        STAGE 9.1 (RECURSIVE LOGIC) COMPLETE
         STAGE 8 (UNSIGNED WINDOWS X64 PACKAGING) COMPLETE
         working vertical slice, not full Ren'Py coverage
         plugin host and content-pack import/export remain deferred
@@ -14,39 +15,45 @@ Status: STAGE 9.1 (RECURSIVE LOGIC) COMPLETE - focused scope
 1. EXECUTIVE SUMMARY
 ================================================================================
 
-Stages 1 through 9.1 are implemented and verified. Stage 9.1 replaces the flat
-condition list with a recursive typed `all`/`any`/`not` expression across
-the model, migration, validation, compiler, runtime, schemas, RPC capability,
-Studio editor, tests, and docs. It does not add branching scenes, custom
-actions/triggers, plugins, content-pack import/export, AI changes, animation,
-shops, or progression changes.
+Stages 1 through 10 are implemented and verified. Stage 9.1 replaced the flat
+condition list with a recursive typed `all`/`any`/`not` expression. Stage 10
+adds typed forward-only scene outcomes with merges and terminal paths, draft
+undo/redo plus autosave/recovery, localization preview/import, and 250-record
+scale verification. It does not add plugins, content-pack import/export,
+autonomous AI, animation, shops/pathfinding, or typed custom actions.
 
-Project format 2 and record schema 2 migrate existing v1 projects with backups.
-The runtime save schema remains 1. The protocol remains version 1 with 34
-methods and 11 capabilities; `recursive-logic` is additive, not a new method.
+Project format 2 and record schema 2 remain current; Stage 10's `outcomes`
+field is additive and needs no migration. The runtime save schema remains 1.
+The protocol remains version 1 with 36 methods and 12 capabilities;
+`localization-import` is additive.
 
-Final automated result: 186 pytest tests passed in 295.17 seconds with the
+Final automated result: 197 pytest tests passed in 237.10 seconds with the
 external Ren'Py SDK. The suite includes model, migration, compatibility,
-schema, validation, compiler, CLI, RPC, release-gate, and real-SDK integration
-tests. Ren'Py lint passes; all six generated suites pass on Ren'Py
-8.5.3.26051504: foundation, progression, story, world, presentation, and UI.
+schema, validation, compiler, CLI, RPC, release-gate, branching-sample, and
+real-SDK integration tests. Ren'Py lint passes; the six always-generated suites
+pass on Ren'Py 8.5.3.26051504: foundation, progression, story, world,
+presentation, and UI. A seventh `owvn_localization` suite is generated and
+passes when translations exist.
 
-The sample examples/harbor was migrated to format/schema 2, validated, audited,
-and left source-only (34 files). It has 16 records and 14 registered assets.
-The migrated event condition is one `all` group with a variable leaf.
+The samples remain source-only. examples/harbor has 16 records and 14 assets.
+examples/branching has two merge points (`crossing`, `finale`), three endings
+(`beacon`, `long_watch`, `drift`), and no validation errors or unreachable-step
+warnings; its compiled scene contains both merge labels and forward jumps.
 
-The Studio builds cleanly (TypeScript, Vite, Electron) and the permanent
-Electron smoke harness passes 41 checks, including a recursive condition
-editor round trip: switch the root to `any`, add a nested group, verify the
-depth label, save, and verify the persisted snapshot root and children.
+The Studio builds cleanly (TypeScript, Vite, Electron). The permanent Electron
+smoke harness passes 41 checks. Deterministic Node harnesses prove 100 undo and
+100 redo commands, coalescing/bounds, and recovery round-trip/isolation/
+invalidation/quota behavior. A two-process forced-kill harness is checked in
+but remains environment-sensitive on this memory-constrained host.
 
-`owvn doctor` reports 8 pass, 0 warn, 0 fail. Ruff passes. The 250-record
-benchmark measured 2799.2 ms load, 911.8 ms compile, and 0.4 ms validate.
+`owvn doctor` reports 8 pass, 0 warn, 0 fail. Ruff passes. All 18 JSON Schemas
+are current. The 250-record benchmark measured 2643.2 ms load, 794.8 ms compile,
+and 0.1 ms validate with 0 errors.
 
 The Stage 8 unsigned Windows x64 release remains the packaging baseline. The
-installer was rebuilt after Stage 9.1; see section 5 for the final size,
-SHA-256, and packaged smoke result. Authenticode signing, auto-update, and a
-clean-VM certification remain open.
+installer was last rebuilt for Stage 9.1 and was not rebuilt for Stage 10; see
+section 5 for its size, SHA-256, and packaged smoke result. Authenticode
+signing, auto-update, and a clean-VM certification remain open.
 
 No files under D:\Ren'Py\You only live once were modified. The Ren'Py SDK
 remains external and untouched.
@@ -127,8 +134,24 @@ Stage 9.1 - Recursive logic
   depth labels, native keyboard controls, and `not` cardinality enforcement.
 - `recursive-logic` RPC capability; protocol version and method set unchanged.
 
-Stage 1-8 behavior remains intact except for the documented versioned format
-change.
+Stage 10 - Branching, recovery, localization, scale
+- Typed `SceneOutcome` edges: ordered conditions, first-match, forward targets,
+  terminal `null` targets, explicit merges, and fallthrough.
+- Validation/compiler share one edge graph; rejects self/backward/cyclic
+  targets, warns on unreachable steps, and rejects shadowed outcomes.
+- Studio scene outcome editor with target select, recursive conditions,
+  reorder/delete, and target renaming.
+- 250-command draft undo/redo, 700 ms field coalescing, 650 ms autosave, and
+  recovery banner with apply/discard.
+- Localization preview/import with duplicate/extra/changed/invalid reporting,
+  language checks, backup-first atomic apply, and rollback.
+- Runtime translations keyed by stable `lineId`; optional localized say/choice
+  integration suite; source fallback for missing lines.
+- 250-record benchmark gate; branching sample with 2 merges and 3 endings.
+- 18 regenerated schemas; 36 methods / 12 capabilities.
+
+Stage 1-9.1 behavior remains intact; Stage 10 adds optional fields and methods,
+does not change existing save or project semantics.
 
 ================================================================================
 3. RECURSIVE CONDITION CONTRACT
@@ -207,7 +230,7 @@ Python test suite:
   $env:RENPY_SDK='D:/Descargas/Descargas/renpy-8.5.3-sdk'
   ./.venv/Scripts/python.exe -m pytest -o addopts= -q
 
-  186 passed in 295.17s
+  197 passed in 237.10s
 
 Ruff:
 
@@ -234,8 +257,8 @@ Benchmark:
 
   ./.venv/Scripts/python.exe scripts/benchmark.py --records 250 --check
 
-  load 2799.2 ms, compile 911.8 ms, validate 0.4 ms, seed 6769.2 ms,
-  33 generated files, 0 validation errors
+  load 2643.2 ms, compile 794.8 ms, validate 0.1 ms, seed 7038.6 ms,
+  34 generated files, 0 validation errors, 250 records
 
 Real Ren'Py integration:
 
@@ -246,6 +269,20 @@ Real Ren'Py integration:
   owvn_world PASS
   owvn_presentation PASS
   owvn_ui PASS
+  owvn_localization PASS (translated dialogue and choice)
+
+Branching sample:
+
+  ./.venv/Scripts/owvn.exe validate examples/branching --json
+  ./.venv/Scripts/owvn.exe lint examples/branching
+  ./.venv/Scripts/owvn.exe test examples/branching --suite all
+
+  0 errors, 0 warnings, 0 unreachable steps; lint PASS; 4 available suites PASS
+  2 merge labels (crossing, finale), 3 endings, 2 merge jumps
+
+Schema check:
+
+  18 JSON Schemas current; 3 schema tests PASS
 
 Studio build:
 
@@ -270,7 +307,15 @@ Studio smoke:
   unsaved-change guard; reopen; audit; backup preview/restore; RPC catalog;
   negative authorization paths; compile of 46 files.
 
-Windows installer:
+Stage 10 draft harnesses:
+
+  npm run test:history
+  100 undo and 100 redo passed; field coalescing and 250-entry bound passed
+
+  npm run test:recovery
+  round trip, project isolation, invalid-version removal, quota safety passed
+
+Windows installer (Stage 9.1 baseline; not rebuilt for Stage 10):
 
   npm run dist
   apps/studio/release/OpenWorldVNBuilder-Setup-0.1.0.exe
@@ -297,6 +342,13 @@ Content version: 31
 Files: 34 (source-only)
 Assets: 14 registered (10 images, 3 audio, 1 font)
 Start: harbor_night, arrival, harbor, Monday 08:00, $12
+
+Sample: Branching: Tidecross
+Format version: 2; record schema: 2
+Files: source-only (project.json, theme.json, assets, content, custom)
+Scene: tidecross with merge steps crossing and finale
+Endings: beacon, long_watch, drift
+Validation: 0 errors, 0 warnings, 0 unreachable steps
 
 The sample is source-only after verification. Build output, .owvn editor state,
 localization exports, caches, and temporary smoke directories are not part of
@@ -334,8 +386,9 @@ the sample. examples/harbor/custom/README.md is the only custom source.
 8. KNOWN LIMITS
 ================================================================================
 
-- Conditions can nest, but scene timelines remain linear; Stage 9.1 does not
-  add branching scenes.
+- Scene outcomes are forward-only; no loops/cycles or next-scene chaining.
+  A step with outcomes has no implicit fallthrough to the next step.
+- Outcomes have no stable ID of their own; Studio reorder/delete is positional.
 - No new leaf types or arbitrary Python expressions; caps are fixed at 16
   levels and 256 nodes.
 - Project format 2 cannot be opened by v1 binaries. No downgrade tool exists.
@@ -346,13 +399,17 @@ the sample. examples/harbor/custom/README.md is the only custom source.
   automatic patch/diff workflow.
 - Proposal tokens are process-local; restarting the core discards them.
 - There is no pathfinding, shop, or negotiation system.
-- Localization is export-only; translation import/application is not
-  implemented.
+- Localization translates authored dialogue/choice text only, keyed by stable
+  line IDs; no plural/gender grammar, machine translation, UI-string catalog,
+  or animated language switch.
+- The two-process forced-kill harness is environment-sensitive on this
+  low-memory Windows host; deterministic history/recovery harnesses are the
+  default gate.
 - Layered sprites are static layer groups; there is no authored ATL timeline or
   visual compositor.
-- Advanced Mode has no Monaco, syntax highlighting, full-text search, diff
-  viewer, fork workflow, custom-label wizard, test-runner UI, or build-profile
-  editor.
+- Advanced Mode has no Monaco, syntax highlighting, project-wide search/
+  refactor, diff viewer, fork workflow, custom-label wizard, test-runner UI,
+  or build-profile editor. Project search/refactor is deferred beyond Stage 10.
 - Custom restore is full-file, not a merge.
 - The plugin host and content-pack import/export are deferred.
 - The Windows installer is unsigned. Authenticode signing, auto-update, a
@@ -367,12 +424,11 @@ the sample. examples/harbor/custom/README.md is the only custom source.
 9. NEXT STAGE CANDIDATES
 ================================================================================
 
-1. Stage 9.2: branching scenes with explicit outcome edges, compiler
-   validation, and Studio editing.
-2. Stage 9.3: typed custom actions and triggers with safe registration.
+1. Project-wide search/refactor with preview and backup-first apply.
+2. Typed custom actions and triggers with safe registration.
 3. Plugin manifest and out-of-process host with explicit permissions.
 4. Content-pack import/export with dry-run diff and backup integration.
-5. Translation import with stable line IDs.
+5. Outcome stable IDs and explicit loop-back design with runtime guards.
 6. AI patch workflows, streaming, or retrieval only after the approval boundary
    is deliberately extended.
 
@@ -380,16 +436,20 @@ the sample. examples/harbor/custom/README.md is the only custom source.
 10. BOTTOM LINE
 ================================================================================
 
-Stage 9.1 makes conditions expressive without turning them into arbitrary code.
-The model, schema, migration, validator, compiler, runtime, and Studio all share
-one recursive contract. Existing projects migrate with backups; the event
-regression found during real-SDK testing is fixed and covered.
+Stage 10 makes scenes branch without turning them into arbitrary code. Scene
+outcomes, validation, compilation, and Studio editing share one forward-edge
+graph; merges and endings are explicit, and unreachable paths fail the gate.
+The draft layer now has bounded undo/redo, coalescing, autosave, and recovery.
+Localization is a complete preview/import/backup/runtime round trip keyed by
+stable line IDs.
 
 The builder still generates a themed, accessible, asset-backed Ren'Py game.
 The Studio round-trips authored data, reports real engine failures, restores
 validated backups, checks custom code against the real SDK, and drafts dialogue
-against a user-supplied local or HTTPS endpoint.
+against a user-supplied local or HTTPS endpoint. The 250-record benchmark keeps
+authoring responsive at the target sample scale.
 
-The sample is source-only; the test, lint, six-suite, build, doctor, smoke, and
-packaging evidence is green for this workspace. This remains an honest vertical
-slice - not full Ren'Py coverage and not a signed installer.
+The samples are source-only; the 197-test, lint, six-suite, branch-sample,
+localization, build, doctor, history/recovery, smoke, and benchmark evidence is
+green for this workspace. This remains an honest vertical slice - not full
+Ren'Py coverage and not a signed installer.

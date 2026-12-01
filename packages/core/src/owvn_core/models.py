@@ -660,6 +660,19 @@ class Relationship(ContentRecord):
         return self
 
 
+class SceneOutcome(OWModel):
+    """A labeled exit from a scene step.
+
+    Outcomes are evaluated in order after the step's dialogue. The first
+    outcome whose conditions pass wins. target=None ends the scene.
+    When no outcome passes, the scene falls through to the next step.
+    """
+
+    label: str = Field(default="", max_length=80)
+    target: str | None = Field(default=None, pattern=ID_PATTERN)
+    conditions: ConditionField = None
+
+
 class SceneStep(OWModel):
     id: str = Field(pattern=ID_PATTERN)
     dialogue: str = Field(pattern=ID_PATTERN)
@@ -667,6 +680,83 @@ class SceneStep(OWModel):
     transition: TransitionName | None = None
     conditions: ConditionField = None
     effects: list[Effect] = Field(default_factory=list)
+    outcomes: list[SceneOutcome] = Field(default_factory=list)
+
+
+def scene_step_edges(step: SceneStep, next_step: str | None) -> list[str | None]:
+    """Return possible targets after a step, in evaluation order."""
+
+    if not step.outcomes:
+        return [next_step]
+    edges: list[str | None] = []
+    for outcome in step.outcomes:
+        edges.append(outcome.target)
+        if outcome.conditions is None:
+            break
+    else:
+        edges.append(next_step)
+    return edges
+
+
+def scene_cycle(steps: list[SceneStep]) -> list[str] | None:
+    """Return one cycle in the scene graph, or None when it is acyclic."""
+
+    order = [step.id for step in steps]
+    edges = {
+        step.id: scene_step_edges(
+            step, order[position + 1] if position + 1 < len(order) else None
+        )
+        for position, step in enumerate(steps)
+    }
+    visiting: set[str] = set()
+    visited: set[str] = set()
+    stack: list[str] = []
+
+    def visit(step_id: str) -> list[str] | None:
+        if step_id in visiting:
+            start = stack.index(step_id)
+            return stack[start:] + [step_id]
+        if step_id in visited:
+            return None
+        visiting.add(step_id)
+        stack.append(step_id)
+        for target in edges[step_id]:
+            if target is None:
+                continue
+            found = visit(target)
+            if found is not None:
+                return found
+        stack.pop()
+        visiting.remove(step_id)
+        visited.add(step_id)
+        return None
+
+    if not order:
+        return None
+    return visit(order[0])
+
+
+def unreachable_scene_steps(steps: list[SceneStep]) -> list[str]:
+    """Return step ids that cannot be reached from the first step."""
+
+    if not steps:
+        return []
+    order = [step.id for step in steps]
+    edges = {
+        step.id: scene_step_edges(
+            step, order[position + 1] if position + 1 < len(order) else None
+        )
+        for position, step in enumerate(steps)
+    }
+    reached: set[str] = set()
+    pending = [order[0]]
+    while pending:
+        step_id = pending.pop()
+        if step_id in reached:
+            continue
+        reached.add(step_id)
+        pending.extend(target for target in edges[step_id] if target is not None)
+    return [step_id for step_id in order if step_id not in reached]
 
 
 class Scene(ContentRecord):
@@ -687,6 +777,19 @@ class Scene(ContentRecord):
         ids = [step.id for step in self.steps]
         if len(ids) != len(set(ids)):
             raise ValueError(f"Scene {self.id!r} has duplicate step ids")
+        known = set(ids)
+        for step in self.steps:
+            for outcome in step.outcomes:
+                if outcome.target is not None and outcome.target not in known:
+                    raise ValueError(
+                        f"Scene {self.id!r} step {step.id!r} outcome targets "
+                        f"unknown step {outcome.target!r}"
+                    )
+        cycle = scene_cycle(self.steps)
+        if cycle is not None:
+            raise ValueError(
+                f"Scene {self.id!r} has a cycle: " + " -> ".join(cycle)
+            )
         return self
 
 
@@ -848,6 +951,28 @@ class Dialogue(ContentRecord):
         return self
 
 
+class TranslationLine(OWModel):
+    model_config = ConfigDict(str_strip_whitespace=False)
+
+    line_id: str = Field(pattern=LINE_ID_PATTERN)
+    source: str = Field(default="", max_length=8000)
+    translation: str = Field(default="", max_length=8000)
+
+
+class TranslationCatalog(OWModel):
+    format: Literal["owvn.localization"] = "owvn.localization"
+    format_version: int = 1
+    language: str = Field(pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
+    lines: list[TranslationLine] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _unique_lines(self) -> TranslationCatalog:
+        ids = [line.line_id for line in self.lines]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Translation catalog has duplicate line ids")
+        return self
+
+
 class ContentPack(OWModel):
     format: Literal["owvn.content-pack"] = "owvn.content-pack"
     format_version: int = 1
@@ -874,6 +999,7 @@ class ContentPack(OWModel):
     schedules: list[Schedule]
     encounters: list[Encounter]
     sprites: list[Sprite] = Field(default_factory=list)
+    translations: dict[str, TranslationCatalog] = Field(default_factory=dict)
 
 
 def dump(model: BaseModel, *, exclude_none: bool = True) -> dict[str, Any]:

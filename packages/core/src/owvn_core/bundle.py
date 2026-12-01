@@ -15,6 +15,7 @@ from .models import (
     Scene,
     Schedule,
     Sprite,
+    TranslationCatalog,
     Variable,
 )
 
@@ -34,6 +35,7 @@ class ContentBundle:
     schedules: list[Schedule] = field(default_factory=list)
     encounters: list[Encounter] = field(default_factory=list)
     sprites: list[Sprite] = field(default_factory=list)
+    translations: dict[str, TranslationCatalog] = field(default_factory=dict)
 
     def character(self, record_id: str) -> Character | None:
         return next((item for item in self.characters if item.id == record_id), None)
@@ -73,6 +75,9 @@ class ContentBundle:
 
     def sprite(self, record_id: str) -> Sprite | None:
         return next((item for item in self.sprites if item.id == record_id), None)
+
+    def translation(self, language: str) -> TranslationCatalog | None:
+        return self.translations.get(language)
 
     def relationship_for(self, character: str, dimension: str) -> Relationship | None:
         return next(

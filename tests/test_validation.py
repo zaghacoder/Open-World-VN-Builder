@@ -8,6 +8,7 @@ from owvn_core.models import (
     Effect,
     Ending,
     Scene,
+    SceneOutcome,
     SceneStep,
 )
 from owvn_core.validation import raise_for_errors, validate_bundle
@@ -132,6 +133,25 @@ def test_scene_references_and_steps_are_checked(store) -> None:
     codes = _codes(issues)
     assert "scene.missing_location" in codes
     assert "scene.missing_dialogue" in codes
+
+
+def test_unreachable_scene_steps_and_outcomes_are_warnings(store) -> None:
+    store.bundle.scenes[0].steps = [
+        SceneStep(
+            id="arrival",
+            dialogue="arrival",
+            outcomes=[
+                SceneOutcome(label="Leave", target="ending"),
+                SceneOutcome(label="Never", target="middle"),
+            ],
+        ),
+        SceneStep(id="middle", dialogue="morning"),
+        SceneStep(id="ending", dialogue="arrival"),
+    ]
+    issues = validate_bundle(store.project, store.bundle)
+    assert "scene.outcome.unreachable" in _codes(issues)
+    assert "scene.step.unreachable" in _codes(issues)
+    assert not [issue for issue in issues if issue.severity == "error"]
 
 
 def test_scene_and_ending_logic_references_are_checked(store) -> None:

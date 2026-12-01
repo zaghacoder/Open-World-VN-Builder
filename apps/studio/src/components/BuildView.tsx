@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke, reveal } from "../api";
 import type { ProjectSnapshot } from "../types";
 import BackupPanel from "./BackupPanel";
+import LocalizationPanel from "./LocalizationPanel";
 
 type LogEntry = { at: string; kind: "info" | "ok" | "error"; text: string };
 
@@ -235,9 +236,6 @@ export default function BuildView({
             <button className="button" disabled={Boolean(busy)} onClick={() => void auditProject()}>
               {busy === "Audit" ? "Auditing…" : "Audit project"}
             </button>
-            <button className="button" disabled={Boolean(busy) || errors.length > 0} onClick={() => run("Localization", "localization.export", { language: "en" })}>
-              {busy === "Localization" ? "Exporting…" : "Export localization"}
-            </button>
             <button className="button accent" disabled={Boolean(busy) || !canUseSdk || errors.length > 0} onClick={() => run("Launch", "project.launch", { sdk: sdkPath, force })}>
               Launch game
             </button>
@@ -270,6 +268,8 @@ export default function BuildView({
             </div>
           )}
         </section>
+
+        <LocalizationPanel snapshot={snapshot} onSnapshot={onSnapshot} />
 
         <BackupPanel snapshot={snapshot} onSnapshot={onSnapshot} />
 

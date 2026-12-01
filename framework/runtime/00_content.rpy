@@ -26,6 +26,7 @@ init -100 python in owvn_content:
     items = _load("items.json")
     relationships = _load("relationships.json")
     sprites = _load("sprites.json")
+    translations = _load("translations.json")
 
     if manifest.get("format") != "owvn.content-pack":
         raise Exception("OWVN content pack has an unknown format.")
@@ -62,6 +63,7 @@ init -100 python in owvn_content:
         "theme": theme,
         "assets": assets,
         "startLocation": start_location,
+        "translations": translations,
         "characters": characters,
         "locations": locations,
         "variables": variables,

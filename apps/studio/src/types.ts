@@ -74,6 +74,7 @@ export interface ProjectSnapshot {
     counts: Record<EntityKind, number>;
     assets: { total: number; images: number; audio: number; fonts: number };
     customCode: string[];
+    translations?: Array<{ language: string; lineCount: number; translatedCount: number }>;
     warnings: string[];
   };
   issues: Issue[];

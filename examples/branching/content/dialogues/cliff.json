@@ -1,0 +1,27 @@
+{
+  "id": "cliff",
+  "schemaVersion": 2,
+  "name": "The Cliff Road",
+  "description": "",
+  "tags": [],
+  "extensions": {},
+  "entry": "c1",
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "The cliff road drops onto the same quiet crossing.",
+      "lineId": "line_tidecross_c1",
+      "next": "c2",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "c2",
+      "type": "end",
+      "choices": [],
+      "effects": []
+    }
+  ]
+}

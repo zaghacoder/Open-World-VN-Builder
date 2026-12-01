@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "../api";
+import { DraftHistory } from "../history";
+import { clearRecovery, readRecovery, writeRecovery, type RecoveryEntry } from "../recovery";
 import { confirmDiscardChanges, useDirtyGuard } from "../unsaved";
 import {
   ApiError,
@@ -934,30 +936,70 @@ export default function EntityWorkspace({
 }) {
   const records = snapshot.entities[kind] || [];
   const [selectedId, setSelectedId] = useState<string | null>(records[0]?.id || null);
-  const [draft, setDraft] = useState<ProjectRecord | null>(records[0] ? clone(records[0]) : null);
+  const [draft, setDraftState] = useState<ProjectRecord | null>(records[0] ? clone(records[0]) : null);
   const [isNew, setIsNew] = useState(false);
   const [filter, setFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [historyTick, setHistoryTick] = useState(0);
+  const [recovery, setRecovery] = useState<RecoveryEntry | null>(null);
+  const draftRef = useRef<ProjectRecord | null>(draft);
+  const dirtyRef = useRef(false);
+  const historyRef = useRef(new DraftHistory<ProjectRecord>());
+
+  const replaceDraft = (next: ProjectRecord | null, resetHistory = false) => {
+    draftRef.current = next;
+    setDraftState(next);
+    if (resetHistory) {
+      historyRef.current.clear();
+      setHistoryTick((value) => value + 1);
+    }
+  };
+
+  const applyDraft = (
+    next: ProjectRecord | ((current: ProjectRecord) => ProjectRecord),
+    key = "other"
+  ) => {
+    const current = draftRef.current;
+    if (!current) return;
+    const resolved = typeof next === "function" ? next(current) : next;
+    if (JSON.stringify(resolved) === JSON.stringify(current)) return;
+    historyRef.current.record(clone(current), key);
+    draftRef.current = resolved;
+    setDraftState(resolved);
+    setHistoryTick((value) => value + 1);
+  };
 
   useEffect(() => {
     setFilter("");
     setError(null);
     setIssues([]);
     setSelectedNode(null);
+    setRecovery(null);
+    historyRef.current.clear();
+    setHistoryTick((value) => value + 1);
+    const recovered = readRecovery(snapshot.root, kind);
+    if (recovered) {
+      setSelectedId(recovered.id);
+      replaceDraft(clone(recovered.draft));
+      setIsNew(recovered.isNew);
+      setRecovery(recovered);
+      return;
+    }
     const first = snapshot.entities[kind]?.[0] || null;
     setSelectedId(first?.id || null);
-    setDraft(first ? clone(first) : null);
+    replaceDraft(first ? clone(first) : null);
     setIsNew(false);
-  }, [kind]);
+  }, [kind, snapshot.root]);
 
   useEffect(() => {
-    if (!selectedId || isNew) return;
+    if (!selectedId || isNew || recovery) return;
+    if (dirtyRef.current) return;
     const latest = snapshot.entities[kind]?.find((record) => record.id === selectedId);
-    if (latest) setDraft(clone(latest));
-  }, [snapshot, kind, selectedId, isNew]);
+    if (latest) replaceDraft(clone(latest));
+  }, [snapshot, kind, selectedId, isNew, recovery]);
 
   const filtered = useMemo(
     () =>
@@ -973,13 +1015,79 @@ export default function EntityWorkspace({
     if (isNew) return true;
     return !persisted || JSON.stringify(draft) !== JSON.stringify(persisted);
   }, [draft, isNew, persisted]);
+  dirtyRef.current = dirty;
   useDirtyGuard("entity:" + kind, dirty);
+
+  useEffect(() => {
+    if (!draft) return;
+    if (!dirty) {
+      clearRecovery(snapshot.root, kind);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      writeRecovery({
+        version: 1,
+        savedAt: new Date().toISOString(),
+        root: snapshot.root,
+        kind,
+        id: draft.id || null,
+        isNew,
+        draft,
+      });
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [draft, dirty, isNew, kind, snapshot.root]);
+
+  const undo = () => {
+    const current = draftRef.current;
+    if (!current || saving) return;
+    const previous = historyRef.current.undo(current);
+    if (previous === undefined) return;
+    draftRef.current = previous;
+    setDraftState(previous);
+    setHistoryTick((value) => value + 1);
+  };
+
+  const redo = () => {
+    const current = draftRef.current;
+    if (!current || saving) return;
+    const next = historyRef.current.redo(current);
+    if (next === undefined) return;
+    draftRef.current = next;
+    setDraftState(next);
+    setHistoryTick((value) => value + 1);
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        undo();
+      } else if (key === "y" || (key === "z" && event.shiftKey)) {
+        event.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [saving, historyTick]);
+
+  const canUndo = historyRef.current.canUndo();
+  const canRedo = historyRef.current.canRedo();
+
+  const leaveDraft = () => {
+    clearRecovery(snapshot.root, kind);
+    setRecovery(null);
+  };
 
   const select = (record: ProjectRecord) => {
     if (!isNew && record.id === selectedId) return;
     if (!confirmDiscardChanges("select another record")) return;
+    leaveDraft();
     setSelectedId(record.id);
-    setDraft(clone(record));
+    replaceDraft(clone(record), true);
     setIsNew(false);
     setError(null);
     setIssues([]);
@@ -988,8 +1096,9 @@ export default function EntityWorkspace({
 
   const startNew = () => {
     if (!confirmDiscardChanges("create another record")) return;
+    leaveDraft();
     setSelectedId(null);
-    setDraft(blankRecord(kind, snapshot));
+    replaceDraft(blankRecord(kind, snapshot), true);
     setIsNew(true);
     setError(null);
     setIssues([]);
@@ -997,7 +1106,7 @@ export default function EntityWorkspace({
   };
 
   const update = (key: string, value: unknown) => {
-    setDraft((current) => (current ? { ...current, [key]: value } : current));
+    applyDraft((current) => ({ ...current, [key]: value }), "field:" + key);
   };
 
   const save = async () => {
@@ -1012,7 +1121,9 @@ export default function EntityWorkspace({
       setSelectedId(record.id);
       setIsNew(false);
       const saved = next.entities[kind]?.find((item) => item.id === record.id);
-      setDraft(clone(saved || record));
+      replaceDraft(clone(saved || record), true);
+      clearRecovery(snapshot.root, kind);
+      setRecovery(null);
       notify(KIND_SINGULAR[kind] + " saved");
     } catch (caught) {
       const apiError = caught as ApiError;
@@ -1025,7 +1136,13 @@ export default function EntityWorkspace({
 
   const remove = async () => {
     if (!draft || isNew) return;
-    if (!window.confirm("Delete " + KIND_SINGULAR[kind] + " “" + draft.name + "”? This cannot be undone.")) return;
+    if (
+      !window.confirm(
+        "Delete " + KIND_SINGULAR[kind] + " “" + draft.name + "”?\n\n" +
+          "This removes the record from disk. Draft undo and autosave recovery cannot restore a deleted record."
+      )
+    )
+      return;
     setSaving(true);
     setError(null);
     try {
@@ -1033,7 +1150,9 @@ export default function EntityWorkspace({
       onSnapshot(next);
       const first = next.entities[kind]?.[0] || null;
       setSelectedId(first?.id || null);
-      setDraft(first ? clone(first) : null);
+      replaceDraft(first ? clone(first) : null, true);
+      clearRecovery(snapshot.root, kind);
+      setRecovery(null);
       setIsNew(false);
       notify(KIND_SINGULAR[kind] + " deleted");
     } catch (caught) {
@@ -1088,12 +1207,58 @@ export default function EntityWorkspace({
                 <span className="mono muted">{draft.id}</span>
               </div>
               <div className="actions">
+                <button
+                  className="button"
+                  onClick={undo}
+                  disabled={!canUndo || saving}
+                  title="Undo (Ctrl+Z)"
+                >
+                  ↶ Undo
+                </button>
+                <button
+                  className="button"
+                  onClick={redo}
+                  disabled={!canRedo || saving}
+                  title="Redo (Ctrl+Y or Ctrl+Shift+Z)"
+                >
+                  ↷ Redo
+                </button>
                 {!isNew && <button className="button danger" onClick={remove} disabled={saving}>Delete</button>}
                 <button className="button primary" onClick={save} disabled={saving}>
                   {saving ? "Saving…" : "Save"}
                 </button>
               </div>
             </div>
+            {recovery && (
+              <div className="alert warning recovery-banner">
+                <div>
+                  <strong>Recovered unsaved changes</strong>
+                  <p className="muted">
+                    Autosaved {new Date(recovery.savedAt).toLocaleString()} after the editor
+                    closed unexpectedly. Review the draft, then save it or discard the recovery.
+                  </p>
+                </div>
+                <button
+                  className="button small"
+                  type="button"
+                  onClick={() => {
+                    clearRecovery(snapshot.root, kind);
+                    setRecovery(null);
+                    const latest = selectedId
+                      ? snapshot.entities[kind]?.find((item) => item.id === selectedId)
+                      : null;
+                    const fallback = latest || snapshot.entities[kind]?.[0] || null;
+                    setSelectedId(fallback?.id || null);
+                    replaceDraft(fallback ? clone(fallback) : null, true);
+                    setIsNew(false);
+                    setError(null);
+                    setIssues([]);
+                  }}
+                >
+                  Discard recovery
+                </button>
+              </div>
+            )}
             {error && (
               <div className="alert error">
                 <strong>{error}</strong>
@@ -1173,7 +1338,11 @@ export default function EntityWorkspace({
               </div>
             )}
             {kind === "scenes" && (
-              <SceneTimeline scene={draft} snapshot={snapshot} onChange={setDraft} />
+              <SceneTimeline
+                scene={draft}
+                snapshot={snapshot}
+                onChange={(next) => applyDraft(next, "scene")}
+              />
             )}
             {kind === "dialogues" && (
               <DialogueInspector
@@ -1182,7 +1351,7 @@ export default function EntityWorkspace({
                 selected={selectedNode}
                 snapshot={snapshot}
                 onSelect={setSelectedNode}
-                onChange={(record) => setDraft(record)}
+                onChange={(record) => applyDraft(record, "dialogue")}
               />
             )}
           </>

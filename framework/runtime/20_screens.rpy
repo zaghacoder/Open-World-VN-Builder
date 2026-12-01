@@ -396,6 +396,13 @@ screen preferences():
                 spacing 12
                 textbutton "Window" action Preference("display", "window") text_size owvn_text_size(18)
                 textbutton "Fullscreen" action Preference("display", "fullscreen") text_size owvn_text_size(18)
+            if owvn_languages():
+                hbox:
+                    spacing 10
+                    text "Language" size owvn_text_size(22) color owvn_color("text")
+                    textbutton "Original" action Function(owvn_set_language, None) selected not owvn_language() text_size owvn_text_size(18)
+                    for language in owvn_languages():
+                        textbutton owvn_language_name(language) action Function(owvn_set_language, language) selected owvn_language() == language text_size owvn_text_size(18)
             textbutton "Accessibility and content notes" action Show("owvn_accessibility") text_size owvn_text_size(18)
             textbutton "Back" action Return() text_size owvn_text_size(18)
 

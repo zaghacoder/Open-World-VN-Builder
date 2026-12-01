@@ -1792,6 +1792,44 @@
       "title": "Scene",
       "type": "object"
     },
+    "SceneOutcome": {
+      "additionalProperties": false,
+      "description": "A labeled exit from a scene step.\n\nOutcomes are evaluated in order after the step's dialogue. The first\noutcome whose conditions pass wins. target=None ends the scene.\nWhen no outcome passes, the scene falls through to the next step.",
+      "properties": {
+        "conditions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "label": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Label",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "title": "SceneOutcome",
+      "type": "object"
+    },
     "SceneStep": {
       "additionalProperties": false,
       "properties": {
@@ -1828,6 +1866,13 @@
           "maxLength": 500,
           "title": "Note",
           "type": "string"
+        },
+        "outcomes": {
+          "items": {
+            "$ref": "#/$defs/SceneOutcome"
+          },
+          "title": "Outcomes",
+          "type": "array"
         },
         "transition": {
           "anyOf": [
@@ -2463,6 +2508,66 @@
       "title": "ThemeTypography",
       "type": "object"
     },
+    "TranslationCatalog": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "owvn.localization",
+          "default": "owvn.localization",
+          "title": "Format",
+          "type": "string"
+        },
+        "formatVersion": {
+          "default": 1,
+          "title": "Formatversion",
+          "type": "integer"
+        },
+        "language": {
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+          "title": "Language",
+          "type": "string"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/TranslationLine"
+          },
+          "title": "Lines",
+          "type": "array"
+        }
+      },
+      "required": [
+        "language"
+      ],
+      "title": "TranslationCatalog",
+      "type": "object"
+    },
+    "TranslationLine": {
+      "additionalProperties": false,
+      "properties": {
+        "lineId": {
+          "pattern": "^[a-z][a-z0-9_]{1,127}$",
+          "title": "Lineid",
+          "type": "string"
+        },
+        "source": {
+          "default": "",
+          "maxLength": 8000,
+          "title": "Source",
+          "type": "string"
+        },
+        "translation": {
+          "default": "",
+          "maxLength": 8000,
+          "title": "Translation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lineId"
+      ],
+      "title": "TranslationLine",
+      "type": "object"
+    },
     "Variable": {
       "additionalProperties": false,
       "properties": {
@@ -2716,6 +2821,13 @@
     },
     "theme": {
       "$ref": "#/$defs/Theme"
+    },
+    "translations": {
+      "additionalProperties": {
+        "$ref": "#/$defs/TranslationCatalog"
+      },
+      "title": "Translations",
+      "type": "object"
     },
     "variables": {
       "items": {

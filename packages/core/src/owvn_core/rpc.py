@@ -354,6 +354,24 @@ class RpcServer:
                 output,
                 language=str(params.get("language") or "en"),
             )
+        if method == "localization.preview":
+            store = self._require_store()
+            path = str(params.get("path") or "")
+            if not path:
+                raise _rpc_error(-32602, "localization.preview needs a path")
+            return store.preview_localization(
+                path, language=params.get("language") or None
+            )
+        if method == "localization.import":
+            store = self._require_store()
+            path = str(params.get("path") or "")
+            if not path:
+                raise _rpc_error(-32602, "localization.import needs a path")
+            with store.lock():
+                applied = store.import_localization(
+                    path, language=params.get("language") or None
+                )
+            return {**applied, "snapshot": self._snapshot()}
         if method == "entity.create" or method == "entity.save":
             store = self._require_store()
             kind = str(params.get("kind") or "")

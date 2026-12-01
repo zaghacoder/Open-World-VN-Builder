@@ -20,7 +20,10 @@
     "release:checksums": "node scripts/release-checksums.mjs",
     "smoke": "node scripts/smoke.mjs",
     "smoke:packaged": "node scripts/packaged-smoke.mjs",
-    "start": "electron ."
+    "start": "electron .",
+    "test:history": "node scripts/history-smoke.mjs",
+    "smoke:recovery": "node scripts/recovery-smoke.mjs",
+    "test:recovery": "node scripts/recovery-unit-smoke.mjs"
   },
   "dependencies": {
     "@xyflow/react": "^12.3.5",

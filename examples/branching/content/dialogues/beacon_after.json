@@ -1,0 +1,27 @@
+{
+  "id": "beacon_after",
+  "schemaVersion": 2,
+  "name": "The Beacon",
+  "description": "",
+  "tags": [],
+  "extensions": {},
+  "entry": "b1",
+  "nodes": [
+    {
+      "id": "b1",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "Ships answer the beacon before the fog can swallow it.",
+      "lineId": "line_tidecross_b1",
+      "next": "b2",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "b2",
+      "type": "end",
+      "choices": [],
+      "effects": []
+    }
+  ]
+}

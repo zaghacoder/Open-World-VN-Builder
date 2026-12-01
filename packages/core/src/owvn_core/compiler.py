@@ -99,6 +99,10 @@ def _content_payload(
         "sprites": [
             dump(item) for item in sorted(bundle.sprites, key=lambda item: item.id)
         ],
+        "translations": {
+            language: dump(catalog)
+            for language, catalog in sorted(bundle.translations.items())
+        },
     }
 
 
@@ -134,6 +138,10 @@ def _renpy_text(value: str) -> str:
 
 def _renpy_string(value: str) -> str:
     return json.dumps(_renpy_text(value), ensure_ascii=False)
+
+
+def _renpy_literal(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)
 
 
 def _py_literal(value: Any) -> str:
@@ -320,15 +328,27 @@ def render_dialogue(dialogue: Dialogue, bundle: ContentBundle) -> str:
                 lines.append(f"    $ owvn_apply_sprite({json.dumps(payload, sort_keys=True)})")
             if node.sound:
                 lines.append(f"    $ owvn_play_sound({json.dumps(_game_asset(node.sound))})")
-            text = _renpy_string(node.text or "")
             line_id = dialogue.line_id_for(node)
+            lines.append(
+                f"    $ owvn_line_text = owvn_t("
+                f"{json.dumps(line_id)}, {_renpy_literal(node.text or '')})"
+            )
             lines.append(f"    $ owvn_say({json.dumps(line_id)})")
             if node.speaker:
-                lines.append(f"    owvn_c_{node.speaker} {text}")
+                lines.append(f'    owvn_c_{node.speaker} "[owvn_line_text]"')
             else:
-                lines.append(f"    {text}")
+                lines.append('    "[owvn_line_text]"')
             lines.append(f"    jump {_jump_label(dialogue, node.next)}" if node.next else "    return")
         elif node.type == "choice":
+            choice_variables: list[str] = []
+            for index, choice in enumerate(node.choices, start=1):
+                variable_name = f"_owvn_choice_text_{dialogue.id}_{node.id}_{index}"
+                choice_variables.append(variable_name)
+                line_id = dialogue.line_id_for(node, index - 1)
+                lines.append(
+                    f"    $ {variable_name} = owvn_t("
+                    f"{json.dumps(line_id)}, {_renpy_literal(choice.text)})"
+                )
             lines.append("    menu:")
             for index, choice in enumerate(node.choices, start=1):
                 choice_id = choice.id or f"{node.id}_{index}"
@@ -338,7 +358,7 @@ def render_dialogue(dialogue: Dialogue, bundle: ContentBundle) -> str:
                     if choice.conditions
                     else ""
                 )
-                lines.append(f"        {_renpy_string(choice.text)}{suffix}:")
+                lines.append(f'        "[{choice_variables[index - 1]}]"{suffix}:')
                 lines.append(
                     f"            $ owvn_choose({json.dumps(choice_id)}, {json.dumps(line_id)})"
                 )
@@ -355,35 +375,62 @@ def render_dialogue(dialogue: Dialogue, bundle: ContentBundle) -> str:
     return "\n".join(lines)
 
 
+def _scene_step_label(scene_id: str, step_id: str) -> str:
+    return f"owvn_scene_{scene_id}__{step_id}"
+
+
 def render_scenes(bundle: ContentBundle) -> str:
     lines = [GENERATED_HEADER.rstrip(), ""]
     for scene in sorted(bundle.scenes, key=lambda item: item.id):
         location = json.dumps(scene.location) if scene.location else "None"
+        order = [step.id for step in scene.steps]
         lines.extend([
             f"# Scene: {scene.name}",
             f"label owvn_scene_{scene.id}:",
             f"    $ owvn_scene_begin({json.dumps(scene.id)}, {location})",
+            f"    jump {_scene_step_label(scene.id, order[0])}",
+            "",
         ])
-        for step in scene.steps:
-            indent = "    "
+        for position, step in enumerate(scene.steps):
+            fallback = (
+                _scene_step_label(scene.id, order[position + 1])
+                if position + 1 < len(order)
+                else None
+            )
+            lines.append(f"# Step: {step.note or step.id}")
+            lines.append(f"label {_scene_step_label(scene.id, step.id)}:")
             if step.conditions:
-                lines.append(f"    if owvn_conditions_met({_condition_json(step.conditions)}):")
-                indent = "        "
-            lines.append(f"{indent}$ owvn_scene_step({json.dumps(scene.id)}, {json.dumps(step.id)})")
+                lines.append(f"    if not owvn_conditions_met({_condition_json(step.conditions)}):")
+                lines.append(f"        jump {fallback}" if fallback else "        return")
+            lines.append(f"    $ owvn_scene_step({json.dumps(scene.id)}, {json.dumps(step.id)})")
             if step.transition and step.transition != "none":
-                lines.append(f"{indent}$ owvn_apply_transition({json.dumps(step.transition)})")
+                lines.append(f"    $ owvn_apply_transition({json.dumps(step.transition)})")
             for effect in step.effects:
                 payload = json.dumps(dump(effect), ensure_ascii=False, sort_keys=True)
-                lines.append(f"{indent}$ owvn_apply_effect({payload})")
+                lines.append(f"    $ owvn_apply_effect({payload})")
             dialogue = bundle.dialogue(step.dialogue)
             if dialogue is None:
                 raise CompileError(
                     f"Scene {scene.id!r} step {step.id!r} uses missing dialogue {step.dialogue!r}"
                 )
-            lines.append(
-                f"{indent}call owvn_dlg_{dialogue.id}__{dialogue.entry}"
-            )
-        lines.extend(["    return", ""])
+            lines.append(f"    call owvn_dlg_{dialogue.id}__{dialogue.entry}")
+            for outcome in step.outcomes:
+                if outcome.label:
+                    lines.append(f"    # Outcome: {outcome.label}")
+                jump = (
+                    f"jump {_scene_step_label(scene.id, outcome.target)}"
+                    if outcome.target is not None
+                    else "return"
+                )
+                if outcome.conditions:
+                    lines.append(f"    if owvn_conditions_met({_condition_json(outcome.conditions)}):")
+                    lines.append(f"        {jump}")
+                else:
+                    lines.append(f"    {jump}")
+                    break
+            else:
+                lines.append(f"    jump {fallback}" if fallback else "    return")
+            lines.append("")
     return "\n".join(lines)
 
 
@@ -959,6 +1006,8 @@ def _story_test_lines(project: Project, bundle: ContentBundle) -> list[str]:
     scene = bundle.scene(project.start_scene)
     if scene is None or not scene.steps:
         return []
+    if any(step.outcomes for step in scene.steps):
+        return []
     first_dialogue = bundle.dialogue(scene.steps[0].dialogue)
     choice = _first_choice(first_dialogue) if first_dialogue else None
     if choice is None or not choice.choices:
@@ -1173,6 +1222,62 @@ def _presentation_test_lines(
     ]
 
 
+def _localization_test_lines(project: Project, bundle: ContentBundle) -> list[str]:
+    if not project.start_scene:
+        return []
+    scene = bundle.scene(project.start_scene)
+    if scene is None or not scene.steps:
+        return []
+    dialogue = bundle.dialogue(scene.steps[0].dialogue)
+    say = _first_say(dialogue) if dialogue is not None else None
+    if say is None or dialogue is None:
+        return []
+    line_id = dialogue.line_id_for(say)
+    choice = _first_choice(dialogue)
+    option = None
+    if choice is not None:
+        option = next(
+            (item for item in choice.choices if item.conditions is None), None
+        )
+    for language, catalog in sorted(bundle.translations.items()):
+        translations = {
+            line.line_id: line.translation
+            for line in catalog.lines
+            if line.translation.strip()
+        }
+        translation = translations.get(line_id, "")
+        if not translation:
+            continue
+        option_text = ""
+        if choice is not None and option is not None:
+            option_index = choice.choices.index(option)
+            option_text = translations.get(
+                dialogue.line_id_for(choice, option_index), ""
+            )
+        lines = [
+            "testsuite owvn_localization:",
+            "    testcase translated_dialogue:",
+            '        pause until screen "main_menu"',
+            f'        run Function(owvn_set_language, {json.dumps(language)})',
+            f'        assert eval (owvn_language() == {json.dumps(language)})',
+            '        click "Start"',
+            f"        advance until {json.dumps(translation, ensure_ascii=False)}",
+            f'        assert eval (owvn_t({json.dumps(line_id)}, "") == {json.dumps(translation, ensure_ascii=False)})',
+        ]
+        if option_text:
+            lines.extend([
+                '        advance until screen "choice"',
+                f"        click {json.dumps(option_text, ensure_ascii=False)}",
+            ])
+        lines.extend([
+            "        run Function(owvn_set_language, None)",
+            "        exit",
+            "",
+        ])
+        return lines
+    return []
+
+
 def render_testcases(
     project: Project, bundle: ContentBundle, assets: AssetRegistry
 ) -> str:
@@ -1182,6 +1287,7 @@ def render_testcases(
         *_story_test_lines(project, bundle),
         *_world_test_lines(project, bundle),
         *_presentation_test_lines(project, bundle, assets),
+        *_localization_test_lines(project, bundle),
         *UI_TEST_LINES,
     ])
 
@@ -1327,6 +1433,7 @@ def compile_project(
             "items",
             "relationships",
             "sprites",
+            "translations",
         ):
             atomic_write_json(pack_dir / f"{key}.json", payload[key])
 

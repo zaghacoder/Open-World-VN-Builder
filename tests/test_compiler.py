@@ -13,7 +13,15 @@ from owvn_core.compiler import (
     generated_suites,
 )
 from owvn_core.errors import CompileError
-from owvn_core.models import Condition, ConditionGroup, Dialogue, DialogueNode
+from owvn_core.localization import export_localization
+from owvn_core.models import (
+    Condition,
+    ConditionGroup,
+    Dialogue,
+    DialogueNode,
+    SceneOutcome,
+    SceneStep,
+)
 
 
 def test_compile_writes_playable_layout(store) -> None:
@@ -155,6 +163,40 @@ def test_compile_writes_every_content_collection(store) -> None:
     assert "call screen owvn_ending" in script
 
 
+def test_branching_scenes_generate_labels_merges_and_endings(store) -> None:
+    scene = store.bundle.scenes[0]
+    scene.steps = [
+        SceneStep(
+            id="arrival",
+            dialogue="arrival",
+            outcomes=[
+                SceneOutcome(
+                    label="Trust Mara",
+                    target="merge",
+                    conditions=[Condition(type="money", op=">=", value=5)],
+                ),
+                SceneOutcome(label="Leave quietly", target=None),
+            ],
+        ),
+        SceneStep(id="middle", dialogue="morning"),
+        SceneStep(
+            id="merge",
+            dialogue="morning",
+            outcomes=[SceneOutcome(label="Finish", target=None)],
+        ),
+    ]
+    result = compile_project(store)
+    text = (result.output / "game" / "owvn_generated" / "35_scenes.rpy").read_text(
+        encoding="utf-8"
+    )
+    assert "label owvn_scene_harbor_night:" in text
+    assert "label owvn_scene_harbor_night__arrival:" in text
+    assert "label owvn_scene_harbor_night__merge:" in text
+    assert "jump owvn_scene_harbor_night__merge" in text
+    assert "return" in text
+    assert "if owvn_conditions_met(" in text
+
+
 def test_generated_state_contains_runtime_collections(store) -> None:
     result = compile_project(store)
     state = (result.output / "game" / "owvn_generated" / "20_state.rpy").read_text(encoding="utf-8")
@@ -264,3 +306,33 @@ def test_generated_story_suite_asserts_endings(store) -> None:
     assert 'owvn_state["ending"] == "stay_at_harbor"' in cases
     assert 'pause until screen "owvn_ending"' in cases
     assert 'click "Endings"' in cases
+
+
+def test_compile_embeds_translations_and_translated_dialogue(store, tmp_path: Path) -> None:
+    exported = export_localization(store.bundle, tmp_path / "es.json", language="es")
+    path = Path(exported["json"])
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    say = next(line for line in payload["lines"] if line["kind"] == "say")
+    choice = next(line for line in payload["lines"] if line["kind"] == "choice")
+    say["translation"] = "Hola, viajero."
+    choice["translation"] = "Quedarse."
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    store.import_localization(path)
+
+    result = compile_project(store, tmp_path / "build")
+    game = result.output / "game"
+    dialogue = (game / "owvn_generated" / "30_dialogue.rpy").read_text(encoding="utf-8")
+    assert "owvn_t(" in dialogue
+    assert "owvn_line_text" in dialogue
+    assert "_owvn_choice_text_" in dialogue
+    assert '"[owvn_line_text]"' in dialogue
+    translations = json.loads(
+        (game / "owvn_content" / "translations.json").read_text(encoding="utf-8")
+    )
+    assert translations["es"]["format"] == "owvn.localization"
+    assert any(
+        line["translation"] == "Hola, viajero." for line in translations["es"]["lines"]
+    )
+    testcases = (game / "testcases.rpy").read_text(encoding="utf-8")
+    assert "testsuite owvn_localization:" in testcases
+    assert "translated_dialogue" in testcases

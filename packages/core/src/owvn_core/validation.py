@@ -22,6 +22,7 @@ from .models import (
     Schedule,
     Theme,
     Variable,
+    unreachable_scene_steps,
 )
 
 
@@ -817,6 +818,36 @@ def validate_bundle(
                 context,
                 issues,
             )
+            terminal = False
+            for outcome_index, outcome in enumerate(step.outcomes):
+                outcome_path = f"{step_path}/outcomes/{outcome_index}"
+                if terminal:
+                    issues.append(
+                        Issue(
+                            "warning",
+                            "scene.outcome.unreachable",
+                            f"Outcome {outcome_index + 1} in step {step.id!r} is unreachable "
+                            "because an earlier outcome is unconditional",
+                            outcome_path,
+                        )
+                    )
+                _check_conditions(
+                    outcome.conditions,
+                    outcome_path,
+                    f"Outcome {outcome_index + 1} in scene step {step.id!r}",
+                    context,
+                    issues,
+                )
+                terminal = terminal or outcome.conditions is None
+        for step_id in unreachable_scene_steps(scene.steps):
+            issues.append(
+                Issue(
+                    "warning",
+                    "scene.step.unreachable",
+                    f"Step {step_id!r} cannot be reached from the first step",
+                    f"{path}#{step_id}",
+                )
+            )
 
     for ending in bundle.endings:
         path = f"endings/{ending.id}.json"
@@ -876,7 +907,53 @@ def validate_bundle(
                 )
             )
 
+    _validate_translations(bundle, issues)
     return issues
+
+
+def _validate_translations(bundle: ContentBundle, issues: list[Issue]) -> None:
+    current: dict[str, str] = {}
+    for dialogue in bundle.dialogues:
+        for node in dialogue.nodes:
+            if node.type == "say":
+                current[dialogue.line_id_for(node)] = node.text or ""
+            elif node.type == "choice":
+                for index, choice in enumerate(node.choices):
+                    current[dialogue.line_id_for(node, index)] = choice.text
+    for language, catalog in sorted(bundle.translations.items()):
+        relative = f"localization/{language}.json"
+        translated = {
+            line.line_id: line for line in catalog.lines if line.translation.strip()
+        }
+        for line_id, translation in translated.items():
+            if line_id not in current:
+                issues.append(
+                    Issue(
+                        "warning",
+                        "localization.extra_line",
+                        f"Translation {line_id!r} has no matching authored line",
+                        f"{relative}#{line_id}",
+                    )
+                )
+            elif translation.source != current[line_id]:
+                issues.append(
+                    Issue(
+                        "warning",
+                        "localization.source_changed",
+                        f"Source text for {line_id!r} changed since this translation was imported",
+                        f"{relative}#{line_id}",
+                    )
+                )
+        missing = [line_id for line_id in current if line_id not in translated]
+        if missing:
+            issues.append(
+                Issue(
+                    "warning",
+                    "localization.missing_lines",
+                    f"{len(missing)} line(s) have no {language!r} translation",
+                    relative,
+                )
+            )
 
 
 def raise_for_errors(issues: list[Issue]) -> None:

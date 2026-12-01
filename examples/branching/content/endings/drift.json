@@ -1,0 +1,14 @@
+{
+  "id": "drift",
+  "schemaVersion": 2,
+  "name": "Drift",
+  "description": "",
+  "tags": [
+    "ending"
+  ],
+  "extensions": {},
+  "priority": 10,
+  "hidden": false,
+  "epilogue": "The cliff road ends quietly, without a light.",
+  "effects": []
+}

@@ -27,6 +27,62 @@ init -50 python:
 
     OWVN_SAVE_SCHEMA = 1
     _OWVN_WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    _OWVN_LANGUAGE_NAMES = {
+        "ar": "العربية",
+        "de": "Deutsch",
+        "en": "English",
+        "es": "Español",
+        "fr": "Français",
+        "it": "Italiano",
+        "ja": "日本語",
+        "ko": "한국어",
+        "pl": "Polski",
+        "pt": "Português",
+        "pt-BR": "Português (Brasil)",
+        "ru": "Русский",
+        "tr": "Türkçe",
+        "uk": "Українська",
+        "zh": "中文",
+        "zh-TW": "繁體中文",
+    }
+    _OWVN_TRANSLATION_INDEX = {}
+
+    def owvn_languages():
+        return sorted((getattr(owvn_content, "translations", None) or {}).keys())
+
+    def owvn_language():
+        current = getattr(persistent, "owvn_language", None)
+        if current and current in owvn_languages():
+            return current
+        return None
+
+    def owvn_language_name(code):
+        if not code:
+            return "Original"
+        return _OWVN_LANGUAGE_NAMES.get(code, code.upper())
+
+    def owvn_set_language(code):
+        persistent.owvn_language = code if code in owvn_languages() else None
+        renpy.restart_interaction()
+
+    def _owvn_translation_index(language):
+        cached = _OWVN_TRANSLATION_INDEX.get(language)
+        if cached is not None:
+            return cached
+        catalog = (getattr(owvn_content, "translations", None) or {}).get(language) or {}
+        index = {}
+        for line in catalog.get("lines", []):
+            translation = line.get("translation") or ""
+            if translation.strip():
+                index[line.get("lineId")] = translation
+        _OWVN_TRANSLATION_INDEX[language] = index
+        return index
+
+    def owvn_t(line_id, source):
+        language = owvn_language()
+        if not language:
+            return source
+        return _owvn_translation_index(language).get(line_id) or source
     _OWVN_DAYPARTS = {
         "morning": (300, 720),
         "afternoon": (720, 1020),

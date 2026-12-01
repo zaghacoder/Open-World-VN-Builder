@@ -1,0 +1,10 @@
+{
+  "id": "keeper",
+  "schemaVersion": 2,
+  "name": "The Keeper",
+  "description": "",
+  "tags": [],
+  "extensions": {},
+  "title": "Keeper of the tidecross",
+  "dialogueColor": "#f0c987"
+}

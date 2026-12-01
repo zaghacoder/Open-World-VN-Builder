@@ -37,13 +37,15 @@ validator. The Python models and handler checks remain authoritative.
 - Method removal or a required-parameter change bumps the version and is
   announced in the stage documentation.
 - `schemaVersions.project` and `schemaVersions.record` come from the migration
-  registry. Stage 9.1 publishes **2** and **2**. A client must refuse a document
+  registry. Stage 10 publishes **2** and **2**. A client must refuse a document
   newer than it understands; the core already refuses newer project and record
   formats with an "Update OWVN" message.
 - Project format 2 and record schema 2 introduce recursive condition groups.
   Old flat condition lists remain accepted at the Python/API boundary and are
   normalized on read; new writes always use the group shape. See
-  `docs/adr/0002-recursive-logic-v2.md`.
+  `docs/adr/0002-recursive-logic-v2.md`. Stage 10 adds optional
+  `SceneStep.outcomes`; because the field defaults to `[]`, it is additive and
+  does not bump either schema version.
 - Plugins and future clients must declare the protocol version and capabilities
   they require. They must not import Python internals as their integration
   surface. See `docs/adr/0001-extension-contract.md`.
@@ -51,11 +53,12 @@ validator. The Python models and handler checks remain authoritative.
 ## Capabilities
 
 The current list is `projects`, `structured-authoring`, `compile`, `lint`,
-`renpy-tests`, `localization-export`, `backup-restore`,
+`renpy-tests`, `localization-export`, `localization-import`, `backup-restore`,
 `advanced-custom-edit`, `project-audit`, `ai-assisted-authoring`, and
-`recursive-logic`. Capabilities are additive; clients must check the ones they
-need rather than assuming a fixed count. `recursive-logic` indicates that
-project/record format 2 and nested `all`/`any`/`not` conditions are available.
+`recursive-logic` (12 capabilities). Capabilities are additive; clients must
+check the ones they need rather than assuming a fixed count. `recursive-logic`
+indicates that project/record format 2 and nested `all`/`any`/`not` conditions
+are available.
 
 ## Method groups
 
@@ -66,10 +69,47 @@ project/record format 2 and nested `all`/`any`/`not` conditions are available.
 | Authoring | `theme.save`, `entity.create`, `entity.save`, `entity.delete` |
 | Assets | `asset.import`, `asset.preview`, `asset.delete` |
 | Build and run | `project.compile`, `project.lint`, `project.test`, `project.launch`, `project.reveal` |
-| Localization | `localization.export` |
+| Localization | `localization.export`, `localization.preview`, `localization.import` |
 | Recovery | `backup.list`, `backup.preview`, `backup.restore` |
 | Advanced Mode | `advanced.files`, `advanced.read`, `advanced.write`, `advanced.delete` |
 | AI authoring | `ai.status`, `ai.propose`, `ai.apply`, `ai.discard` |
+
+## Localization catalogs
+
+`localization.export` writes a CSV and a JSON catalog and returns both paths,
+the language, and the line count. `localization.preview` and
+`localization.import` accept a CSV or JSON path (plus an optional target
+language) and resolve it inside the project. A catalog uses
+`owvn.localization` version 1, language `xx` or `xx-YY`, and rows keyed by the
+stable `lineId`; source/translation text is capped at 8,000 characters.
+
+Preview is read-only and returns:
+
+```json
+{
+  "ok": true,
+  "language": "es",
+  "declaredLanguage": "es",
+  "lineCount": 42,
+  "translatedCount": 40,
+  "missingCount": 2,
+  "extraCount": 0,
+  "duplicateCount": 0,
+  "changedCount": 1,
+  "missing": [{"lineId": "...", "source": "..."}],
+  "extra": [{"lineId": "...", "reason": "..."}],
+  "duplicate": [{"lineId": "..."}],
+  "changed": [{"lineId": "...", "previousSource": "...", "currentSource": "...", "reason": "imported-source-changed"}],
+  "invalid": []
+}
+```
+
+Import previews again, refuses invalid/duplicate rows or a mismatched declared
+language, backs up the previous `localization/<language>.json`, writes
+atomically, reloads and validates the project, and rolls back on failure. It
+returns the preview, resolved language, written path, backup path (or `null`),
+and the new content version. A missing translation falls back to the authored
+source at runtime; importing a catalog never rewrites dialogue records.
 
 ## AI proposals
 

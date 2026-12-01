@@ -1,0 +1,31 @@
+{
+  "format": "owvn.project",
+  "formatVersion": 2,
+  "id": "prj_tidecross_da42e5",
+  "name": "Tidecross",
+  "engine": {
+    "name": "renpy",
+    "version": "8.5.3"
+  },
+  "contentVersion": 1,
+  "startDialogue": "opening",
+  "startScene": "tidecross",
+  "createdWith": "0.1.0",
+  "settings": {
+    "resolution": {
+      "width": 1920,
+      "height": 1080
+    },
+    "defaultLanguage": "en",
+    "saveDirectory": "owvn_tidecross_da42e5",
+    "developer": true,
+    "historyLength": 100,
+    "startingMoney": 12,
+    "clock": {
+      "startDay": 1,
+      "startWeekday": "monday",
+      "startMinute": 480
+    }
+  },
+  "extensions": {}
+}

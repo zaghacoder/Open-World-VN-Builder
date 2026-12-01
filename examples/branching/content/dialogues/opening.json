@@ -1,0 +1,102 @@
+{
+  "id": "opening",
+  "schemaVersion": 2,
+  "name": "The Drowned Market",
+  "description": "Two roads out of the market.",
+  "tags": [],
+  "extensions": {},
+  "entry": "o1",
+  "nodes": [
+    {
+      "id": "o1",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "Two roads leave the drowned market.",
+      "lineId": "line_tidecross_o1",
+      "next": "o2",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "o2",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "One is strung with lanterns. The other climbs the cliff.",
+      "lineId": "line_tidecross_o2",
+      "next": "o3",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "o3",
+      "type": "choice",
+      "choices": [
+        {
+          "id": "lanterns",
+          "text": "Follow the lanterns.",
+          "target": "o4a"
+        },
+        {
+          "id": "cliff",
+          "text": "Take the cliff road.",
+          "target": "o5a"
+        }
+      ],
+      "effects": []
+    },
+    {
+      "id": "o4a",
+      "type": "effect",
+      "next": "o4",
+      "choices": [],
+      "effects": [
+        {
+          "type": "set_variable",
+          "variable": "route",
+          "value": 1,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "o4",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "The lanterns lean toward the water, one by one.",
+      "lineId": "line_tidecross_o4",
+      "next": "o6",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "o5a",
+      "type": "effect",
+      "next": "o5",
+      "choices": [],
+      "effects": [
+        {
+          "type": "set_variable",
+          "variable": "route",
+          "value": 0,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "o5",
+      "type": "say",
+      "speaker": "keeper",
+      "text": "The cliff path is cold, but it is short.",
+      "lineId": "line_tidecross_o5",
+      "next": "o6",
+      "choices": [],
+      "effects": []
+    },
+    {
+      "id": "o6",
+      "type": "end",
+      "choices": [],
+      "effects": []
+    }
+  ]
+}

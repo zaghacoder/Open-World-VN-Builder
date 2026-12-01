@@ -1,0 +1,14 @@
+{
+  "id": "beacon",
+  "schemaVersion": 2,
+  "name": "Beacon lit",
+  "description": "1 when the beacon is lit.",
+  "tags": [],
+  "extensions": {},
+  "type": "int",
+  "scope": "player",
+  "initial": 0,
+  "minimum": 0,
+  "maximum": 1,
+  "options": []
+}

@@ -240,6 +240,40 @@ def cmd_localization_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_localization_preview(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    result = store.preview_localization(args.file, language=args.language or None)
+    if args.json:
+        _print_json(result)
+    else:
+        print(
+            f"{result['translatedCount']}/{result['lineCount']} translated, "
+            f"{result['missingCount']} missing, {result['extraCount']} extra, "
+            f"{result['duplicateCount']} duplicate, {result['changedCount']} changed"
+        )
+        for item in result["invalid"]:
+            print(f"invalid row {item['index']}: {item['message']}")
+        for line_id in result["duplicate"]:
+            print(f"duplicate lineId: {line_id}")
+    return 0 if result["ok"] else 1
+
+
+def cmd_localization_import(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    result = store.import_localization(args.file, language=args.language or None)
+    if args.json:
+        _print_json(result)
+    else:
+        _print_warnings(store)
+        print(
+            f"Imported {result['preview']['translatedCount']} {result['language']} lines "
+            f"into {result['path']}"
+        )
+        if result["backup"]:
+            print(f"Backup: {result['backup']}")
+    return 0
+
+
 def cmd_lint(args: argparse.Namespace) -> int:
     store = ProjectStore.open(args.project)
     _require_custom_code_trust(store, args)
@@ -590,6 +624,22 @@ def build_parser() -> argparse.ArgumentParser:
     localization_export.add_argument("--language", default="en")
     localization_export.add_argument("--json", action="store_true")
     localization_export.set_defaults(func=cmd_localization_export)
+    localization_preview = localization_sub.add_parser(
+        "preview", help="Compare a translated CSV or JSON file without writing"
+    )
+    localization_preview.add_argument("project", nargs="?", default=".")
+    localization_preview.add_argument("file")
+    localization_preview.add_argument("--language")
+    localization_preview.add_argument("--json", action="store_true")
+    localization_preview.set_defaults(func=cmd_localization_preview)
+    localization_import = localization_sub.add_parser(
+        "import", help="Validate, back up, and apply a translated catalog"
+    )
+    localization_import.add_argument("project", nargs="?", default=".")
+    localization_import.add_argument("file")
+    localization_import.add_argument("--language")
+    localization_import.add_argument("--json", action="store_true")
+    localization_import.set_defaults(func=cmd_localization_import)
 
     ai_parser = subparsers.add_parser("ai", help="Draft with a local OpenAI-compatible model")
     ai_sub = ai_parser.add_subparsers(dest="ai_command", required=True)

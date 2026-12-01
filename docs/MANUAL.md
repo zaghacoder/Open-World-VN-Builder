@@ -152,7 +152,7 @@ and metadata as JSON; without it, the CLI prints a compact beat preview.
 
 ### Scenes
 
-Create a dialogue first, then create a scene and add steps. A step selects a dialogue, transition, optional note, conditions, and effects. Steps are linear: a failed step condition skips that step; it does not branch the timeline. The scene location is optional.
+Create a dialogue first, then create a scene and add steps. A step selects a dialogue, transition, optional note, conditions, effects, and optional outcomes. By default, a failed step condition skips that step and the scene continues to the next step. Add an outcome to branch instead: outcomes are evaluated in order, the first match wins, and a target may jump to a later scene step or end the scene. When no outcome matches, the scene falls through to the next step. Only forward targets are legal; cycles and backward jumps are rejected. The scene location is optional.
 
 ### Events, encounters, endings, schedules
 
@@ -210,7 +210,7 @@ Enter the SDK path in **Build & test** and press **Detect SDK**. Then use:
 
 - **Compile** to produce `build/dev`.
 - **Lint** to compile and run Ren'Py lint.
-- **Run all tests** for the six generated suites.
+- **Run all tests** for the six always-generated suites (plus `owvn_localization` when translations are present).
 - **Audit project** to check validation plus asset hygiene without building.
 - **Play** to launch the built game.
 
@@ -228,6 +228,7 @@ The generated suites are:
 - `owvn_world` (state, travel, clock, encounters)
 - `owvn_presentation`
 - `owvn_ui`
+- `owvn_localization` — generated only when translated dialogue/choices exist; checks a translated say, a translated choice rendered through `renpy.substitute`, and language reset.
 
 Run one suite from the CLI:
 
@@ -237,9 +238,11 @@ Run one suite from the CLI:
 
 Generated testcases describe the authored content. They are not a replacement for gameplay QA and do not claim full Ren'Py coverage.
 
-## 7. Backups and recovery
+## 7. Backups, autosave, and recovery
 
 Every authored write and every custom-file overwrite/delete keeps the previous version in `.owvn/backups/`. The backup panel is in **Build & test → Backups & recovery**.
+
+Separately, the Studio autosaves the **current unsaved draft** after 650 ms of inactivity. If the app closes before you press **Save**, the next launch of that project shows a recovery banner. Apply the draft to restore the fields, or discard it. Ctrl/Cmd+Z undoes up to 250 draft edits; Ctrl/Cmd+Shift+Z or Ctrl+Y redoes. Consecutive changes to one field coalesce into one undo step; structural graph edits do not.
 
 - **List**: newest first, with reason, time, file count, and size.
 - **Preview changes**: a read-only comparison reporting create, update, or unchanged for each file in the backup.
@@ -275,13 +278,31 @@ The RPC `advanced.write` method is restricted to `custom/`; reads are restricted
 
 ## 9. Localization
 
-Assign stable localization IDs in the dialogue node inspector. Export catalogs from the CLI:
+Assign stable localization IDs in the dialogue node inspector. OWVN uses them as the `lineId` keys in catalogs; keep them stable after translators start work.
+
+### Export
 
 ```powershell
-.\.venv\Scripts\owvn.exe localization export examples\harbor --language en
+.\.venv\Scripts\owvn.exe localization export examples\harbor --language es
 ```
 
-This writes CSV and JSON catalogs and reports a line count. Importing translations is not supported in this stage.
+This writes `localization/es.csv` and `localization/es.json` and reports the line count. Catalogs use `owvn.localization` version 1, language `xx` or `xx-YY`, and rows keyed by `lineId`.
+
+### Preview and import
+
+Preview a translator's file before applying it:
+
+```powershell
+.\.venv\Scripts\owvn.exe localization preview examples\harbor localization\es.csv --language es
+```
+
+Preview reports missing, extra, duplicate, changed, and invalid rows. Import applies the same checks, refuses invalid/duplicate rows or a mismatched declared language, backs up the previous `localization/<language>.json`, writes atomically, reloads and validates the project, and rolls back on failure:
+
+```powershell
+.\.venv\Scripts\owvn.exe localization import examples\harbor localization\es.csv --language es
+```
+
+Import stores translations in `localization/<language>.json`. It never rewrites dialogue records. A missing translation falls back to the authored source text at runtime. If a catalog source changed since translation, preview reports it as `changed`; review it before treating the translation as current. Studio: **Build & test → Localization** provides the same preview/diff and an explicit **Apply** confirmation.
 
 ## 10. Project files
 
@@ -355,7 +376,10 @@ that ID already exists; choose another title.
 $env:RENPY_SDK = "D:\Descargas\Descargas\renpy-8.5.3-sdk"
 .\.venv\Scripts\python.exe -m pytest -o addopts= -q
 .\.venv\Scripts\owvn.exe doctor --sdk $env:RENPY_SDK
+.\.venv\Scripts\python.exe scripts\benchmark.py --records 250 --check
 cd apps\studio
+npm run test:history
+npm run test:recovery
 npm run build
 npm run smoke
 npm run pack
