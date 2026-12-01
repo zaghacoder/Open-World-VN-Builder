@@ -199,7 +199,7 @@ export default function App() {
           <span className="brand-mark">OW</span>
           <div>
             <strong>Open World VN Builder</strong>
-            <span>Studio · Stage 7</span>
+            <span>Studio · Stage 9.1</span>
           </div>
         </div>
         <div className="topbar-project">

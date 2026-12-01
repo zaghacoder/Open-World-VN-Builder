@@ -6,10 +6,9 @@
   "location": "harbor",
   "music": "audio/harbor_theme.wav",
   "name": "A Night at the Harbor",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "steps": [
     {
-      "conditions": [],
       "dialogue": "arrival",
       "effects": [],
       "id": "arrival",
@@ -17,14 +16,17 @@
       "transition": "dissolve"
     },
     {
-      "conditions": [
-        {
-          "op": "==",
-          "quest": "find_keeper",
-          "stage": "return",
-          "type": "quest"
-        }
-      ],
+      "conditions": {
+        "children": [
+          {
+            "op": "==",
+            "quest": "find_keeper",
+            "stage": "return",
+            "type": "quest"
+          }
+        ],
+        "type": "all"
+      },
       "dialogue": "morning",
       "effects": [],
       "id": "morning",

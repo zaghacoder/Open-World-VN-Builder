@@ -16,6 +16,7 @@ from .errors import CompileError
 from .models import (
     WEEKDAYS,
     AssetRegistry,
+    ConditionGroup,
     Dialogue,
     DialogueNode,
     Project,
@@ -218,12 +219,8 @@ def _render_effects(node: DialogueNode, indent: str = "    ") -> list[str]:
     return lines
 
 
-def _condition_list(conditions) -> str:
-    return json.dumps(
-        [dump(condition) for condition in conditions],
-        ensure_ascii=False,
-        sort_keys=True,
-    )
+def _condition_json(conditions) -> str:
+    return json.dumps(dump(conditions), ensure_ascii=False, sort_keys=True)
 
 
 def _dialogue_nodes(dialogue: Dialogue) -> dict[str, DialogueNode]:
@@ -337,7 +334,7 @@ def render_dialogue(dialogue: Dialogue, bundle: ContentBundle) -> str:
                 choice_id = choice.id or f"{node.id}_{index}"
                 line_id = dialogue.line_id_for(node, index - 1)
                 suffix = (
-                    f" if owvn_conditions_met({_condition_list(choice.conditions)})"
+                    f" if owvn_conditions_met({_condition_json(choice.conditions)})"
                     if choice.conditions
                     else ""
                 )
@@ -370,7 +367,7 @@ def render_scenes(bundle: ContentBundle) -> str:
         for step in scene.steps:
             indent = "    "
             if step.conditions:
-                lines.append(f"    if owvn_conditions_met({_condition_list(step.conditions)}):")
+                lines.append(f"    if owvn_conditions_met({_condition_json(step.conditions)}):")
                 indent = "        "
             lines.append(f"{indent}$ owvn_scene_step({json.dumps(scene.id)}, {json.dumps(step.id)})")
             if step.transition and step.transition != "none":
@@ -527,6 +524,20 @@ def _condition_met(
     inventory: dict[str, int],
     relationships: dict[tuple[str, str], int],
 ) -> bool:
+    if isinstance(condition, ConditionGroup):
+        if condition.type == "all":
+            return all(
+                _condition_met(child, variables, quests, inventory, relationships)
+                for child in condition.children
+            )
+        if condition.type == "any":
+            return any(
+                _condition_met(child, variables, quests, inventory, relationships)
+                for child in condition.children
+            )
+        return not _condition_met(
+            condition.children[0], variables, quests, inventory, relationships
+        )
     op = condition.op
     if condition.type == "variable":
         actual = variables.get(condition.variable)
@@ -608,9 +619,8 @@ def _simulated_state(
         key=lambda event: (-event.priority, event.id),
     )
     for event in start_events:
-        if all(
-            _condition_met(condition, variables, quests, inventory, relationships)
-            for condition in event.conditions
+        if _condition_met(
+            event.conditions, variables, quests, inventory, relationships
         ):
             _apply_effects(
                 event.effects,
@@ -892,25 +902,31 @@ def _sim_compare(actual, op: str, expected) -> bool:
 
 
 def _sim_conditions(conditions, state) -> bool:
+    if conditions is None:
+        return True
+    if isinstance(conditions, ConditionGroup):
+        if conditions.type == "all":
+            return all(_sim_conditions(child, state) for child in conditions.children)
+        if conditions.type == "any":
+            return any(_sim_conditions(child, state) for child in conditions.children)
+        return not _sim_conditions(conditions.children[0], state)
     variables, quests, inventory, relationships = state
-    for condition in conditions:
-        if condition.type == "variable":
-            actual = variables.get(condition.variable)
-            expected = condition.value
-        elif condition.type == "quest":
-            actual = quests.get(condition.quest)
-            expected = condition.stage
-        elif condition.type == "item":
-            actual = inventory.get(condition.item, 0)
-            expected = condition.value
-        elif condition.type in {"time", "money"}:
-            continue
-        else:
-            actual = relationships.get((condition.character, condition.dimension), 0)
-            expected = condition.value
-        if not _sim_compare(actual, condition.op, expected):
-            return False
-    return True
+    condition = conditions
+    if condition.type == "variable":
+        actual = variables.get(condition.variable)
+        expected = condition.value
+    elif condition.type == "quest":
+        actual = quests.get(condition.quest)
+        expected = condition.stage
+    elif condition.type == "item":
+        actual = inventory.get(condition.item, 0)
+        expected = condition.value
+    elif condition.type in {"time", "money"}:
+        return True
+    else:
+        actual = relationships.get((condition.character, condition.dimension), 0)
+        expected = condition.value
+    return _sim_compare(actual, condition.op, expected)
 
 
 def _sim_apply(effects, state) -> None:

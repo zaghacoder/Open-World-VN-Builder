@@ -12,7 +12,7 @@
   "music": "audio/harbor_theme.wav",
   "name": "Old Harbor",
   "region": "North Reach",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "tags": [
     "starter"
   ],

@@ -30,6 +30,12 @@ const setInput = (input, value) => {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
+const setSelect = (select, value) => {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value").set;
+  setter.call(select, value);
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+};
+
 const setTextarea = (input, value) => {
   const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value").set;
   setter.call(input, value);
@@ -90,6 +96,13 @@ if (savedReadme.text !== "# Custom scripts\n\nStage 6 smoke note.\n") {
 }
 checks.push("advanced custom file save");
 
+await waitFor(
+  () => {
+    const button = textIncludes(".page-head button", "New custom file");
+    return button && !button.disabled ? button : null;
+  },
+  "new custom file button enabled"
+);
 await clickText(".page-head button", "New custom file");
 const newFile = await waitFor(() => document.querySelector(".new-file-row input"), "new custom file input");
 setInput(newFile, "custom/stage6_smoke.rpy");
@@ -110,6 +123,13 @@ await waitFor(
 );
 checks.push("advanced custom file create and save");
 
+await waitFor(
+  () => {
+    const button = textIncludes(".code-actions button", "Check with Ren'Py");
+    return button && !button.disabled ? button : null;
+  },
+  "Ren'Py check button enabled"
+);
 await clickText(".code-actions button", "Check with Ren'Py");
 await waitFor(
   () => document.querySelector(".code-diagnostics") || document.querySelector(".alert.error"),
@@ -171,6 +191,38 @@ for (const label of entityLabels) {
   }
   checks.push("entity view " + label);
 }
+
+await clickText(".nav-item", "Events");
+const conditionRoot = await waitFor(
+  () => document.querySelector(".condition-group.root"),
+  "recursive condition editor"
+);
+const operator = conditionRoot.querySelector('select[aria-label="Boolean operator"]');
+if (!operator) throw new Error("condition group operator is missing");
+setSelect(operator, "any");
+await sleep(140);
+const addGroup = [...document.querySelectorAll(".condition-group.root button")].find((button) =>
+  (button.textContent || "").includes("+ Group")
+);
+if (!addGroup) throw new Error("nested condition group button is missing");
+addGroup.click();
+await waitFor(
+  () => document.querySelectorAll(".condition-group").length >= 2,
+  "nested condition group"
+);
+if (!document.querySelector('[aria-label^="All group at depth 2"]')) {
+  throw new Error("nested group is missing its accessible depth label");
+}
+await clickText(".editor-head button", "Save");
+await waitFor(
+  () => (document.querySelector(".toast")?.textContent || "").includes("Event saved"),
+  "event save toast"
+);
+const savedEvent = (await window.owvn.invoke("project.snapshot")).entities.events[0];
+if (savedEvent.conditions.type !== "any" || savedEvent.conditions.children.length < 2) {
+  throw new Error("recursive conditions did not persist: " + JSON.stringify(savedEvent.conditions));
+}
+checks.push("recursive condition editor and save");
 
 await clickText(".nav-item", "Dialogues");
 const graphNode = await waitFor(() => document.querySelector(".react-flow__node"), "dialogue graph");

@@ -1,6 +1,15 @@
 from __future__ import annotations
 
-from owvn_core.models import Character, Condition, DialogueNode, Effect, Ending, Scene, SceneStep
+from owvn_core.models import (
+    Character,
+    Condition,
+    ConditionGroup,
+    DialogueNode,
+    Effect,
+    Ending,
+    Scene,
+    SceneStep,
+)
 from owvn_core.validation import raise_for_errors, validate_bundle
 
 
@@ -72,6 +81,27 @@ def test_event_condition_references_are_checked(store) -> None:
     ]
     issues = validate_bundle(store.project, store.bundle)
     assert "condition.invalid" in _codes(issues)
+
+
+def test_nested_condition_paths_point_at_the_failing_leaf(store) -> None:
+    store.bundle.events[0].conditions = ConditionGroup(
+        type="all",
+        children=[
+            Condition(type="quest", quest="find_keeper", stage="return"),
+            ConditionGroup(
+                type="any",
+                children=[
+                    Condition(type="money", op=">=", value=0),
+                    Condition(type="variable", variable="missing", op="==", value=1),
+                ],
+            ),
+        ],
+    )
+    issues = validate_bundle(store.project, store.bundle)
+    invalid = [issue for issue in issues if issue.code == "condition.invalid"]
+    assert invalid
+    assert invalid[0].path.endswith("#conditions.children[1].children[1]")
+    assert "missing" in invalid[0].message
 
 
 def test_relationship_references_are_checked(store) -> None:

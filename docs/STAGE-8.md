@@ -76,6 +76,10 @@ process spawns it with `windowsHide: true`; no console window is intended.
 
 ### 2.3 Installer
 
+> This section records the Stage 8 build. Stage 9.1 rebuilt the same artifact;
+> the current size/SHA-256 are in `PROJECT_STATUS_REPORT.txt` and
+> `apps/studio/release/SHA256SUMS.txt`.
+
 - Target: NSIS, Windows x64, `perMachine: false`, changeable installation
   directory, elevation allowed only when the user selects a protected path.
 - Artifact: `OpenWorldVNBuilder-Setup-0.1.0.exe`.
@@ -257,6 +261,9 @@ high-zoom review, or graph/timeline keyboard traversal has been performed. The
 dense React Flow graph remains mouse-centric.
 
 ## 7. Compatibility and migration
+
+> Historical note: Stage 9.1 advanced project format and record schema to 2.
+> The runtime save schema remains 1. See `STAGE-9.1.md`.
 
 - Project `formatVersion` is 1. A future format is rejected before mutation;
   the compatibility test verifies the project digest is unchanged and no backup

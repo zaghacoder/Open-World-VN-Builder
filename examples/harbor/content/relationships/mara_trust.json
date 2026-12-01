@@ -8,7 +8,7 @@
   "maximum": 10,
   "minimum": -10,
   "name": "Mara - Trust",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "tags": [
     "starter",
     "relationship"

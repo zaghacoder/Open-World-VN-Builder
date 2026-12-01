@@ -6,7 +6,7 @@
   "initialQuantity": 1,
   "itemType": "key",
   "name": "Storm Lantern",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "stackable": false,
   "tags": [
     "starter",

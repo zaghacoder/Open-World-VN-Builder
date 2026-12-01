@@ -7,6 +7,7 @@ from owvn_core.models import (
     Character,
     Choice,
     Condition,
+    ConditionGroup,
     Dialogue,
     DialogueNode,
     Effect,
@@ -127,8 +128,74 @@ def test_choices_can_be_gated_by_conditions() -> None:
     choice = Choice(id="ask", text="Ask", target="n2", conditions=[condition], line_id="ask_line")
     node = DialogueNode(id="pick", type="choice", choices=[choice])
     scene = dialogue([node, DialogueNode(id="n2", type="end")], entry="pick")
-    assert scene.nodes[0].choices[0].conditions[0].variable == "visits"
+    conditions = scene.nodes[0].choices[0].conditions
+    assert conditions is not None
+    assert conditions.type == "all"
+    assert conditions.children[0].variable == "visits"
     assert scene.nodes[0].choices[0].line_id == "ask_line"
+
+
+def test_condition_roots_are_normalized_to_groups() -> None:
+    leaf = Condition(type="money", op=">=", value=3)
+    listed = Choice(id="ask", text="Ask", target="n2", conditions=[leaf])
+    direct = Choice(id="ask", text="Ask", target="n2", conditions=leaf)
+    empty = Choice(id="ask", text="Ask", target="n2", conditions=[])
+    assert listed.conditions is not None and listed.conditions.type == "all"
+    assert direct.conditions is not None and direct.conditions.type == "all"
+    assert direct.conditions.children[0].type == "money"
+    assert empty.conditions is None
+
+
+def test_nested_condition_groups_round_trip() -> None:
+    expression = ConditionGroup(
+        type="all",
+        children=[
+            Condition(type="quest", quest="find_keeper", stage="return"),
+            ConditionGroup(
+                type="any",
+                children=[
+                    Condition(type="item", item="lantern", op=">=", value=1),
+                    Condition(
+                        type="relationship",
+                        character="mara",
+                        dimension="trust",
+                        op=">=",
+                        value=2,
+                    ),
+                ],
+            ),
+            ConditionGroup(
+                type="not",
+                children=[Condition(type="variable", variable="visits", op="==", value=0)],
+            ),
+        ],
+    )
+    choice = Choice(id="ask", text="Ask", target="n2", conditions=expression)
+    dumped = choice.model_dump(mode="json", by_alias=True)
+    assert dumped["conditions"]["children"][1]["type"] == "any"
+    assert Choice.model_validate(dumped).conditions == expression
+
+
+def test_not_group_requires_exactly_one_child() -> None:
+    leaf = Condition(type="money", op=">=", value=0)
+    with pytest.raises(ValidationError):
+        ConditionGroup(type="not", children=[])
+    with pytest.raises(ValidationError):
+        ConditionGroup(type="not", children=[leaf, leaf])
+
+
+def test_condition_depth_and_node_caps() -> None:
+    node: object = Condition(type="money", op=">=", value=0)
+    for _ in range(15):
+        node = ConditionGroup(type="all", children=[node])
+    Choice(id="ask", text="Ask", target="n2", conditions=node)
+    with pytest.raises(ValidationError, match="at most 16 levels deep"):
+        ConditionGroup(type="all", children=[node])
+
+    leaf = Condition(type="money", op=">=", value=0)
+    ConditionGroup(type="all", children=[leaf] * 255)
+    with pytest.raises(ValidationError, match="at most 256 nodes"):
+        ConditionGroup(type="all", children=[leaf] * 256)
 
 
 def test_scene_steps_are_unique_and_non_empty() -> None:

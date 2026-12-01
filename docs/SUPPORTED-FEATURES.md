@@ -97,7 +97,15 @@ Fullscreen backgrounds use `fit "cover"`; images whose aspect ratio differs from
 
 ## Conditions and effects
 
-Conditions are a typed, flat AND list. Supported condition types:
+Conditions are typed recursive Boolean expressions. A record's root is either
+blank (always active) or a group:
+
+- `all` — every child must pass (at least one child)
+- `any` — at least one child must pass (at least one child)
+- `not` — its single child must fail (exactly one child)
+
+Groups nest up to 16 levels and 256 total nodes. Leaves use the six existing
+types:
 
 - variable comparison
 - quest stage
@@ -106,9 +114,14 @@ Conditions are a typed, flat AND list. Supported condition types:
 - time (weekday and/or daypart)
 - money
 
+The Studio exposes an accessible nested group builder with add/remove,
+operator changes, and a readable summary. Legacy flat v1 lists migrate to a
+single `all` group; new writes use the canonical group shape. Validation and
+project audit point at the failing leaf inside the tree.
+
 Supported effects: set/add variable, set quest stage, give/remove item, change relationship, advance time, change money, play music, play sound, stop music.
 
-Conditions do not form an arbitrary boolean tree in the authoring UI or model. Effects do not run scripts or call arbitrary Ren'Py labels from the structured editor.
+Effects do not run scripts or call arbitrary Ren'Py labels from the structured editor.
 
 ## Localization
 

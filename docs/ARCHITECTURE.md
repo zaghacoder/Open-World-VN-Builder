@@ -165,16 +165,29 @@ All records have `id` (immutable, URL-safe slug), `schemaVersion`, `name`, `desc
 
 ### Conditions, triggers, effects
 
-Conditions are a **typed AST**, not Python `eval`:
+Conditions are a **typed AST**, not Python `eval`. The root is `null` or a
+recursive group; leaves use the six existing types:
 
 ```json
-{"all": [
-  {"var": "player.charm", "op": ">=", "value": 4},
-  {"rel": "elsa", "dimension": "trust", "op": ">=", "value": 3},
-  {"quest": "q_missing_box", "stage": "search", "state": "active"},
-  {"any": [{"time": {"from": "18:00", "to": "21:00"}}, {"flag": "met_elsa"}]}
+{"type": "all", "children": [
+  {"type": "variable", "variable": "player_charm", "op": ">=", "value": 4},
+  {"type": "relationship", "character": "elsa", "dimension": "trust", "op": ">=", "value": 3},
+  {"type": "quest", "quest": "q_missing_box", "stage": "search", "op": "=="},
+  {"type": "any", "children": [
+    {"type": "time", "weekday": "friday", "daypart": "evening"},
+    {"type": "item", "item": "invitation", "op": ">=", "value": 1}
+  ]},
+  {"type": "not", "children": [
+    {"type": "money", "op": "<", "value": 0}
+  ]}
 ]}
 ```
+
+`all` and `any` require at least one child; `not` requires exactly one. The
+limits are 16 levels and 256 total nodes. `null` means always active. Flat v1
+lists migrate to a single `all` group. The model and exported schema enforce the
+same shape; the compiler and runtime walk the full tree. See
+`docs/adr/0002-recursive-logic-v2.md`.
 
 Effects are also typed: `set/add/mul`, `relationship`, `quest_stage`, `give/remove_item`, `money`, `time_advance`, `move_location`, `play_music`, `play_sound`, `stop_music`, `notify`, `unlock`, `start_dialogue`, `custom`. Every leaf validates its target type and bounds. Dispatcher preflights the full effect list, de-duplicates, caps cascade depth, then applies; no effect is allowed to fail halfway due to a predictable condition.
 
@@ -197,7 +210,7 @@ Effects are also typed: `set/add/mul`, `relationship`, `quest_stage`, `give/remo
 
 - A project's `startScene` takes precedence over `startDialogue`; a project without scenes keeps the Stage 2 direct-dialogue entry point.
 - Scene steps are ordered records with an ID, dialogue reference, optional note, conditions, and effects. A failing condition skips the step; a passing step applies effects, calls the dialogue, and continues.
-- Choices carry an optional condition list and a stable line ID. Generated `menu` options use Ren'Py's native `if` suffix; `owvn_conditions_met` is the same evaluator used by events and endings.
+- Choices carry an optional recursive condition expression and a stable line ID. Generated `menu` options use Ren'Py's native `if` suffix; `owvn_conditions_met` is the same evaluator used by events and endings.
 - Endings are resolved after the scene returns. Sort order is priority descending, then ID; the first match becomes `owvn_state["ending"]` and unlocks `persistent.owvn_endings`.
 - Say/choice line IDs derive from dialogue+node (and choice index) unless overridden. Uniqueness is enforced by model and bundle validation, not at export time.
 - Localization export is a catalog, not a translation runtime. The generated script records the stable key through `owvn_say`/`owvn_choose`; automatic `_()` wrapping and translated text injection are later work.
@@ -331,7 +344,7 @@ simple beats; the core builds and validates the graph. See `STAGE-7.md`.
 
 **Ren'Py test harness:** generated `testcases.rpy` drives the actual UI; a framework test label exercises state transitions, save slots, rollback, and after-load migrations. Every fixed defect gets a regression test. Test fixtures are tiny and checked in; they do not depend on YOLO.
 
-**Verified current baseline:** YOLO lint and its 43 model tests are green, but there is no checked-in Ren'Py testcase suite; current coverage is model/export-heavy and does not exercise save/load or visual authoring.
+**Verified current baseline:** 186 Python tests pass with the external SDK, including real-Ren'Py lint and six generated suites (`owvn_foundation`, `owvn_progression`, `owvn_story`, `owvn_world`, `owvn_presentation`, `owvn_ui`). The Electron smoke harness covers the assisted authoring and recovery paths. Coverage is intentionally vertical, not full engine coverage.
 
 ## 11. Roadmap
 
@@ -352,6 +365,8 @@ simple beats; the core builds and validates the graph. See `STAGE-7.md`.
 **Stage 6 — Advanced Mode (complete, focused scope).** Guarded editing of `custom/` sources, owner-aware file browsing, create/delete, parsed diagnostics through a real Ren'Py check, and backup-integrated recovery. Monaco, full-text search, diff/fork, custom-label tooling, test runner UI, and build profiles remain deferred. See `STAGE-6.md`.
 
 **Stage 7 — AI-assisted authoring (focused scope, complete).** Local-first OpenAI-compatible provider, project-aware dialogue drafting, server-side validation and proposal staging, explicit apply/discard, Studio AI Writer, CLI, and optional remote HTTPS providers. The plugin host and content-pack import/export remain deferred. See `STAGE-7.md`.
+
+**Stage 9.1 — recursive logic (complete).** Conditions are recursive `all`/`any`/`not` groups with a 16-level and 256-node cap; project format and record schema 2 migrate flat v1 lists with backups; the compiler, runtime, validators, schema, and Studio editor share the same contract. See `STAGE-9.1.md` and ADR 0002.
 
 **Stage 8 — release hardening (complete for unsigned Windows x64).** Frozen Python sidecar and framework bundling, per-user NSIS installer, install/upgrade/uninstall verification, release checksums/manifest, custom-code trust acknowledgement, project/save schema compatibility gates, performance budgets, Electron security upgrade, and keyboard/dialog accessibility checks. Authenticode signing, auto-update, a clean-VM certification, and non-Windows packaging remain open. See `STAGE-8.md`; `STAGE-8-READINESS.md` records the pre-stage gates.
 

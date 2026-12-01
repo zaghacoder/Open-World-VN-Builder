@@ -1,12 +1,15 @@
 {
-  "conditions": [
-    {
-      "op": "==",
-      "quest": "find_keeper",
-      "stage": "return",
-      "type": "quest"
-    }
-  ],
+  "conditions": {
+    "children": [
+      {
+        "op": "==",
+        "quest": "find_keeper",
+        "stage": "return",
+        "type": "quest"
+      }
+    ],
+    "type": "all"
+  },
   "description": "The keeper asks you to stay, and the fog finally lifts.",
   "effects": [],
   "epilogue": "The lantern gutters, but the harbor is warm. Mara keeps the light.",
@@ -15,7 +18,7 @@
   "id": "stay_at_harbor",
   "name": "Stay at the Harbor",
   "priority": 10,
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "tags": [
     "starter",
     "ending"

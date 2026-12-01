@@ -101,7 +101,7 @@ def test_protocol_catalog_is_machine_readable(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     payload = json.loads(result.stdout)
     assert payload["protocolVersion"] == 1
-    assert payload["schemaVersions"] == {"project": 1, "record": 1}
+    assert payload["schemaVersions"] == {"project": 2, "record": 2}
     assert [item["name"] for item in payload["methods"]] == sorted(
         item["name"] for item in payload["methods"]
     )

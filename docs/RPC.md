@@ -37,11 +37,25 @@ validator. The Python models and handler checks remain authoritative.
 - Method removal or a required-parameter change bumps the version and is
   announced in the stage documentation.
 - `schemaVersions.project` and `schemaVersions.record` come from the migration
-  registry. A client must refuse a document newer than it understands; the core
-  already refuses newer project and record formats.
+  registry. Stage 9.1 publishes **2** and **2**. A client must refuse a document
+  newer than it understands; the core already refuses newer project and record
+  formats with an "Update OWVN" message.
+- Project format 2 and record schema 2 introduce recursive condition groups.
+  Old flat condition lists remain accepted at the Python/API boundary and are
+  normalized on read; new writes always use the group shape. See
+  `docs/adr/0002-recursive-logic-v2.md`.
 - Plugins and future clients must declare the protocol version and capabilities
   they require. They must not import Python internals as their integration
   surface. See `docs/adr/0001-extension-contract.md`.
+
+## Capabilities
+
+The current list is `projects`, `structured-authoring`, `compile`, `lint`,
+`renpy-tests`, `localization-export`, `backup-restore`,
+`advanced-custom-edit`, `project-audit`, `ai-assisted-authoring`, and
+`recursive-logic`. Capabilities are additive; clients must check the ones they
+need rather than assuming a fixed count. `recursive-logic` indicates that
+project/record format 2 and nested `all`/`any`/`not` conditions are available.
 
 ## Method groups
 

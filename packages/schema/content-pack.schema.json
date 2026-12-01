@@ -176,8 +176,8 @@
           "title": "Portrait"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -227,11 +227,15 @@
       "additionalProperties": false,
       "properties": {
         "conditions": {
-          "items": {
-            "$ref": "#/$defs/Condition"
-          },
-          "title": "Conditions",
-          "type": "array"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "id": {
           "anyOf": [
@@ -482,6 +486,56 @@
       "title": "Condition",
       "type": "object"
     },
+    "ConditionGroup": {
+      "additionalProperties": false,
+      "description": "A recursive boolean expression over the six condition leaves.\n\nall and any require at least one child; not requires exactly one. The root\nof every gated record is a group, so serialized conditions always have the\nsame object shape. Flat v1 lists are normalized by ConditionField and by the\nregistered record migration.",
+      "properties": {
+        "children": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/ConditionGroup",
+                "any": "#/$defs/ConditionGroup",
+                "item": "#/$defs/Condition",
+                "money": "#/$defs/Condition",
+                "not": "#/$defs/ConditionGroup",
+                "quest": "#/$defs/Condition",
+                "relationship": "#/$defs/Condition",
+                "time": "#/$defs/Condition",
+                "variable": "#/$defs/Condition"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Condition"
+              },
+              {
+                "$ref": "#/$defs/ConditionGroup"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Children",
+          "type": "array"
+        },
+        "type": {
+          "enum": [
+            "all",
+            "any",
+            "not"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "title": "ConditionGroup",
+      "type": "object"
+    },
     "Dialogue": {
       "additionalProperties": false,
       "properties": {
@@ -521,8 +575,8 @@
           "type": "array"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -848,11 +902,15 @@
           "title": "Character"
         },
         "conditions": {
-          "items": {
-            "$ref": "#/$defs/Condition"
-          },
-          "title": "Conditions",
-          "type": "array"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "cooldownMinutes": {
           "default": 0,
@@ -913,8 +971,8 @@
           "type": "integer"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -940,11 +998,15 @@
       "additionalProperties": false,
       "properties": {
         "conditions": {
-          "items": {
-            "$ref": "#/$defs/Condition"
-          },
-          "title": "Conditions",
-          "type": "array"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "description": {
           "default": "",
@@ -994,8 +1056,8 @@
           "type": "integer"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -1038,11 +1100,15 @@
       "additionalProperties": false,
       "properties": {
         "conditions": {
-          "items": {
-            "$ref": "#/$defs/Condition"
-          },
-          "title": "Conditions",
-          "type": "array"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "description": {
           "default": "",
@@ -1086,8 +1152,8 @@
           "type": "integer"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -1174,8 +1240,8 @@
           "type": "string"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -1320,8 +1386,8 @@
           "title": "Region"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -1427,8 +1493,8 @@
           "type": "string"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -1554,8 +1620,8 @@
           "type": "string"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -1675,8 +1741,8 @@
           "type": "string"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -1730,11 +1796,15 @@
       "additionalProperties": false,
       "properties": {
         "conditions": {
-          "items": {
-            "$ref": "#/$defs/Condition"
-          },
-          "title": "Conditions",
-          "type": "array"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "dialogue": {
           "pattern": "^[a-z][a-z0-9_]{1,63}$",
@@ -1803,11 +1873,15 @@
           "type": "string"
         },
         "conditions": {
-          "items": {
-            "$ref": "#/$defs/Condition"
-          },
-          "title": "Conditions",
-          "type": "array"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "description": {
           "default": "",
@@ -1851,8 +1925,8 @@
           "type": "integer"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -1958,8 +2032,8 @@
           "type": "string"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"
@@ -2456,8 +2530,8 @@
           "type": "array"
         },
         "schemaVersion": {
-          "default": 1,
-          "maximum": 1,
+          "default": 2,
+          "maximum": 2,
           "minimum": 1,
           "title": "Schemaversion",
           "type": "integer"

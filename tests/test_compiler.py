@@ -13,7 +13,7 @@ from owvn_core.compiler import (
     generated_suites,
 )
 from owvn_core.errors import CompileError
-from owvn_core.models import Condition, Dialogue, DialogueNode
+from owvn_core.models import Condition, ConditionGroup, Dialogue, DialogueNode
 
 
 def test_compile_writes_playable_layout(store) -> None:
@@ -200,6 +200,62 @@ def test_conditional_choice_is_generated(store) -> None:
     )
     assert "if owvn_conditions_met(" in text
     assert '"variable": "harbor_visits"' in text
+
+
+def test_recursive_conditions_are_generated_for_every_gate_site(store) -> None:
+    expression = ConditionGroup(
+        type="all",
+        children=[
+            Condition(type="quest", quest="find_keeper", stage="return"),
+            ConditionGroup(
+                type="any",
+                children=[
+                    Condition(type="item", item="lantern", op=">=", value=1),
+                    Condition(type="money", op=">=", value=5),
+                ],
+            ),
+            ConditionGroup(
+                type="not",
+                children=[
+                    Condition(
+                        type="variable", variable="harbor_visits", op=">=", value=99
+                    )
+                ],
+            ),
+        ],
+    )
+    choice_node = next(item for item in store.bundle.dialogues[0].nodes if item.type == "choice")
+    choice_node.choices[0].conditions = expression
+    store.bundle.scenes[0].steps[0].conditions = expression
+    store.bundle.endings[0].conditions = expression
+    store.bundle.events[0].conditions = expression
+    store.bundle.schedules[0].conditions = expression
+    store.bundle.encounters[0].conditions = expression
+
+    result = compile_project(store)
+    dialogue = (result.output / "game" / "owvn_generated" / "30_dialogue.rpy").read_text(
+        encoding="utf-8"
+    )
+    scenes = (result.output / "game" / "owvn_generated" / "35_scenes.rpy").read_text(
+        encoding="utf-8"
+    )
+    for text in (dialogue, scenes):
+        assert '"type": "any"' in text
+        assert '"type": "not"' in text
+        assert '"children"' in text
+
+    expected = expression.model_dump(mode="json", by_alias=True, exclude_none=True)
+    for filename, collection in (
+        ("events.json", "events"),
+        ("endings.json", "endings"),
+        ("schedules.json", "schedules"),
+        ("encounters.json", "encounters"),
+    ):
+        records = json.loads(
+            (result.output / "game" / "owvn_content" / filename).read_text(encoding="utf-8")
+        )
+        record = next(item for item in records if item["id"] == getattr(store.bundle, collection)[0].id)
+        assert record["conditions"] == expected
 
 
 def test_generated_story_suite_asserts_endings(store) -> None:

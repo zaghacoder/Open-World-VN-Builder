@@ -244,7 +244,7 @@ function blankRecord(kind: EntityKind, snapshot: ProjectSnapshot): ProjectRecord
           id: "step1",
           dialogue: snapshot.entities.dialogues?.[0]?.id || "",
           note: "",
-          conditions: [],
+          conditions: null,
           effects: [],
         },
       ],
@@ -260,8 +260,13 @@ function blankRecord(kind: EntityKind, snapshot: ProjectSnapshot): ProjectRecord
       hidden: false,
       epilogue: "",
       conditions: quest
-        ? [{ type: "quest", quest: quest.id, stage: quest.initialStage || quest.stages?.[0]?.id, op: "==" }]
-        : [],
+        ? {
+            type: "all",
+            children: [
+              { type: "quest", quest: quest.id, stage: quest.initialStage || quest.stages?.[0]?.id, op: "==" },
+            ],
+          }
+        : null,
       effects: [],
     };
   }
@@ -274,7 +279,7 @@ function blankRecord(kind: EntityKind, snapshot: ProjectSnapshot): ProjectRecord
       trigger: "start",
       priority: 0,
       once: true,
-      conditions: [],
+      conditions: null,
       effects: quest
         ? [{ type: "set_quest_stage", quest: quest.id, stage: quest.initialStage || quest.stages?.[0]?.id }]
         : [],
@@ -303,7 +308,7 @@ function blankRecord(kind: EntityKind, snapshot: ProjectSnapshot): ProjectRecord
       endMinute: 1080,
       activity: "",
       priority: 0,
-      conditions: [],
+      conditions: null,
     };
   }
   if (kind === "encounters") {
@@ -318,7 +323,7 @@ function blankRecord(kind: EntityKind, snapshot: ProjectSnapshot): ProjectRecord
       priority: 0,
       once: true,
       cooldownMinutes: 0,
-      conditions: [],
+      conditions: null,
       effects: [],
     };
   }
@@ -565,7 +570,7 @@ function DialogueInspector({
     updateNode({
       choices: [
         ...choices,
-        { id: newChoiceId(), text: "New choice", target, conditions: [], lineId: null },
+        { id: newChoiceId(), text: "New choice", target, conditions: null, lineId: null },
       ],
     });
   };
@@ -595,7 +600,7 @@ function DialogueInspector({
         next: null,
         effects: [],
         choices: [
-          { id: newChoiceId(), text: "New choice", target: fallback, conditions: [], lineId: null },
+          { id: newChoiceId(), text: "New choice", target: fallback, conditions: null, lineId: null },
         ],
       });
     } else if (type === "jump") {
@@ -656,7 +661,7 @@ function DialogueInspector({
                 id: newChoiceId(),
                 text: "New choice",
                 target: previousNext || fallback,
-                conditions: [],
+                conditions: null,
                 lineId: null,
               },
             ],
@@ -865,7 +870,7 @@ function DialogueInspector({
                       <div className="span-2">
                         <LogicEditor
                           mode="conditions"
-                          value={choice.conditions || []}
+                          value={choice.conditions || null}
                           snapshot={snapshot}
                           onChange={(conditions) => updateChoice(index, { conditions })}
                         />
@@ -1129,7 +1134,7 @@ export default function EntityWorkspace({
               <div className="form-section">
                 <LogicEditor
                   mode="conditions"
-                  value={draft.conditions || []}
+                  value={draft.conditions || null}
                   snapshot={snapshot}
                   onChange={(conditions) => update("conditions", conditions)}
                 />
@@ -1139,7 +1144,7 @@ export default function EntityWorkspace({
               <div className="form-section">
                 <LogicEditor
                   mode="conditions"
-                  value={draft.conditions || []}
+                  value={draft.conditions || null}
                   snapshot={snapshot}
                   onChange={(conditions) => update("conditions", conditions)}
                 />
@@ -1155,7 +1160,7 @@ export default function EntityWorkspace({
               <div className="form-section">
                 <LogicEditor
                   mode="conditions"
-                  value={draft.conditions || []}
+                  value={draft.conditions || null}
                   snapshot={snapshot}
                   onChange={(conditions) => update("conditions", conditions)}
                 />

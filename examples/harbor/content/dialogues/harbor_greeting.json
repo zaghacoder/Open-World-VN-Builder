@@ -28,7 +28,7 @@
       "type": "end"
     }
   ],
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "tags": [
     "starter",
     "encounter"

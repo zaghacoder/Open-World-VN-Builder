@@ -24,6 +24,6 @@ def test_sample_opens_without_errors(tmp_path: Path) -> None:
     shutil.copytree(SAMPLE, project)
     snapshot = RpcServer().handle("project.open", {"path": str(project)})
     assert snapshot["project"]["format"] == "owvn.project"
-    assert snapshot["project"]["formatVersion"] == 1
+    assert snapshot["project"]["formatVersion"] == 2
     assert snapshot["summary"]["assets"]["total"] == 14
     assert not any(issue["severity"] == "error" for issue in snapshot["issues"])

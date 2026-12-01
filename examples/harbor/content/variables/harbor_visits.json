@@ -7,7 +7,7 @@
   "minimum": 0,
   "name": "Harbor Visits",
   "options": [],
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scope": "player",
   "tags": [
     "starter",

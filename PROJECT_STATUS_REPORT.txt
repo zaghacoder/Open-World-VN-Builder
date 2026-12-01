@@ -1,13 +1,12 @@
 OPEN WORLD VISUAL NOVEL BUILDER
 PROJECT STATUS REPORT
 
-Report date: 2026-11-29
+Report date: 2026-12-01
 Project root: D:\Ren'Py\Open World VN Builder
 Target engine: Ren'Py 8.5.3.26051504
 External SDK: D:\Descargas\Descargas\renpy-8.5.3-sdk
-Status: STAGE 7 (AI-ASSISTED AUTHORING) COMPLETE - focused scope
-        STAGE 8 READINESS HARDENING APPLIED
-        Stage 8 release engineering (packaging/signing/clean VM) NOT started
+Status: STAGE 9.1 (RECURSIVE LOGIC) COMPLETE - focused scope
+        STAGE 8 (UNSIGNED WINDOWS X64 PACKAGING) COMPLETE
         working vertical slice, not full Ren'Py coverage
         plugin host and content-pack import/export remain deferred
 
@@ -15,44 +14,39 @@ Status: STAGE 7 (AI-ASSISTED AUTHORING) COMPLETE - focused scope
 1. EXECUTIVE SUMMARY
 ================================================================================
 
-Stages 1 through 7 are implemented and verified. Stage 7 adds a local-first AI
-dialogue assistant to the existing core, CLI, and Studio without weakening the
-ownership, validation, migration, backup, or approval boundaries built in
-Stages 1 through 6.5.
+Stages 1 through 9.1 are implemented and verified. Stage 9.1 replaces the flat
+condition list with a recursive typed `all`/`any`/`not` expression across
+the model, migration, validation, compiler, runtime, schemas, RPC capability,
+Studio editor, tests, and docs. It does not add branching scenes, custom
+actions/triggers, plugins, content-pack import/export, AI changes, animation,
+shops, or progression changes.
 
-Final automated result: 163 pytest tests passed in 179.48 seconds. The suite
-includes 14 focused AI tests, one CLI endpoint-policy test with two checks, the
-Stage 6.5 hardening coverage, two release-fixture gates, and four real-SDK
-integration tests. The SDK-independent CI slice is 159 passed, 4 deselected.
+Project format 2 and record schema 2 migrate existing v1 projects with backups.
+The runtime save schema remains 1. The protocol remains version 1 with 34
+methods and 11 capabilities; `recursive-logic` is additive, not a new method.
 
-The sample project examples/harbor was validated, compiled, linted, and
-exercised with the real Ren'Py 8.5.3 SDK. Lint passed. All six generated suites
-passed: foundation, progression, story, world, presentation, and UI.
+Final automated result: 186 pytest tests passed in 295.17 seconds with the
+external Ren'Py SDK. The suite includes model, migration, compatibility,
+schema, validation, compiler, CLI, RPC, release-gate, and real-SDK integration
+tests. Ren'Py lint passes; all six generated suites pass on Ren'Py
+8.5.3.26051504: foundation, progression, story, world, presentation, and UI.
 
-The sample compiles to 47 files with content hash
-c68fff55f35263a2f13e6d7cf09992949212691e614e158544797ebb0983ad27.
-The sample is source-only after verification (34 files, content version 31).
+The sample examples/harbor was migrated to format/schema 2, validated, audited,
+and left source-only (34 files). It has 16 records and 14 registered assets.
+The migrated event condition is one `all` group with a variable leaf.
 
-The Studio builds cleanly (TypeScript, Vite, Electron). The renderer is split
-into a 311.25 kB application chunk (92.02 kB gzip), a 203.43 kB React Flow
-vendor chunk (66.47 kB gzip), and 44.27 kB CSS (8.80 kB gzip). The automated
-Electron smoke harness passed 38 checks, including the unsaved-change guard, AI
-Writer navigation, endpoint-failure reporting, and rejection of an unknown
-proposal token.
+The Studio builds cleanly (TypeScript, Vite, Electron) and the permanent
+Electron smoke harness passes 41 checks, including a recursive condition
+editor round trip: switch the root to `any`, add a nested group, verify the
+depth label, save, and verify the persisted snapshot root and children.
 
-A live local-model pass used LFM2.5 2.6B coding-agent GGUF through KoboldCpp:
-the endpoint was ready, a 7-beat proposal was generated, and Apply wrote one
-dialogue in a temporary project copy (8 nodes including the terminal end node).
-A separate CLI pass applied a 7-node dialogue and validated with zero issues.
-No model is bundled or downloaded by the product.
+`owvn doctor` reports 8 pass, 0 warn, 0 fail. Ruff passes. The 250-record
+benchmark measured 2799.2 ms load, 911.8 ms compile, and 0.4 ms validate.
 
-owvn doctor reports 10 pass, 0 warn, 0 fail with the SDK and sample project,
-including 12 pinned Python packages (Ruff is now pinned for CI).
-
-Git is initialized on main with baseline tag stage-7-baseline and readiness
-checkpoint tag stage-8-readiness. A Windows CI workflow now runs hosted
-lint/unit/build and exposes a manual self-hosted full-SDK job. The integration
-job has not run on a hosted runner yet; local evidence is green.
+The Stage 8 unsigned Windows x64 release remains the packaging baseline. The
+installer was rebuilt after Stage 9.1; see section 5 for the final size,
+SHA-256, and packaged smoke result. Authenticode signing, auto-update, and a
+clean-VM certification remain open.
 
 No files under D:\Ren'Py\You only live once were modified. The Ren'Py SDK
 remains external and untouched.
@@ -67,13 +61,13 @@ Stage 0 - Architecture review
   migration rules, and the staged authoring roadmap.
 
 Stage 1 - Foundation
-- Python 3.12 core package, Pydantic v2 models, project store, migrations, SDK
-  probe, JSON Schemas, headless CLI, and minimal Ren'Py runtime.
+- Python 3.12 core, Pydantic v2 models, project store, migrations, SDK probe,
+  JSON Schemas, headless CLI, and minimal Ren'Py runtime.
 
 Stage 2 - Vertical slice
 - Playable sample with characters, locations, variables, branching dialogue,
   events, quests, items, and relationships.
-- Assisted-mode studio and Advanced view (read-only at that stage).
+- Assisted-mode Studio and Advanced view.
 
 Stage 3 - Narrative scale
 - Scene timelines, conditions/effects, conditional choices, stable line IDs,
@@ -86,151 +80,123 @@ Stage 4 - World simulation
   generated world tests.
 
 Stage 5 - Presentation
-- Theme model and theme.json with colour, typography, motion, audio, and
-  accessibility tokens.
-- Themed say, choice, quick menu, HUD, journal, inventory, bonds, map, history,
-  endings, accessibility, save/load, preferences, confirm, notify, and main-menu
-  screens.
-- Fullscreen location and scene backgrounds with solid fallbacks.
-- Layered sprites with expression/prop groups, defaults, position transforms,
-  zoom, per-line show/hide cues, and per-line sounds.
-- Music, ambience, and sound effects, plus scene/step transitions.
-- Asset registry and importer: SHA-256, MIME, dimensions, flattening, collision
-  handling, reference checks, and build copying.
+- Theme model, themed say/choice/HUD/journal/inventory/bonds/map/history/
+  endings/accessibility/save/load/preferences/confirm/main-menu screens.
+- Location and scene backgrounds, layered sprites, expression/prop groups,
+  per-line cues and sounds, music/ambience/effects, and transitions.
+- Asset registry and importer with SHA-256, dimensions, collision handling,
+  reference checks, and build copying.
 
 Stage 5.5 - Authoring hardening
-- Fixed dialogue line-ID camelCase persistence and stale-draft behavior.
-- Parser fixes for Ren'Py exceptions and lint findings.
-- Structured diagnostics for compile, lint, test, timeout, and SDK failures,
-  including process-tree termination so a timed-out Ren'Py command cannot
-  leave a child holding the output pipe and stall the caller.
-- Authored-file backups, restore preview, recovery snapshots, and rollback.
-- Expanded documentation and permanent Electron smoke coverage.
+- Dialogue line-ID persistence fixes, parser fixes, structured diagnostics,
+  process-tree termination, backups, restore preview, and rollback.
 
 Stage 6 - Advanced Mode (focused scope)
-- Owner-aware file listing for build/, content/, and custom/ with editable
-  badges and symlink skipping.
-- Read-only browsing of generated build output and authored structured data.
-- Custom-source editor for .rpy, .py, .json, .md, and .txt files.
-- UTF-8 validation, 512 KB cap, NUL rejection, suffix allowlist, and resolved
-  path containment inside the project.
-- Custom-only writes with backup-before-overwrite, atomic replace, and project
-  locking, plus custom-only delete with a restorable backup.
-- Check with Ren'Py saves, compiles, lints through the external SDK, and renders
-  parsed diagnostics.
+- Owner-aware listing for build/, content/, and custom/.
+- Custom-source editor with UTF-8 validation, a 512 KB cap, suffix allowlist,
+  and resolved path containment.
+- Backup-first custom writes/deletes and a real Ren'Py check.
 
 Stage 6.5 - Hardening
-- Protocol version 1 catalog with schema versions, capabilities, and handshake
-  descriptors.
-- docs/RPC.md and ADR 0001 define the public extension surface.
-- Exact requirements.lock, bootstrap.ps1 (with -CheckOnly), and owvn doctor.
-- Project audit: store issues, orphaned assets, unregistered files, backup
-  storage, and case-mismatched asset references.
-- Backup preview (RPC and CLI) with create/update/unchanged reporting.
-- Sidecar readiness handshake, per-method timeouts, bounded restart, status
-  events, single-instance lock, and rotating studio.log.
-- Smoke harness grew to 34 checks.
+- Protocol catalog, schema versions, capabilities, ADR 0001, locked
+  requirements, bootstrap, doctor, project audit, restore preview, sidecar
+  readiness/restart/status, single-instance guard, and rotating logs.
 
 Stage 7 - AI-assisted authoring (focused scope)
-- New owvn_core.ai module with an OpenAI-compatible client implemented with
-  stdlib urllib only. No third-party AI runtime dependency.
-- Endpoint policy: loopback HTTP or remote HTTPS; embedded credentials, query
-  strings, and fragments refused; redirects disabled; 2 MB response cap.
-- GET /v1/models and POST /v1/chat/completions; API key header only, with
-  OWVN_AI_API_KEY fallback. Keys are not persisted or returned.
-- Compact project context: name, start markers, character IDs/names/titles,
-  locations, variables, and existing dialogue IDs.
-- Strict beats output. The core resolves speakers, builds n1..nN, adds a
-  terminating end node, and validates the Dialogue before staging.
-- Unknown speakers become narrator lines with one deduplicated warning.
-- One malformed JSON reply is retried once with a corrective turn and a slightly
-  lower temperature; transport failures are not retried.
-- Proposal tokens live in memory, expire after 15 minutes, are capped at 12,
-  and are cleared on project open/close or backup restore.
-- Content-version checks reject stale proposals; ID collisions are refused;
-  apply uses the normal backup-first save path.
-- RPC capability ai-assisted-authoring and four methods: ai.status,
-  ai.propose, ai.apply, ai.discard. Protocol catalog now has 34 methods.
-- Studio AI Writer: endpoint/model/API key controls, connection test, model
-  list, prompt/title, sampling controls, beat preview, warnings, raw JSON, and
-  explicit Apply/Discard. The key stays in React state only.
-- CLI: owvn ai status and owvn ai draft with optional --apply, provider options,
-  JSON output, and prompt/response limits.
-- Fourteen focused AI tests (fake OpenAI-compatible HTTP server, URL policy, key
-  redaction, unreachable status, stage-without-write, apply-once, stale,
-  discard, unknown speaker, invalid JSON, retry, fenced JSON, end node), plus
-  CLI endpoint-policy coverage.
-- Stage 7 documentation in docs/STAGE-7.md and docs/RPC.md.
+- Local-first OpenAI-compatible client with a strict endpoint policy.
+- Project-aware beats, server-side validation and staging, explicit
+  Apply/Discard, and stale-token/content-version checks.
+- Studio AI Writer, CLI status/draft, and 14 focused AI tests.
 
-Stage 8 readiness - pre-stage hardening (not Stage 8 release work)
-- Git initialized on main; baseline commit 713564f tagged stage-7-baseline;
-  readiness changes committed separately and merged into main under tag
-  stage-8-readiness.
-- .gitignore covers Python/Node environments, build and dist output, .owvn
-  editor state, caches, coverage, and release/artifact folders.
-- Shared Studio unsaved-change registry guards project open, new project,
-  refresh, view changes, entity selection/new records, theme replacement, and
-  window unload. Advanced retains its local file-change prompt.
-- Electron packaged-build hardening: development-only capture/open/screenshot
-  hooks; OWVN_PYTHON, OWVN_REPO_ROOT, and VITE_DEV_SERVER_URL ignored when
-  packaged; renderer sandbox; denied navigation/new windows; trusted-sender
-  and method-name validation for IPC; reveal path existence check.
-- Production CSP excludes development localhost/WS origins; development keeps
-  them for Vite HMR.
-- Windows GitHub Actions workflow: hosted Ruff + SDK-independent pytest +
-  Studio build; manual self-hosted job for full SDK tests and Electron smoke.
-- Release fixture test keeps examples/harbor source-only (34 files, no build/
-  or .owvn/) and checks it opens with format version 1, 14 assets, and no
-  validation errors.
-- scripts/benchmark.py provides a repeatable core seed/load/validate/compile
-  measurement. It is not yet a performance gate.
-- Ruff 0.11.13 pinned; ten existing lint findings removed.
-- docs/STAGE-8-READINESS.md records CI setup, Stage 8 gates, and non-claims.
+Stage 8 - Release hardening (unsigned Windows x64)
+- Frozen Python sidecar and framework bundling.
+- Per-user NSIS installer and install/upgrade/uninstall verification.
+- Release checksums/manifest, custom-code trust acknowledgement, project/save
+  schema compatibility gates, performance budgets, Electron security upgrade,
+  and keyboard/dialog accessibility checks.
+- Authenticode signing, auto-update, clean-VM certification, and non-Windows
+  packaging remain open.
 
-Stage 1-6 behavior remains intact.
+Stage 9.1 - Recursive logic
+- Recursive `ConditionGroup` model with discriminated leaf types.
+- Project format 2 and record schema 2; backup-first, idempotent v1 migration.
+- Recursive validation, compiler serialization/simulation, and runtime
+  evaluation at all six condition gates.
+- Recursive JSON Schemas generated from the models.
+- Studio recursive condition editor with nested groups, readable summaries,
+  depth labels, native keyboard controls, and `not` cardinality enforcement.
+- `recursive-logic` RPC capability; protocol version and method set unchanged.
+
+Stage 1-8 behavior remains intact except for the documented versioned format
+change.
 
 ================================================================================
-3. AI AUTHORING BOUNDARY
+3. RECURSIVE CONDITION CONTRACT
 ================================================================================
 
-The model is a drafting aid, not an authority.
+A condition field is `null` (always active) or a group:
 
-  model output       simple JSON beats
-  core output        validated Dialogue with deterministic node IDs and end
-  proposal           in-memory token + canonical record + warnings + usage
-  write              only ai.apply / --apply, after approval
-  invalidation       content version changed, token expired, ID collision
+  {"type": "all", "children": [
+    {"type": "variable", "variable": "harbor_visits", "op": "==", "value": 0},
+    {"type": "any", "children": [
+      {"type": "item", "item": "lantern", "op": ">=", "value": 1},
+      {"type": "time", "weekday": "friday", "daypart": "evening"}
+    ]}
+  ]}
 
-The model never receives shell access, the SDK, arbitrary project files, or a
-write tool. It receives a compact deterministic context and returns data. The
-core treats that data as untrusted: it strips fences, parses JSON, limits beats
-and text, ignores model-supplied node IDs/choices/effects, resolves speakers
-against authored characters, and validates the record.
+- `all` and `any` require at least one child; `not` requires exactly one.
+- Leaf types remain variable, quest, item, relationship, time, and money.
+- Maximum depth is 16; maximum total nodes is 256.
+- The same root shape gates choices, scene steps, endings, schedules,
+  encounters, and events.
+- Blank conditions are `null`, not an empty group.
 
-Remote providers are optional and must use HTTPS. No redirects are followed.
-There is no streaming, tool calling, embeddings, retrieval, or prompt log in
-this focused stage.
+Legacy normalization:
+
+  []                 -> null
+  [leaf, ...]        -> {"type":"all","children":[...]}
+  bare leaf root     -> {"type":"all","children":[leaf]}
+
+Migration is backup-first and idempotent, preserves `extensions`, and walks
+nested records, dialogue nodes, choices, and scene steps. A future v3 project
+or record is refused before writing. Conditions are content, not save state;
+the runtime save schema stays 1.
+
+The ADR is docs/adr/0002-recursive-logic-v2.md. The stage record is
+docs/STAGE-9.1.md.
 
 ================================================================================
-4. ADVANCED MODE BOUNDARY
+4. IMPLEMENTATION NOTES AND DEFECTS FIXED
 ================================================================================
 
-Advanced Mode is not a free-form project editor:
+- `models.py`: recursive group, root coercion, node/depth counts, caps.
+- `migrations.py`: global project/record 1->2 migration, child normalization
+  with wrap_leaf=False, extensions preservation.
+- `validation.py`: recursive leaf checks with pointers such as
+  #conditions.children[1].children[1].
+- `compiler.py`: full expression JSON at each gate and recursive simulator.
+- `framework/runtime/10_core.rpy`: recursive evaluator, legacy list support,
+  depth guard, and event dispatch through the same helper.
+- `ConditionEditor.tsx`: immutable path helpers, add/remove/nest, operator
+  changes, readable summaries, and 16-level UI cap.
 
-  build/     generated output        read-only in Studio
-  content/   structured JSON         read-only in Advanced
-  custom/    hand-written sources    editable
+Defects found and fixed:
 
-The structured content model remains the normal authoring path. Files under
-custom/ are the explicit escape hatch for labels, screens, Python helpers, or
-notes that the structured compiler cannot express. They are copied into the
-build, but generated files keep ownership hashes. A rebuild refuses to
-overwrite a generated file that was hand-edited unless force is explicit.
-
-Advanced writes and deletes are serialized with the same project lock as other
-mutations. They are backed up under .owvn/backups/ and can be restored through
-the normal backup panel or CLI with --file custom/<path>. Restore remains a
-full-file restore of selected backup files, not a merge.
+1. v1 migration double-wrapped nested leaves as an all group inside another
+   all group. Child normalization now uses wrap_leaf=False; only a root leaf is
+   wrapped once.
+2. The Studio root append was a no-op, so + Condition and + Group did nothing
+   at the root. Root append now returns a new group containing the child.
+3. The runtime used `isinstance(condition, dict)`. Ren'Py aliases `dict` to
+   RevertableDict in the init store, so plain dicts loaded from events.json
+   failed the check; start events did not fire and the progression suite broke.
+   The evaluator now accepts mapping-like objects, and the real-SDK test
+   asserts a JSON-loaded group evaluates true.
+4. The Studio smoke clicked Advanced buttons while they were still disabled by
+   a save/refresh. The harness now waits for the enabled state.
+5. The packaged self-test still asserted project format 1, so the first Stage
+   9.1 installer failed packaged verification. It now asserts format 2 and
+   passes.
 
 ================================================================================
 5. VERIFICATION EVIDENCE
@@ -241,101 +207,83 @@ Python test suite:
   $env:RENPY_SDK='D:/Descargas/Descargas/renpy-8.5.3-sdk'
   ./.venv/Scripts/python.exe -m pytest -o addopts= -q
 
-  163 passed in 179.48s
+  186 passed in 295.17s
+
+Ruff:
+
+  ./.venv/Scripts/python.exe -m ruff check packages tests scripts
+  All checks passed
 
 Environment doctor:
 
-  ./.venv/Scripts/owvn.exe doctor --project examples/harbor --json
+  $env:RENPY_SDK='D:/Descargas/Descargas/renpy-8.5.3-sdk'
+  ./.venv/Scripts/owvn.exe doctor --sdk $env:RENPY_SDK
 
-  10 pass, 0 warn, 0 fail
-  Python 3.12.10, Pydantic 2.14.4, Node 26.13.0, npm 11.20.0
-  12 locked Python packages, Ren'Py 8.5.3.26051504, clean project audit
+  8 passed, 0 warning(s), 0 failed
+  Python 3.12.10, Pydantic 2.14.4, Node 26.13.0, npm 11.20.0,
+  Ren'Py 8.5.3.26051504
 
-Sample validation and compile:
+Sample validation/audit:
 
-  ./.venv/Scripts/owvn.exe validate examples/harbor
-  OK Harbor: Stage Five | 1 characters, 2 locations, 1 variables, 3 dialogues,
-  1 events, 1 scenes, 1 endings, 1 schedules, 1 encounters, 1 quests, 1 items,
-  1 relationships, 1 sprites | theme Harbor Nocturne | 14 assets
+  ./.venv/Scripts/owvn.exe validate examples/harbor --json
+  ./.venv/Scripts/owvn.exe audit examples/harbor --json
 
-  ./.venv/Scripts/owvn.exe compile examples/harbor
-  Built examples/harbor/build/dev
-  Content hash: c68fff55f35263a2f13e6d7cf09992949212691e614e158544797ebb0983ad27
-  Files: 47 | tests: included
+  0 errors, 0 warnings; 14/14 assets referenced; 16 records; version 31
 
-Sample lint:
+Benchmark:
 
-  ./.venv/Scripts/owvn.exe lint examples/harbor
-  Lint: PASS
-  8 dialogue blocks, 51 words, 265 characters
-  1 menu, 3 images, 20 screens
+  ./.venv/Scripts/python.exe scripts/benchmark.py --records 250 --check
 
-Sample Ren'Py suites:
+  load 2799.2 ms, compile 911.8 ms, validate 0.4 ms, seed 6769.2 ms,
+  33 generated files, 0 validation errors
 
-  ./.venv/Scripts/owvn.exe test examples/harbor --suite all
+Real Ren'Py integration:
 
-  PASS owvn_foundation
-  PASS owvn_progression
-  PASS owvn_story
-  PASS owvn_world
-  PASS owvn_presentation
-  PASS owvn_ui
+  lint: PASS
+  owvn_foundation PASS
+  owvn_progression PASS
+  owvn_story PASS
+  owvn_world PASS
+  owvn_presentation PASS
+  owvn_ui PASS
 
 Studio build:
 
   npm run build
 
   TypeScript typecheck passed
-  69 modules transformed
-  renderer 311.25 kB (92.02 kB gzip)
+  70 modules transformed
+  renderer 319.55 kB (94.60 kB gzip)
   React Flow 203.43 kB (66.47 kB gzip)
-  CSS 44.27 kB (8.80 kB gzip)
+  CSS 46.20 kB (9.21 kB gzip)
   Vite and Electron builds passed
 
 Studio smoke:
 
-  $env:RENPY_SDK='D:/Descargas/Descargas/renpy-8.5.3-sdk'
   npm run smoke
 
-  38 checks passed
+  41 checks passed:
+  core readiness; project open; keyboard skip/dialog; Overview, Presentation,
+  Build & test, Advanced, AI Writer; Advanced custom save/create/check/delete;
+  AI endpoint failure; unknown proposal rejection; all 13 entity views;
+  recursive condition editor and save; localization lineId round trip;
+  unsaved-change guard; reopen; audit; backup preview/restore; RPC catalog;
+  negative authorization paths; compile of 46 files.
 
-The smoke checks were:
-  core status ready; project opened; Overview, Presentation, Build & test,
-  Advanced, and AI Writer; Advanced custom save/create/check/delete; AI endpoint failure surfaced; AI
-  apply rejects an unknown token; all 13 content views; localization lineId
-  round trip; unsaved-change navigation guard; project reopen; project audit;
-  backup preview; backup restore
-  round trip; RPC catalog; rejection of an outside advanced path, a write to
-  authored content, an unknown backup, and a missing project; compile of 46
-  files in the temporary copy.
+Windows installer:
 
-Live local-model check (temporary project copy, external model):
-  endpoint http://127.0.0.1:5011/v1 ready
-  7-beat proposal generated
-  Apply wrote a dialogue with 8 nodes including end
-  temporary copy deleted after the check
+  npm run dist
+  apps/studio/release/OpenWorldVNBuilder-Setup-0.1.0.exe
+  size: 133,676,150 bytes
+  SHA-256: b879a915872ab05f9c68d52f31c932623cf5e8bdda5983c8bbfb7eef6c174cb9
+  sidecar SHA-256: b8ceecd720af93422d5a935313f7773be09a04e065e3b2b8715a4d5977038e7d
 
-CLI AI check (temporary project):
-  owvn ai draft --apply --json
-  target night_ledger, 7 nodes, zero validation issues
-  temporary project deleted after the check
+Packaged smoke:
 
-The real-SDK integration tests cover probe/version checks, lint parsing, test
-execution, and unsupported-SDK rejection. The six generated suites are
-regression/smoke coverage derived from the sample; they are not a general
-Ren'Py test framework and do not claim full engine coverage.
-
-Static and hosted-slice checks:
-
-  ./.venv/Scripts/python.exe -m ruff check packages tests scripts
-  ./.venv/Scripts/python.exe -m pytest -o addopts= -q -m "not integration"
-
-  Ruff: All checks passed
-  159 passed, 4 deselected in 79.60s
-
-CI configuration (.github/workflows/ci.yml) was YAML-parsed locally. The hosted
-workflow and the manual self-hosted integration job have not run on GitHub, so
-no remote-CI result is claimed.
+  Passed: window created, renderer mounted, core handshake, project create,
+  project reopen, project validate, project compile, project audit.
+  Frozen sidecar, packaged=true, Electron 45.5.0, Python 3.12.10,
+  core version 0.1.0, 73 sidecar files.
 
 ================================================================================
 6. SAMPLE AND FILE STATE
@@ -343,6 +291,8 @@ no remote-CI result is claimed.
 
 Sample: Harbor: Stage Five
 Project ID: prj_harbor_stage_two_6bf174
+Format version: 2
+Record schema: 2 for all 16 records
 Content version: 31
 Files: 34 (source-only)
 Assets: 14 registered (10 images, 3 audio, 1 font)
@@ -351,9 +301,6 @@ Start: harbor_night, arrival, harbor, Monday 08:00, $12
 The sample is source-only after verification. Build output, .owvn editor state,
 localization exports, caches, and temporary smoke directories are not part of
 the sample. examples/harbor/custom/README.md is the only custom source.
-
-Stage 7 did not add or modify sample records. AI live checks wrote only to
-temporary copies, which were removed.
 
 ================================================================================
 7. SAFETY AND OWNERSHIP
@@ -371,36 +318,33 @@ temporary copies, which were removed.
   force is explicit.
 - Restore validates backup names/paths, takes a recovery snapshot, and rolls
   back on failure; preview is read-only.
+- Migration runs only through the store's backup-first path and refuses future
+  versions before writing.
 - AI endpoint policy blocks non-loopback HTTP, credentials, query strings,
   fragments, and redirects. The API key is header-only and never persisted.
 - AI proposals are memory-only, tokenized, time-limited, and content-version
   checked. Apply rechecks under the project lock and uses backup-first writes.
 - Sidecar crashes reject pending calls and restart with bounded backoff.
-- Git tracks authored source, docs, tests, and build scripts only. Virtual
-  environments, dependencies, generated build/dist output, editor metadata, and
-  backups are ignored.
 - Packaged Electron builds ignore development test hooks and environment
   overrides, run the renderer sandboxed, deny new windows/navigation, validate
-  IPC senders and core method names, and serve a production CSP without Vite
-  origins.
-- Unsaved Studio edits prompt before destructive navigation. New records are
-  dirty until saved; a declined prompt leaves the editor state intact.
+  IPC senders and core method names, and serve a production CSP.
+- Unsaved Studio edits prompt before destructive navigation.
 
 ================================================================================
 8. KNOWN LIMITS
 ================================================================================
 
+- Conditions can nest, but scene timelines remain linear; Stage 9.1 does not
+  add branching scenes.
+- No new leaf types or arbitrary Python expressions; caps are fixed at 16
+  levels and 256 nodes.
+- Project format 2 cannot be opened by v1 binaries. No downgrade tool exists.
 - AI drafting produces one linear say chain plus end. It does not create
   choices, conditions, effects, sprites, audio, scene references, or
   translations.
 - AI has no streaming, tool calling, embeddings/retrieval, prompt log, or
   automatic patch/diff workflow.
-- Model quality varies. A 2.6B model at 4K context can return malformed or
-  repetitive prose; the retry and validators bound the failure but do not make
-  the model authoritative.
 - Proposal tokens are process-local; restarting the core discards them.
-- Conditions are flat AND lists, not arbitrary boolean trees.
-- Scene steps are linear.
 - There is no pathfinding, shop, or negotiation system.
 - Localization is export-only; translation import/application is not
   implemented.
@@ -410,55 +354,42 @@ temporary copies, which were removed.
   viewer, fork workflow, custom-label wizard, test-runner UI, or build-profile
   editor.
 - Custom restore is full-file, not a merge.
-- Single-instance is per desktop app, not a cross-process project lease.
-- There is no operation journal; atomic writes, backups, and validation-on-load
-  are the recovery path.
 - The plugin host and content-pack import/export are deferred.
-- There is no installer, code signing, frozen Python sidecar, auto-update, or
-  remote collaboration.
-- The project is verified in the current Windows workspace. CI configuration
-  exists, but the hosted workflow and self-hosted SDK job have not run on
-  GitHub; a clean-machine install matrix and macOS/Linux checks remain Stage 8.
-- Performance measurements are a coarse local benchmark, not yet documented
-  budgets or an automated regression gate.
-- The Git repository has no configured remote. The history and tags are local
-  until a remote is added.
+- The Windows installer is unsigned. Authenticode signing, auto-update, a
+  clean-VM certification, and non-Windows packaging remain open.
+- CI configuration exists, but the hosted workflow and self-hosted SDK job have
+  not run on GitHub; local evidence is green.
+- The Git repository has no configured remote. History and tags are local.
+- Performance measurements are a coarse local benchmark, not an automated
+  regression gate beyond the benchmark command's own check.
 
 ================================================================================
 9. NEXT STAGE CANDIDATES
 ================================================================================
 
-Stage 7 is complete for the agreed AI-assisted authoring scope. Stage 8
-readiness hardening is applied, but Stage 8 release engineering has not started.
-The next increment should be a separate decision:
-- Stage 8A: frozen sidecar, installer, signing/checksums, clean-VM install and
-  uninstall, packaged update/recovery behavior;
-- Stage 8B: compatibility matrix, save/migration fixtures, performance budgets,
-  security/accessibility review, and cross-platform decision;
-- plugin manifest and out-of-process host with explicit permissions;
-- content-pack import/export with dry-run diff, conflict reporting, and backup
-  integration;
-- translation import with stable line IDs;
-- AI patch workflows, streaming, or retrieval only after the approval boundary
-  is extended deliberately.
+1. Stage 9.2: branching scenes with explicit outcome edges, compiler
+   validation, and Studio editing.
+2. Stage 9.3: typed custom actions and triggers with safe registration.
+3. Plugin manifest and out-of-process host with explicit permissions.
+4. Content-pack import/export with dry-run diff and backup integration.
+5. Translation import with stable line IDs.
+6. AI patch workflows, streaming, or retrieval only after the approval boundary
+   is deliberately extended.
 
 ================================================================================
 10. BOTTOM LINE
 ================================================================================
 
-Stage 7 gives the builder a useful, local-first AI drafting path without
-turning the model into a project writer. The model returns beats; the core owns
-IDs, graph shape, validation, staleness, and persistence. The author sees a
-preview and must apply it.
+Stage 9.1 makes conditions expressive without turning them into arbitrary code.
+The model, schema, migration, validator, compiler, runtime, and Studio all share
+one recursive contract. Existing projects migrate with backups; the event
+regression found during real-SDK testing is fixed and covered.
 
-The framework still generates a themed, accessible, asset-backed Ren'Py game.
+The builder still generates a themed, accessible, asset-backed Ren'Py game.
 The Studio round-trips authored data, reports real engine failures, restores
-validated backups, checks custom code against the real SDK, and now drafts
-dialogue against a user-supplied local or HTTPS endpoint.
+validated backups, checks custom code against the real SDK, and drafts dialogue
+against a user-supplied local or HTTPS endpoint.
 
-The sample is source-only, the test, lint, suite, build, doctor, smoke, and live
-model evidence is green for this workspace, and Stage 1-6 behavior remains
-intact. The repository now has history, CI scaffolding, unsaved-change
-protection, and a production-oriented Electron boundary. This is a strong,
-honest vertical slice - not a finished commercial product, not a signed
-installer, and not a claim of full Ren'Py coverage.
+The sample is source-only; the test, lint, six-suite, build, doctor, smoke, and
+packaging evidence is green for this workspace. This remains an honest vertical
+slice - not full Ren'Py coverage and not a signed installer.

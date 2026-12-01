@@ -1,13 +1,13 @@
 # Open World Visual Novel Builder
 
-**Status: Stage 8 release engineering complete for an unsigned Windows x64 build.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, and local-first AI dialogue drafting with explicit approval. See `docs/STAGE-8.md` for the release evidence and remaining limits.
+**Status: Stage 9.1 recursive logic complete; Stage 8 Windows packaging remains the release baseline.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, local-first AI dialogue drafting with explicit approval, and nested `all`/`any`/`not` conditions. Project format 2 and record schema 2 migrate v1 projects with backups. See `docs/STAGE-9.1.md` and `docs/adr/0002-recursive-logic-v2.md` for the new contract; `docs/STAGE-8.md` remains the packaging evidence.
 
 ## What works
 
 - Desktop studio (Electron + React) for characters, locations, variables, branching dialogues, scenes, events, endings, schedules, encounters, quests, items, relationships, sprites, theme tokens, and presentation assets.
 - Visual dialogue graph with a structured node inspector: conditional choices, line IDs, effects, and stable IDs.
 - Scene timeline for sequencing dialogue, with per-step conditions and effects.
-- Structured condition and effect editors for choices, events, scene steps, endings, and encounters, plus schedule conditions and time/money rules.
+- Recursive condition editor for choices, events, scene steps, endings, schedules, and encounters: `all`/`any`/`not` groups, nested add/remove, keyboard-accessible controls, readable summaries, and time/money leaf rules.
 - World editing for connected map locations, travel minutes, a starting clock and money, NPC schedules, and once-only/cooldown encounters.
 - Presentation editing for 11 theme colour tokens, typography, motion, audio defaults, accessibility notes, menu background, and asset import/preview/remove; layered sprites are authored in the Sprites workspace.
 - AI Writer for project-aware dialogue drafting through an OpenAI-compatible endpoint: connection test, model list, compact prompt, beat preview, warnings, raw JSON, and Apply/Discard. Drafts are staged server-side; Apply is the only write step.
@@ -32,10 +32,11 @@
 - Electron hardening for packaged builds: development-only test hooks, renderer sandboxing, denied navigation/new windows, trusted-sender and method validation on IPC, and a production CSP without development origins.
 - Frozen Python sidecar and framework bundled into a per-user NSIS installer; the packaged app needs no Python, Node, or Ren'Py SDK to create, validate, compile, and audit a project.
 - Deterministic packaging gates: frozen `app.info` handshake, repaired packaged self-test, release checksums/manifest, and a hardened Electron 45 runtime.
-- Compatibility gates for the project format, record schemas, and runtime save schema, including forward-version rejection before writes and newer saves logged without rewriting their schema version.
+- Compatibility gates for project format 2, record schema 2, and runtime save schema 1, including forward-version rejection before writes and newer saves logged without rewriting their schema version.
+- Backup-first, idempotent v1→v2 condition migration; legacy flat lists become one `all` group, empty lists become always-active, and `extensions` data is preserved.
 - Explicit custom-code trust: `.py` / `.rpy` files under `custom/` block lint, tests, and launch until the user confirms; the core enforces the same acknowledgement (`-32013`), and the CLI requires `--trust-custom-code`.
 - Git baseline with `stage-7-baseline`, `stage-8-readiness`, and the Stage 8 release tag, plus Windows CI (hosted lint/unit/build, manual self-hosted full-SDK integration) and an unsigned release workflow.
-- A permanent 40-check Electron smoke harness for navigation, core readiness, keyboard skip/dialog behavior, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, the unsaved-change guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile.
+- A permanent 41-check Electron smoke harness for navigation, core readiness, keyboard skip/dialog behavior, recursive condition editing/save, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, the unsaved-change guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile.
 
 ## Requirements
 
@@ -125,6 +126,8 @@ The example at `examples\harbor` contains the complete reference sample: one cha
 
 ## Documents
 
+- `docs/STAGE-9.1.md` — recursive logic scope, migration/format contract, verification, and limits.
+- `docs/adr/0002-recursive-logic-v2.md` — the condition AST and schema-v2 decision.
 - `docs/STAGE-8.md` — release engineering, security/accessibility review, compatibility/performance gates, installer evidence, and remaining limits.
 - `docs/STAGE-8-READINESS.md` — historical pre-Stage-8 hardening record, CI setup, and the gates this stage closed.
 - `docs/STAGE-7.md` — Stage 7 AI-assisted authoring scope, provider contract, verification, and limits.
@@ -156,8 +159,8 @@ The example at `examples\harbor` contains the complete reference sample: one cha
 
 ## Known limits
 
-- Stages 1–7 are a working vertical slice, not full Ren'Py coverage. The page inventory is being read incrementally; no full-coverage claim is made.
-- Scene steps are linear; conditions gate a step but do not branch the timeline. Conditions are flat AND lists.
+- Stages 1–9.1 are a working vertical slice, not full Ren'Py coverage. The page inventory is being read incrementally; no full-coverage claim is made.
+- Scene steps are linear; conditions gate a step but do not branch the timeline. Conditions are recursive `all`/`any`/`not` groups (Stage 9.1).
 - Regions are labels on locations, not separate records. The map graph follows authored connections; there is no pathfinding or diagonal movement.
 - NPC presence comes from schedules. A character with no schedule is treated as present for encounter checks.
 - Economy is item value plus a money counter; there is no shop screen or negotiation system yet.

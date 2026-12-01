@@ -22,6 +22,11 @@ def test_schema_documents_are_json_serializable() -> None:
     serialized = json.dumps(documents)
     assert "formatVersion" in serialized
     assert "lookahead" not in serialized
+    condition_group = documents["scene"]["$defs"]["ConditionGroup"]
+    mapping = condition_group["properties"]["children"]["items"]["discriminator"]["mapping"]
+    assert mapping["all"] == "#/$defs/ConditionGroup"
+    assert mapping["not"] == "#/$defs/ConditionGroup"
+    assert mapping["variable"] == "#/$defs/Condition"
 
 
 def test_checked_in_schemas_match_models() -> None:

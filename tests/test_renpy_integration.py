@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
 import pytest
 
 from owvn_core.compiler import compile_project
-from owvn_core.models import Condition
+from owvn_core.models import Condition, ConditionGroup
 from owvn_core.sdk import find_sdk, run_lint, run_test
 from owvn_core.store import ProjectStore
 
@@ -69,9 +70,19 @@ def test_conditional_choice_is_hidden_at_runtime(tmp_path: Path) -> None:
     choice_node = next(
         node for node in store.bundle.dialogues[0].nodes if node.type == "choice"
     )
-    choice_node.choices[1].conditions = [
-        Condition(type="variable", variable="harbor_visits", op=">=", value=1)
-    ]
+    choice_node.choices[1].conditions = ConditionGroup(
+        type="all",
+        children=[
+            Condition(type="variable", variable="harbor_visits", op=">=", value=1),
+            ConditionGroup(
+                type="any",
+                children=[
+                    Condition(type="money", op=">=", value=0),
+                    Condition(type="item", item="lantern", op=">=", value=1),
+                ],
+            ),
+        ],
+    )
     result = compile_project(store, include_tests=False)
     test_file = result.output / "game" / "condition_tests.rpy"
     test_file.write_text(
@@ -87,4 +98,43 @@ def test_conditional_choice_is_hidden_at_runtime(tmp_path: Path) -> None:
     )
     sdk = find_sdk()
     test = run_test(result.output, sdk, "owvn_condition_check", timeout=90)
+    assert test.ok, test.stdout + test.stderr
+
+
+@pytest.mark.skipif(not Sdk, reason="set RENPY_SDK to a Ren'Py 8.5.3 SDK")
+def test_recursive_condition_truth_table_runs_in_renpy(tmp_path: Path) -> None:
+    store = ProjectStore.create(tmp_path / "Recursive", name="Recursive Integration")
+    result = compile_project(store, include_tests=False)
+    true_leaf = {
+        "type": "variable",
+        "variable": "harbor_visits",
+        "op": "==",
+        "value": 0,
+    }
+    nested: dict = true_leaf
+    for _ in range(17):
+        nested = {"type": "all", "children": [nested]}
+    too_deep = json.dumps(nested)
+    test_file = result.output / "game" / "recursive_tests.rpy"
+    test_file.write_text(
+        "init python:\n"
+        "    _owvn_json_condition = owvn_content.events[0][\"conditions\"]\n"
+        "\n"
+        "testsuite owvn_recursive_logic_check:\n"
+        "    before testcase:\n"
+        "        run Jump(\"start\")\n"
+        "    testcase truth_table:\n"
+        "        assert eval (owvn_conditions_met(None) is True)\n"
+        "        assert eval (owvn_conditions_met(_owvn_json_condition) is True)\n"
+        '        assert eval (owvn_conditions_met({"type": "all", "children": []}) is False)\n'
+        '        assert eval (owvn_conditions_met({"type": "not", "children": []}) is False)\n'
+        '        assert eval (owvn_conditions_met({"type": "not", "children": [{"type": "money", "op": ">=", "value": 999}]}) is True)\n'
+        '        assert eval (owvn_conditions_met({"type": "all", "children": [{"type": "variable", "variable": "harbor_visits", "op": "==", "value": 0}, {"type": "any", "children": [{"type": "money", "op": ">=", "value": 999}, {"type": "money", "op": "<", "value": 999}]}]}) is True)\n'
+        '        assert eval (owvn_conditions_met({"type": "all", "children": [{"type": "variable", "variable": "harbor_visits", "op": "==", "value": 0}, {"type": "not", "children": [{"type": "money", "op": ">=", "value": 0}]}]}) is False)\n'
+        '        assert eval (owvn_conditions_met([{"type": "variable", "variable": "harbor_visits", "op": "==", "value": 0}]) is True)\n'
+        f"        assert eval (owvn_conditions_met({too_deep}) is False)\n"
+        "        exit\n",
+        encoding="utf-8",
+    )
+    test = run_test(result.output, find_sdk(), "owvn_recursive_logic_check", timeout=90)
     assert test.ok, test.stdout + test.stderr

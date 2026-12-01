@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
 
 ID_PATTERN = r"^[a-z][a-z0-9_]{1,63}$"
 LINE_ID_PATTERN = r"^[a-z][a-z0-9_]{1,127}$"
 HEX_COLOR_PATTERN = r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
 ASSET_PATH_PATTERN = r"^[A-Za-z0-9_./ -]+$"
+MAX_CONDITION_DEPTH = 16
+MAX_CONDITION_NODES = 256
 
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 TRANSITIONS = (
@@ -254,7 +256,7 @@ class SpriteCue(OWModel):
 
 class Project(OWModel):
     format: Literal["owvn.project"] = "owvn.project"
-    format_version: int = Field(default=1, ge=1, le=1)
+    format_version: int = Field(default=2, ge=1, le=2)
     id: str = Field(pattern=ID_PATTERN)
     name: str = Field(min_length=1, max_length=200)
     engine: EngineTarget = Field(default_factory=EngineTarget)
@@ -269,7 +271,7 @@ class Project(OWModel):
 
 class ContentRecord(OWModel):
     id: str = Field(pattern=ID_PATTERN)
-    schema_version: int = Field(default=1, ge=1, le=1)
+    schema_version: int = Field(default=2, ge=1, le=2)
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=8000)
     tags: list[str] = Field(default_factory=list)
@@ -460,13 +462,82 @@ class Condition(OWModel):
         return self
 
 
+class ConditionGroup(OWModel):
+    """A recursive boolean expression over the six condition leaves.
+
+    all and any require at least one child; not requires exactly one. The root
+    of every gated record is a group, so serialized conditions always have the
+    same object shape. Flat v1 lists are normalized by ConditionField and by the
+    registered record migration.
+    """
+
+    type: Literal["all", "any", "not"]
+    children: list["ConditionExpression"] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _shape(self) -> ConditionGroup:
+        if self.type == "not" and len(self.children) != 1:
+            raise ValueError("A not condition group needs exactly one child")
+        if condition_node_count(self) > MAX_CONDITION_NODES:
+            raise ValueError(f"A condition expression may contain at most {MAX_CONDITION_NODES} nodes")
+        if condition_depth(self) > MAX_CONDITION_DEPTH:
+            raise ValueError(f"A condition expression may be at most {MAX_CONDITION_DEPTH} levels deep")
+        return self
+
+
+ConditionExpression = Annotated[
+    Union[Condition, ConditionGroup], Field(discriminator="type")
+]
+
+
+def condition_node_count(node: ConditionExpression) -> int:
+    if isinstance(node, ConditionGroup):
+        return 1 + sum(condition_node_count(child) for child in node.children)
+    return 1
+
+
+def condition_depth(node: ConditionExpression) -> int:
+    if isinstance(node, ConditionGroup):
+        return 1 + max(condition_depth(child) for child in node.children)
+    return 1
+
+
+def _coerce_condition_root(value: Any) -> Any:
+    """Accept v1 flat lists and leaf roots while normalizing output to groups."""
+
+    if value is None:
+        return None
+    if isinstance(value, ConditionGroup):
+        return value
+    if isinstance(value, Condition):
+        return {"type": "all", "children": [value]}
+    if isinstance(value, list):
+        if not value:
+            return None
+        return {"type": "all", "children": value}
+    if isinstance(value, dict):
+        if value.get("type") in {"all", "any", "not"}:
+            return value
+        return {"type": "all", "children": [value]}
+    return value
+
+
+ConditionField = Annotated[
+    ConditionGroup | None,
+    BeforeValidator(_coerce_condition_root),
+]
+
+
+ConditionGroup.model_rebuild()
+
+
 class Choice(OWModel):
     id: str | None = Field(default=None, pattern=ID_PATTERN)
     text: str = Field(min_length=1, max_length=500)
     target: str = Field(pattern=ID_PATTERN)
     tooltip: str | None = Field(default=None, max_length=500)
     line_id: str | None = Field(default=None, pattern=LINE_ID_PATTERN)
-    conditions: list[Condition] = Field(default_factory=list)
+    conditions: ConditionField = None
 
 
 class Effect(OWModel):
@@ -594,7 +665,7 @@ class SceneStep(OWModel):
     dialogue: str = Field(pattern=ID_PATTERN)
     note: str = Field(default="", max_length=500)
     transition: TransitionName | None = None
-    conditions: list[Condition] = Field(default_factory=list)
+    conditions: ConditionField = None
     effects: list[Effect] = Field(default_factory=list)
 
 
@@ -623,7 +694,7 @@ class Ending(ContentRecord):
     priority: int = Field(default=0, ge=-1000, le=1000)
     hidden: bool = False
     epilogue: str = Field(default="", max_length=12000)
-    conditions: list[Condition] = Field(default_factory=list)
+    conditions: ConditionField = None
     effects: list[Effect] = Field(default_factory=list)
 
 
@@ -635,7 +706,7 @@ class Schedule(ContentRecord):
     end_minute: int = Field(default=1080, ge=0, le=1439)
     activity: str = Field(default="", max_length=300)
     priority: int = Field(default=0, ge=-1000, le=1000)
-    conditions: list[Condition] = Field(default_factory=list)
+    conditions: ConditionField = None
 
     @field_validator("weekdays")
     @classmethod
@@ -658,7 +729,7 @@ class Encounter(ContentRecord):
     priority: int = Field(default=0, ge=-1000, le=1000)
     once: bool = True
     cooldown_minutes: int = Field(default=0, ge=0, le=10080)
-    conditions: list[Condition] = Field(default_factory=list)
+    conditions: ConditionField = None
     effects: list[Effect] = Field(default_factory=list)
 
 
@@ -666,7 +737,7 @@ class Event(ContentRecord):
     trigger: Literal["start", "dialogue_end", "travel"] = "start"
     priority: int = Field(default=0, ge=-1000, le=1000)
     once: bool = True
-    conditions: list[Condition] = Field(default_factory=list)
+    conditions: ConditionField = None
     effects: list[Effect] = Field(default_factory=list)
 
     @model_validator(mode="after")

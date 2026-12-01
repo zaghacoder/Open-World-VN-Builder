@@ -111,8 +111,8 @@
       "title": "Region"
     },
     "schemaVersion": {
-      "default": 1,
-      "maximum": 1,
+      "default": 2,
+      "maximum": 2,
       "minimum": 1,
       "title": "Schemaversion",
       "type": "integer"

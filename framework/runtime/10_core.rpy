@@ -80,8 +80,23 @@ init -50 python:
         clock["weekday"] = (int(clock.get("weekday", 0)) + (day - old_day)) % 7
         return clock
 
-    def _owvn_condition_met(condition):
+    _OWVN_CONDITION_MAX_DEPTH = 16
+
+    def _owvn_condition_met(condition, depth=0):
+        # Ren'Py aliases dict to RevertableDict in this store; JSON-loaded
+        # content packs contain plain dicts, so do not use isinstance(..., dict).
+        if not hasattr(condition, "get") or depth > _OWVN_CONDITION_MAX_DEPTH:
+            return False
         kind = condition.get("type")
+        if kind in ("all", "any", "not"):
+            children = condition.get("children") or []
+            if not children:
+                return False
+            if kind == "all":
+                return all(_owvn_condition_met(child, depth + 1) for child in children)
+            if kind == "any":
+                return any(_owvn_condition_met(child, depth + 1) for child in children)
+            return not _owvn_condition_met(children[0], depth + 1)
         op = condition.get("op", "==")
         if kind == "variable":
             actual = owvn_variables.get(condition.get("variable"))
@@ -110,7 +125,11 @@ init -50 python:
         return False
 
     def owvn_conditions_met(conditions):
-        return all(_owvn_condition_met(condition) for condition in conditions)
+        if conditions is None:
+            return True
+        if isinstance(conditions, (list, tuple)):
+            return all(_owvn_condition_met(condition) for condition in conditions)
+        return _owvn_condition_met(conditions)
 
     def owvn_unlocked_endings():
         unlocked = getattr(persistent, "owvn_endings", None)
@@ -473,7 +492,7 @@ init -50 python:
         for event in events:
             if event.get("once") and event["id"] in owvn_state["events"]:
                 continue
-            if not all(_owvn_condition_met(condition) for condition in event.get("conditions", [])):
+            if not owvn_conditions_met(event.get("conditions")):
                 continue
             owvn_state["events"][event["id"]] = True
             for effect in event.get("effects", []):

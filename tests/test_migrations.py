@@ -3,7 +3,14 @@ from __future__ import annotations
 import pytest
 
 from owvn_core.errors import MigrationError
-from owvn_core.migrations import Migration, MigrationRegistry, record_migrations
+from owvn_core.migrations import (
+    PROJECT_FORMAT_VERSION,
+    RECORD_SCHEMA_VERSION,
+    Migration,
+    MigrationRegistry,
+    project_migrations,
+    record_migrations,
+)
 
 
 def increment(document: dict) -> dict:
@@ -46,5 +53,82 @@ def test_invalid_or_missing_version_fails() -> None:
             registry.migrate(document)
 
 
-def test_record_registry_accepts_current_documents() -> None:
-    assert record_migrations.migrate({"schemaVersion": 1})["schemaVersion"] == 1
+def test_current_versions_are_explicit() -> None:
+    assert PROJECT_FORMAT_VERSION == 2
+    assert RECORD_SCHEMA_VERSION == 2
+    assert project_migrations.migrate({"formatVersion": 1})["formatVersion"] == 2
+    assert record_migrations.migrate({"schemaVersion": 1})["schemaVersion"] == 2
+
+
+def test_flat_conditions_migrate_to_one_all_group() -> None:
+    migrated = record_migrations.migrate(
+        {
+            "schemaVersion": 1,
+            "conditions": [
+                {"type": "variable", "variable": "visits", "op": ">=", "value": 1}
+            ],
+        }
+    )
+    conditions = migrated["conditions"]
+    assert conditions["type"] == "all"
+    assert len(conditions["children"]) == 1
+    assert conditions["children"][0] == {
+        "type": "variable",
+        "variable": "visits",
+        "op": ">=",
+        "value": 1,
+    }
+
+
+def test_empty_conditions_migrate_to_absence() -> None:
+    migrated = record_migrations.migrate({"schemaVersion": 1, "conditions": []})
+    assert "conditions" not in migrated
+
+
+def test_nested_choice_conditions_are_migrated_without_double_wrapping() -> None:
+    migrated = record_migrations.migrate(
+        {
+            "schemaVersion": 1,
+            "nodes": [
+                {
+                    "id": "pick",
+                    "type": "choice",
+                    "choices": [
+                        {
+                            "id": "stay",
+                            "text": "Stay",
+                            "target": "n2",
+                            "conditions": [
+                                {
+                                    "type": "relationship",
+                                    "character": "mara",
+                                    "dimension": "trust",
+                                    "op": ">=",
+                                    "value": 2,
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
+        }
+    )
+    conditions = migrated["nodes"][0]["choices"][0]["conditions"]
+    assert conditions["type"] == "all"
+    assert conditions["children"][0]["type"] == "relationship"
+
+
+def test_migration_preserves_extensions_and_is_idempotent() -> None:
+    original = {
+        "schemaVersion": 1,
+        "conditions": [{"type": "money", "op": ">=", "value": 3}],
+        "extensions": {"studios": {"conditions": ["custom"]}},
+    }
+    first = record_migrations.migrate(original)
+    assert first["extensions"] == original["extensions"]
+    assert record_migrations.migrate(first) == first
+
+
+def test_future_content_version_is_rejected() -> None:
+    with pytest.raises(MigrationError, match="supports 2"):
+        record_migrations.migrate({"schemaVersion": 3})

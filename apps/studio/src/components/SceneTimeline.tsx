@@ -56,7 +56,7 @@ export default function SceneTimeline({
                   dialogue: dialogues[0]?.id || "",
                   note: "",
                   transition: "none",
-                  conditions: [],
+                  conditions: null,
                   effects: [],
                 },
               ],
@@ -128,7 +128,7 @@ export default function SceneTimeline({
               <div className="timeline-logic">
                 <LogicEditor
                   mode="conditions"
-                  value={step.conditions || []}
+                  value={step.conditions || null}
                   snapshot={snapshot}
                   onChange={(conditions) => updateStep(index, { conditions })}
                 />

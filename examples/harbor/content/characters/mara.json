@@ -5,7 +5,7 @@
   "id": "mara",
   "name": "Mara",
   "portrait": "images/portrait.png",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "tags": [
     "starter",
     "cast"

@@ -43,7 +43,7 @@
   ],
   "name": "Mara - harbor",
   "position": "center",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "tags": [
     "starter",
     "harbor"

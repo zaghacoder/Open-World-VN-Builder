@@ -475,3 +475,105 @@ input[type="checkbox"] { width: auto; accent-color: var(--gold); }
   .ai-apply .button-row { justify-content: flex-end; }
 }
 
+
+/* Stage 9.1: recursive condition builder */
+.condition-editor .logic-head {
+  flex-wrap: wrap;
+}
+.condition-editor .logic-head .button {
+  margin-left: auto;
+}
+.condition-group {
+  border-left: 1px solid #2a3b4f;
+  margin-top: 9px;
+  padding-left: 10px;
+}
+.condition-group.root {
+  border-left: 0;
+  margin-top: 0;
+  padding-left: 0;
+}
+.condition-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 7px;
+  background: #0b141d;
+}
+.condition-badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #f0c987;
+  border: 1px solid #5b4a2a;
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+.condition-operator select {
+  padding: 4px 6px;
+  font-size: 10.5px;
+}
+.condition-summary {
+  min-width: 0;
+  flex: 1 1 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #9fb0c4;
+}
+.condition-depth {
+  font-family: var(--mono);
+  font-size: 9px;
+}
+.condition-actions {
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+}
+.condition-actions .button {
+  padding: 4px 7px;
+  font-size: 10px;
+}
+.condition-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.condition-hint {
+  font-size: 9.5px;
+  padding: 4px 1px 0;
+}
+.condition-leaf {
+  border-left: 1px solid #223346;
+  padding-left: 8px;
+  margin-top: 6px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 900px) {
+  .condition-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .condition-summary {
+    flex-basis: 100%;
+  }
+  .condition-leaf {
+    grid-template-columns: 118px repeat(2, minmax(0, 1fr)) 30px;
+  }
+}

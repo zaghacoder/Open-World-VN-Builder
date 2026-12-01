@@ -24,6 +24,7 @@ CAPABILITIES = (
     "advanced-custom-edit",
     "project-audit",
     "ai-assisted-authoring",
+    "recursive-logic",
 )
 
 # ``params`` uses descriptive type names rather than a schema language. Each

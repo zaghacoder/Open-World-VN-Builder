@@ -585,7 +585,7 @@ async function runSelfTest(resultPath: string): Promise<void> {
       path: project,
       name: "OWVN Self Test",
     });
-    if (!created || !created.project || created.project.formatVersion !== 1) {
+    if (!created || !created.project || created.project.formatVersion !== 2) {
       throw new Error("Project creation returned an unexpected snapshot");
     }
     checks.push("project create");

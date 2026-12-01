@@ -82,7 +82,8 @@ exactly one prompt.
 
 - `tests/test_release_gate.py` asserts `examples/harbor` stays source-only
   (34 files, no `build/`, no `.owvn/`), opens a copy, checks format version 1,
-  14 registered assets, and no validation errors.
+  14 registered assets, and no validation errors. Stage 9.1 updated the sample
+  and this assertion to format version 2.
 - `scripts/benchmark.py` measures seeding, reload, validation, and compilation
   for synthetic character records. It is a regression tool, not a UI
   benchmark and not yet a pass/fail gate. A local 250-record run measured

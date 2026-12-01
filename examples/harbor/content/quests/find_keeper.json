@@ -4,7 +4,7 @@
   "id": "find_keeper",
   "initialStage": "search",
   "name": "Find the Keeper",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "stages": [
     {
       "description": "Look for the keeper beyond the fog.",

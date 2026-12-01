@@ -13,6 +13,7 @@ from .models import (
     LINE_ID_PATTERN,
     AssetRegistry,
     Condition,
+    ConditionGroup,
     Dialogue,
     Effect,
     Project,
@@ -210,7 +211,7 @@ def _check_effects(
 
 
 def _check_conditions(
-    conditions: list[Condition],
+    conditions: ConditionGroup | None,
     path: str,
     label: str,
     context: tuple[
@@ -222,17 +223,46 @@ def _check_conditions(
     ],
     issues: list[Issue],
 ) -> None:
-    for condition in conditions:
-        problem = _condition_problem(condition, *context)
-        if problem:
-            issues.append(
-                Issue(
-                    "error",
-                    "condition.invalid",
-                    f"{label}: {problem}",
-                    path,
-                )
+    if conditions is None:
+        return
+    _check_condition_node(conditions, path, label, context, issues, "conditions")
+
+
+def _check_condition_node(
+    condition: Condition | ConditionGroup,
+    path: str,
+    label: str,
+    context: tuple[
+        dict[str, Variable],
+        dict[str, Quest],
+        set[str],
+        set[str],
+        dict[tuple[str, str], Relationship],
+    ],
+    issues: list[Issue],
+    pointer: str,
+) -> None:
+    if isinstance(condition, ConditionGroup):
+        for index, child in enumerate(condition.children):
+            _check_condition_node(
+                child,
+                path,
+                label,
+                context,
+                issues,
+                f"{pointer}.children[{index}]",
             )
+        return
+    problem = _condition_problem(condition, *context)
+    if problem:
+        issues.append(
+            Issue(
+                "error",
+                "condition.invalid",
+                f"{label}: {problem}",
+                f"{path}#{pointer}",
+            )
+        )
 
 
 def _schedule_segments(schedule: Schedule) -> list[tuple[int, int]]:

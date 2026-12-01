@@ -19,9 +19,10 @@ def test_app_info_lists_protocol_methods() -> None:
     info = call(server, "app.info")
     assert info["name"] == "Open World VN Builder"
     assert info["protocolVersion"] == 1
-    assert info["schemaVersions"] == {"project": 1, "record": 1}
+    assert info["schemaVersions"] == {"project": 2, "record": 2}
     assert "advanced-custom-edit" in info["capabilities"]
     assert "ai-assisted-authoring" in info["capabilities"]
+    assert "recursive-logic" in info["capabilities"]
     assert info["methods"] == sorted(info["methods"])
     assert "project.create" in info["methods"]
     assert "entity.save" in info["methods"]

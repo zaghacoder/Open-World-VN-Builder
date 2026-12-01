@@ -1,7 +1,6 @@
 {
   "activity": "Keeping the lantern and watching the pier.",
   "character": "mara",
-  "conditions": [],
   "description": "Mara is at the harbor during the day and early evening.",
   "endMinute": 1200,
   "extensions": {},
@@ -9,7 +8,7 @@
   "location": "harbor",
   "name": "Mara keeps the harbor",
   "priority": 0,
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "startMinute": 480,
   "tags": [
     "starter",

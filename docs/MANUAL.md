@@ -158,10 +158,16 @@ Create a dialogue first, then create a scene and add steps. A step selects a dia
 
 - **Events** trigger at game start, at dialogue end, or on travel, according to their authored trigger and conditions.
 - **Encounters** are checked when the player is at a location; use conditions and a once/cooldown policy.
-- **Endings** are evaluated by priority (descending), then ID. Conditions are ANDed.
+- **Endings** are evaluated by priority (descending), then ID. Their condition expression must pass.
 - **Schedules** determine NPC presence by weekday/daypart. A character with no schedule is present for encounter checks.
 
-Use the structured condition/effect editors. For time conditions, choose a weekday and/or daypart; an empty field means any.
+Use the structured condition/effect editors. A blank condition panel means the
+record is always active. **Add condition** creates an `all` group with one
+leaf. Use **+ Condition** to add a leaf to a group, **+ Group** to nest, and the
+operator selector to switch between **All must pass**, **Any may pass**, and
+**Not (one condition)**. `not` keeps exactly one child. Groups are limited to
+16 levels and 256 nodes. For time conditions, choose a weekday and/or daypart;
+an empty field means any.
 
 ## 5. Presentation
 

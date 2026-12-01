@@ -51,13 +51,11 @@
     {
       "choices": [
         {
-          "conditions": [],
           "id": "choice_stay",
           "target": "n5",
           "text": "Stay a while"
         },
         {
-          "conditions": [],
           "id": "choice_leave",
           "target": "n7",
           "text": "Head home"
@@ -153,7 +151,7 @@
       "type": "end"
     }
   ],
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "tags": [
     "starter"
   ]
