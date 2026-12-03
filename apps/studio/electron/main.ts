@@ -597,7 +597,42 @@ async function runSelfTest(resultPath: string): Promise<void> {
     }
     checks.push("project reopen");
 
-    const validation: any = await sidecar.call("project.validate");
+    const search: any = await sidecar.call("project.search", {
+    query: "Self Test",
+    kinds: ["project"],
+  });
+  if (!search || search.totalMatchCount < 1) {
+    throw new Error("Project search returned no match for the project name");
+  }
+  checks.push("project search");
+
+  const refactorPreview: any = await sidecar.call("project.refactor.preview", {
+    query: "Self Test",
+    replacement: "Cove Self Test",
+    kinds: ["project"],
+  });
+  if (!refactorPreview || !refactorPreview.applicable || !refactorPreview.token) {
+    throw new Error("Refactor preview was not applicable: " + JSON.stringify(refactorPreview));
+  }
+  checks.push("refactor preview");
+
+  const refactorApplied: any = await sidecar.call("project.refactor.apply", {
+    token: refactorPreview.token,
+  });
+  if (!refactorApplied || !String(refactorApplied.snapshot.project.name).includes("Cove")) {
+    throw new Error("Refactor apply did not rewrite the project name");
+  }
+  if (!refactorApplied.backupName) throw new Error("Refactor apply returned no batch backup");
+  checks.push("refactor apply");
+  const refactorRestored: any = await sidecar.call("backup.restore", {
+    name: refactorApplied.backupName,
+  });
+  if (!refactorRestored || refactorRestored.snapshot.project.name !== "OWVN Self Test") {
+    throw new Error("Batch restore did not revert the refactor");
+  }
+  checks.push("refactor batch restore");
+
+  const validation: any = await sidecar.call("project.validate");
     const errors = (validation.issues || []).filter((issue: any) => issue.severity === "error");
     if (errors.length) throw new Error("Starter project validation failed: " + JSON.stringify(errors));
     checks.push("project validate");

@@ -16,6 +16,7 @@ import BuildView from "./components/BuildView";
 import EntityWorkspace from "./components/EntityWorkspace";
 import Overview from "./components/Overview";
 import PresentationView from "./components/PresentationView";
+import SearchView from "./components/SearchView";
 import {
   KIND_LABELS,
   KIND_ORDER,
@@ -25,7 +26,7 @@ import {
 } from "./types";
 import { confirmDiscardChanges } from "./unsaved";
 
-type View = "overview" | EntityKind | "presentation" | "build" | "advanced" | "ai";
+type View = "overview" | EntityKind | "presentation" | "search" | "build" | "advanced" | "ai";
 
 const LAST_PROJECT = "owvn.lastProject";
 const SDK_PATH = "owvn.sdkPath";
@@ -174,6 +175,9 @@ export default function App() {
     if (view === "presentation") {
       return <PresentationView snapshot={snapshot} onSnapshot={setSnapshot} notify={notify} />;
     }
+    if (view === "search") {
+      return <SearchView snapshot={snapshot} onSnapshot={setSnapshot} notify={notify} />;
+    }
     if (view === "advanced") {
       return (
         <AdvancedView snapshot={snapshot} sdkPath={sdkPath} onSnapshot={setSnapshot} />
@@ -199,7 +203,7 @@ export default function App() {
           <span className="brand-mark">OW</span>
           <div>
             <strong>Open World VN Builder</strong>
-            <span>Studio · Stage 9.1</span>
+            <span>Studio · Stage 11</span>
           </div>
         </div>
         <div className="topbar-project">
@@ -244,6 +248,7 @@ export default function App() {
               active={view === "presentation"}
               onClick={() => navigate("presentation")}
             />
+            <NavItem label="Search & refactor" icon="⌕" active={view === "search"} onClick={() => navigate("search")} />
             <NavItem label="AI Writer" icon="⌁" active={view === "ai"} onClick={() => navigate("ai")} />
             <NavItem label="Build & test" icon="▷" active={view === "build"} onClick={() => navigate("build")} />
             <NavItem label="Advanced" icon="⌘" active={view === "advanced"} onClick={() => navigate("advanced")} />

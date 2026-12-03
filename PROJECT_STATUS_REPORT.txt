@@ -5,7 +5,7 @@ Report date: 2026-12-03
 Project root: D:\Ren'Py\Open World VN Builder
 Target engine: Ren'Py 8.5.3.26051504
 External SDK: D:\Descargas\Descargas\renpy-8.5.3-sdk
-Status: STAGE 10 (BRANCHING, RECOVERY, LOCALIZATION, SCALE) COMPLETE
+Status: STAGE 11 (PROJECT-WIDE SEARCH AND REFACTOR) COMPLETE
         STAGE 9.1 (RECURSIVE LOGIC) COMPLETE
         STAGE 8 (UNSIGNED WINDOWS X64 PACKAGING) COMPLETE
         working vertical slice, not full Ren'Py coverage
@@ -15,25 +15,28 @@ Status: STAGE 10 (BRANCHING, RECOVERY, LOCALIZATION, SCALE) COMPLETE
 1. EXECUTIVE SUMMARY
 ================================================================================
 
-Stages 1 through 10 are implemented and verified. Stage 9.1 replaced the flat
+Stages 1 through 11 are implemented and verified. Stage 9.1 replaced the flat
 condition list with a recursive typed `all`/`any`/`not` expression. Stage 10
-adds typed forward-only scene outcomes with merges and terminal paths, draft
+added typed forward-only scene outcomes with merges and terminal paths, draft
 undo/redo plus autosave/recovery, localization preview/import, and 250-record
-scale verification. It does not add plugins, content-pack import/export,
-autonomous AI, animation, shops/pathfinding, or typed custom actions.
+scale verification. Stage 11 adds project-wide search and refactor across
+authored prose, theme/project text, and localization, with grouped results,
+previewed validation, one batch backup, and a single undo step. It does not add
+plugins, custom-source refactoring, content-pack import/export, autonomous AI,
+animation, shops/pathfinding, or typed custom actions.
 
-Project format 2 and record schema 2 remain current; Stage 10's `outcomes`
-field is additive and needs no migration. The runtime save schema remains 1.
-The protocol remains version 1 with 36 methods and 12 capabilities;
-`localization-import` is additive.
+Project format 2 and record schema 2 remain current; Stage 11 adds no fields,
+so no migration is required. The runtime save schema remains 1. The protocol
+remains version 1 with 41 methods and 13 capabilities; `project-search-refactor`
+is additive.
 
-Final automated result: 197 pytest tests passed in 102.73 seconds with the
+Final automated result: 211 pytest tests passed in 143.34 seconds with the
 external Ren'Py SDK. The suite includes model, migration, compatibility,
-schema, validation, compiler, CLI, RPC, release-gate, branching-sample, and
-real-SDK integration tests. Ren'Py lint passes; the six always-generated suites
-pass on Ren'Py 8.5.3.26051504: foundation, progression, story, world,
-presentation, and UI. A seventh `owvn_localization` suite is generated and
-passes when translations exist.
+schema, validation, compiler, CLI, RPC, release-gate, branching-sample,
+search/refactor, and real-SDK integration tests. Ren'Py lint passes; the six
+always-generated suites pass on Ren'Py 8.5.3.26051504: foundation, progression,
+story, world, presentation, and UI. A seventh `owvn_localization` suite is
+generated and passes when translations exist.
 
 The samples remain source-only. examples/harbor has 16 records and 14 assets.
 examples/branching has two merge points (`crossing`, `finale`), three endings
@@ -41,7 +44,7 @@ examples/branching has two merge points (`crossing`, `finale`), three endings
 warnings; its compiled scene contains both merge labels and forward jumps.
 
 The Studio builds cleanly (TypeScript, Vite, Electron). The permanent Electron
-smoke harness passes 41 checks. Deterministic Node harnesses prove 100 undo and
+smoke harness passes 44 checks. Deterministic Node harnesses prove 100 undo and
 100 redo commands, coalescing/bounds, and recovery round-trip/isolation/
 invalidation/quota behavior. The two-process forced-kill harness passes:
 autosave is observed on disk, the draft and banner are restored after the hard
@@ -50,11 +53,11 @@ environment-sensitive on low-memory hosts; the deterministic history/recovery
 harnesses are the default gate.
 
 `owvn doctor` reports 8 pass, 0 warn, 0 fail. Ruff passes. All 18 JSON Schemas
-are current. The 250-record benchmark measured 2643.2 ms load, 794.8 ms compile,
-and 0.1 ms validate with 0 errors.
+are current. The 250-record benchmark measured 729.0-1800.1 ms load,
+319.4-460.0 ms compile, and 0.2 ms validate with 0 errors.
 
-The Stage 10 unsigned Windows x64 release is the current packaging baseline. The
-installer was rebuilt for Stage 10; see section 5 for its size, SHA-256, and packaged
+The Stage 11 unsigned Windows x64 release is the current packaging baseline. The
+installer was rebuilt for Stage 11; see section 5 for its size, SHA-256, and packaged
 smoke result. Authenticode signing, auto-update, and a clean-VM certification
 remain open.
 
@@ -151,10 +154,29 @@ Stage 10 - Branching, recovery, localization, scale
 - Runtime translations keyed by stable `lineId`; optional localized say/choice
   integration suite; source fallback for missing lines.
 - 250-record benchmark gate; branching sample with 2 merges and 3 endings.
-- 18 regenerated schemas; 36 methods / 12 capabilities.
+- 18 regenerated schemas; 41 methods / 13 capabilities.
 
-Stage 1-9.1 behavior remains intact; Stage 10 adds optional fields and methods,
-does not change existing save or project semantics.
+Stage 11 - Project-wide search and refactor
+- `owvn_core.search` indexes project.json, theme.json, all 13 content kinds, and
+  localization catalogs; every string leaf is reported with its JSON path.
+- Only `TEXT_KEYS` are replaceable; ids, `lineId`, references, and filenames are
+  reported as protected and never rewritten.
+- Case-sensitive, whole-word, and regex options; scope selection; 2,000-match
+  cap that makes the preview non-applicable when truncated.
+- In-memory plan revalidates each document and the bundle; writes only through
+  `store.apply_refactor`.
+- One batch backup per apply, atomic writes, reload/validate, rollback on
+  failure, and exactly one content-version bump.
+- CLI `search` and `refactor` (with `--json`, `--apply`, `--kind`, `--limit`),
+  and RPC `project.search`, `project.refactor.preview/apply/discard` with
+  memory-only, time-limited, content-version-checked tokens.
+- Studio Search & refactor view with grouped results, protected-field badges,
+  per-field diff preview, explicit Apply, and one-step batch undo via backup
+  restore.
+- 41 methods / 13 capabilities; no format or schema change.
+
+Stage 1-10 behavior remains intact; Stage 11 adds methods only, does not change
+existing save or project semantics.
 
 ================================================================================
 3. RECURSIVE CONDITION CONTRACT
@@ -233,7 +255,7 @@ Python test suite:
   $env:RENPY_SDK='D:/Descargas/Descargas/renpy-8.5.3-sdk'
   ./.venv/Scripts/python.exe -m pytest -o addopts= -q
 
-  197 passed in 102.73s
+  211 passed in 143.34s
 
 Ruff:
 
@@ -260,8 +282,16 @@ Benchmark:
 
   ./.venv/Scripts/python.exe scripts/benchmark.py --records 250 --check
 
-  load 2643.2 ms, compile 794.8 ms, validate 0.1 ms, seed 7038.6 ms,
+  load 729.0 ms (range 729.0-1800.1 ms), compile 319.4 ms, validate 0.2 ms, seed 3758.3 ms (cold),
   34 generated files, 0 validation errors, 250 records
+
+Search and refactor:
+
+  ./.venv/Scripts/owvn.exe search Harbor examples/harbor --json
+  ./.venv/Scripts/owvn.exe refactor Harbor Cove examples/harbor
+
+  36 matches in 14 documents (21 replaceable); preview only without --apply
+  tests/test_search.py, test_search_rpc.py, test_search_cli.py PASS
 
 Real Ren'Py integration:
 
@@ -292,23 +322,24 @@ Studio build:
   npm run build
 
   TypeScript typecheck passed
-  70 modules transformed
-  renderer 319.55 kB (94.60 kB gzip)
+  74 modules transformed
+  renderer 340.51 kB (100.31 kB gzip)
   React Flow 203.43 kB (66.47 kB gzip)
-  CSS 46.20 kB (9.21 kB gzip)
+  CSS 51.54 kB (10.10 kB gzip)
   Vite and Electron builds passed
 
 Studio smoke:
 
   npm run smoke
 
-  41 checks passed:
+  44 checks passed:
   core readiness; project open; keyboard skip/dialog; Overview, Presentation,
   Build & test, Advanced, AI Writer; Advanced custom save/create/check/delete;
   AI endpoint failure; unknown proposal rejection; all 13 entity views;
   recursive condition editor and save; localization lineId round trip;
-  unsaved-change guard; reopen; audit; backup preview/restore; RPC catalog;
-  negative authorization paths; compile of 46 files.
+  unsaved-change guard; reopen; audit; backup preview/restore; grouped search
+  results; refactor apply with backup; refactor batch undo; RPC catalog;
+  negative authorization paths; compile of 47 files.
 
 Stage 10 draft harnesses:
 
@@ -318,18 +349,22 @@ Stage 10 draft harnesses:
   npm run test:recovery
   round trip, project isolation, invalid-version removal, quota safety passed
 
-Windows installer (Stage 10 release, generated 2026-12-03T15:46Z):
+Windows installer (Stage 11 release, generated 2026-12-03T17:41Z):
 
   npm run dist
   apps/studio/release/OpenWorldVNBuilder-Setup-0.1.0.exe
-  size: 133,693,788 bytes
-  SHA-256: 69fe7e2b32de89039c643dadaad5c95340028b8222202f12b84b3784d5686547
-   sidecar SHA-256: 26e8d506ddf0e941088fd3d0ca1b6666c7ef8ad06326dd500e2505af0f6871c3
+  size: 133,713,857 bytes
+  SHA-256: dbf6abc5ef85df265398ac24d14002250a3d78d4630dcee35c16ab741ae9d126
+   blockmap: 140,406 bytes
+ blockmap SHA-256: fde5a295df7661f4d12f285abe7abe7e4250a8001c85ede09767f7b6883feed6
+ sidecar SHA-256: 918c5620206e5db6c7dbf43ab7d98cee64d27b2b342e62fac2166dad1be847dd
+ sidecar: 73 files, 30,305,131 bytes
 
 Packaged smoke:
 
   Passed: window created, renderer mounted, core handshake, project create,
-  project reopen, project validate, project compile, project audit.
+  project reopen, project search, refactor preview, refactor apply, refactor
+batch restore, project validate, project compile, project audit (12 checks).
   Frozen sidecar, packaged=true, Electron 45.5.0, Python 3.12.10,
   core version 0.1.0, 73 sidecar files.
   Installer silent install, reinstall/upgrade, and uninstall passed; the
@@ -413,11 +448,19 @@ the sample. examples/harbor/custom/README.md is the only custom source.
  history/recovery harnesses are the default gate.
 - Layered sprites are static layer groups; there is no authored ATL timeline or
   visual compositor.
-- Advanced Mode has no Monaco, syntax highlighting, project-wide search/
-  refactor, diff viewer, fork workflow, custom-label wizard, test-runner UI,
-  or build-profile editor. Project search/refactor is deferred beyond Stage 10.
+- Advanced Mode has no Monaco, syntax highlighting, diff viewer, fork
+  workflow, custom-label wizard, test-runner UI, or build-profile editor.
+  Search and refactor live in their own Studio view, not inside Advanced Mode.
 - Custom restore is full-file, not a merge.
 - The plugin host and content-pack import/export are deferred.
+- Search/refactor rewrites only `TEXT_KEYS` prose. Stable ids, `lineId`
+  values, references, and file names are reported as protected and cannot be
+  renamed by a refactor; there is no cascading rename workflow.
+- Refactor is literal/regex substitution on authored JSON. It never rewrites
+  `custom/` Ren'Py/Python sources, plugin code, or generated `build/` output.
+- A search capped at 2,000 matches blocks apply until the scope is narrowed.
+- Refactor preview tokens are process-local and discarded when the core
+  restarts, a project is opened/created, AI apply runs, or a backup is restored.
 - The Windows installer is unsigned. Authenticode signing, auto-update, a
   clean-VM certification, and non-Windows packaging remain open.
 - CI configuration exists, but the hosted workflow and self-hosted SDK job have
@@ -430,11 +473,12 @@ the sample. examples/harbor/custom/README.md is the only custom source.
 9. NEXT STAGE CANDIDATES
 ================================================================================
 
-1. Project-wide search/refactor with preview and backup-first apply.
-2. Typed custom actions and triggers with safe registration.
-3. Plugin manifest and out-of-process host with explicit permissions.
-4. Content-pack import/export with dry-run diff and backup integration.
-5. Outcome stable IDs and explicit loop-back design with runtime guards.
+1. Typed custom actions and triggers with safe registration.
+2. Plugin manifest and out-of-process host with explicit permissions.
+3. Content-pack import/export with dry-run diff and backup integration.
+4. Outcome stable IDs and explicit loop-back design with runtime guards.
+5. Stable-ID rename/refactor workflow (ids, lineIds, references) built on the
+   Stage 11 batch-backup and preview machinery.
 6. AI patch workflows, streaming, or retrieval only after the approval boundary
    is deliberately extended.
 
@@ -442,7 +486,12 @@ the sample. examples/harbor/custom/README.md is the only custom source.
 10. BOTTOM LINE
 ================================================================================
 
-Stage 10 makes scenes branch without turning them into arbitrary code. Scene
+Stage 11 makes project-wide prose refactoring safe: every match is previewed
+with its field and protection status, every apply is validated and backed up as
+one batch, and one undo restores the batch. Stable ids, line IDs, references,
+and file names remain untouched by design.
+
+Stage 10 made scenes branch without turning them into arbitrary code. Scene
 outcomes, validation, compilation, and Studio editing share one forward-edge
 graph; merges and endings are explicit, and unreachable paths fail the gate.
 The draft layer now has bounded undo/redo, coalescing, autosave, and recovery.
@@ -455,7 +504,7 @@ validated backups, checks custom code against the real SDK, and drafts dialogue
 against a user-supplied local or HTTPS endpoint. The 250-record benchmark keeps
 authoring responsive at the target sample scale.
 
-The samples are source-only; the 197-test, lint, six-suite, branch-sample,
-localization, build, doctor, history/recovery, smoke, and benchmark evidence is
-green for this workspace. This remains an honest vertical slice - not full
-Ren'Py coverage and not a signed installer.
+The samples are source-only; the 211-test, lint, six-suite, branch-sample,
+localization, search/refactor, build, doctor, history/recovery, smoke, packaged,
+and benchmark evidence is green for this workspace. This remains an honest
+vertical slice - not full Ren'Py coverage and not a signed installer.

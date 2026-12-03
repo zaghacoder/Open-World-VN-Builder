@@ -2,7 +2,7 @@
 
 **Product version:** 0.1.0  
 **Engine target:** Ren'Py 8.5.3 (exact; the SDK is external)  
-**Status:** Stage 10 complete for an unsigned Windows x64 build. Packaging is implemented; Authenticode signing is not.
+**Status:** Stage 11 complete for an unsigned Windows x64 build. Packaging is implemented; Authenticode signing is not.
 
 This page is the support boundary for the current build. It is deliberately narrower than the long-term architecture proposal. If a behavior is not listed here, treat it as unsupported until a stage document says otherwise.
 
@@ -19,6 +19,7 @@ This page is the support boundary for the current build. It is deliberately narr
 | Source/build separation | Supported |
 | Automatic recovery snapshots and restore | Supported (Stage 5.5) |
 | Read-only backup restore preview | Supported (Stage 6.5) |
+| Project-wide search and previewed refactor | Supported (Stage 11) |
 | Project audit for orphaned/unregistered assets | Supported (Stage 6.5) |
 | Exact dependency lock, bootstrap, and environment doctor | Supported (Stage 6.5) |
 | Standalone NSIS installer (Windows x64) | Supported, per-user; unsigned |
@@ -127,7 +128,28 @@ Effects do not run scripts or call arbitrary Ren'Py labels from the structured e
 
 - Every say/choice line receives a stable localization ID, with optional manual override.
 - Export writes CSV and JSON catalogs with a `lineCount` summary.
-- Translation import and translated-text injection are **not** implemented; localization is export-only.
+- Preview/import validates missing, extra, duplicate, changed, and invalid rows, then applies backup-first with rollback.
+- Translated dialogue and choices are injected at runtime by stable `lineId`; an incomplete catalog falls back to the source language.
+- Search & refactor includes localization document text in its scope.
+
+## Search and refactor
+
+| Capability | Status |
+| --- | --- |
+| Search project name, theme name, all 13 content kinds, and localization catalogs | Supported |
+| Grouped results by document/field with counts and truncation state | Supported |
+| Case-sensitive, whole-word, and regular-expression queries | Supported |
+| Scope selection by project/theme/content kind/localization | Supported |
+| Protected-field reporting (ids, `lineId`, references, filenames) | Supported |
+| Preview diff with validation issues | Supported |
+| Backup-first batch apply; one `content_version` bump | Supported |
+| Single batch undo via backup restore in the Studio | Supported |
+| CLI and JSON-RPC parity with Studio | Supported |
+| Rewriting stable IDs, `lineId`, references, or filenames | Not supported by design |
+| Refactoring `custom/` Ren'Py/Python sources | Not supported |
+| AI-generated mass edits | Not yet |
+
+Limits: queries are capped at 500 characters, replacements at 8,000 characters, and matches at 2,000. A truncated search is non-applicable. Empty queries, empty regex matches, and invalid regexes are rejected. Preview tokens are process-local, expire after 15 minutes, and are invalidated by project/AI/backup changes. Apply rechecks the content version under the project lock.
 
 ## AI-assisted authoring
 
@@ -152,7 +174,7 @@ narrator lines with a warning. Providers are described further in
 ## Studio
 
 - Electron desktop shell with a React/TypeScript renderer.
-- Project overview, AI Writer, 13 content workspaces, presentation, build/test, and Advanced views.
+- Project overview, AI Writer, Search & refactor, 13 content workspaces, presentation, build/test, and Advanced views.
 - All writes go through the Python core over line-delimited JSON-RPC 2.0 on stdio. No localhost HTTP listener.
 - RPC protocol version 1 exposes a catalog of methods, schema versions, and capabilities; `docs/RPC.md` and ADR 0001 define the extension boundary.
 - Mutating RPC calls and builds are serialized with a project lock. The desktop app holds a single-instance lock, but a cross-process project lease is not yet implemented.
@@ -166,7 +188,7 @@ narrator lines with a warning. Providers are described further in
 - Assisted Mode requires no coding.
 - Advanced Mode lists build, content, and custom files with an owner/editable badge. Generated `build/` output and structured `content/` JSON stay read-only; files under `custom/` are editable.
 - The Studio discovers the repository virtual environment automatically; `OWVN_PYTHON` can override it.
-- A permanent 40-check Electron smoke harness covers keyboard skip/dialog behavior, navigation, core readiness, AI Writer navigation/failure paths, advanced file lifecycle, a dialogue line-ID edit/save/reopen, the unsaved-change navigation guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile (`npm run smoke`).
+- A permanent 44-check Electron smoke harness covers keyboard skip/dialog behavior, navigation, core readiness, AI Writer navigation/failure paths, advanced file lifecycle, a dialogue line-ID edit/save/reopen, the unsaved-change navigation guard, audit, backup preview/restore, grouped search, refactor apply with a backup, one-step batch undo, negative authorization paths, protocol catalog, and compile (`npm run smoke`).
 
 ## Advanced Mode
 
@@ -176,7 +198,7 @@ narrator lines with a warning. Providers are described further in
 - **Check with Ren'Py** saves, compiles, runs lint through the external SDK, and renders parsed diagnostics with file/line.
 - Writes are limited to `custom/`, resolved inside the project, UTF-8 only, and capped at 512 KB. NUL bytes and unsupported suffixes are rejected. Symlinked/junction paths are refused.
 - Existing custom files are backed up before overwrite or delete; backups can be restored from the regular backup panel.
-- No Monaco/syntax highlighting, full-text search, diff viewer, fork workflow, or build-profile editor yet.
+- No Monaco/syntax highlighting, diff viewer, fork workflow, or build-profile editor. Search/refactor is a separate view; custom sources are not refactored.
 
 ## Diagnostics and ownership
 
@@ -189,10 +211,10 @@ narrator lines with a warning. Providers are described further in
 
 ## Backups
 
-- Every authored write takes a timestamped backup under `.owvn/backups/`.
+- Every authored write and every refactor batch takes a timestamped backup under `.owvn/backups/`.
 - `owvn backup list` and **Build & test → Backups & recovery** list newest first with reason, time, files, and size.
 - `backup.preview` / `owvn backup preview` compares each backed-up file to the current project without writing; the studio shows create/update/unchanged before restore.
-- Restore validates the backup name, restricts paths to authored sources (`project.json`, `theme.json`, `assets/registry.json`, `content/<kind>/*.json`), creates a recovery snapshot, reloads the project, and rolls everything back on failure.
+- Restore validates the backup name, restricts paths to authored sources (`project.json`, `theme.json`, `assets/registry.json`, `content/<kind>/*.json`, `localization/<language>.json`), creates a recovery snapshot, reloads the project, and rolls everything back on failure.
 - A restore can be scoped to selected files with `--file`.
 - Restoring an older backup restores every file in that backup; it is not a three-way merge.
 
@@ -200,16 +222,18 @@ narrator lines with a warning. Providers are described further in
 
 - Full Ren'Py language coverage or arbitrary `.rpy` parsing back into visual records.
 - Save/load compatibility across incompatible content removals.
-- Shops, negotiation, pathfinding, diagonal movement, branching scene timelines, or sprite animation editing.
-- Translation import/application.
+- Shops, negotiation, pathfinding, diagonal movement, or sprite animation editing.
+- Renaming stable IDs, line IDs, references, or filenames through search/refactor.
+- Refactoring hand-written `custom/` sources or AI-generated mass edits.
 - In-process untrusted plugins and content-pack import/export. The versioned extension contract exists, but the plugin host does not.
-- Authenticode signing, auto-update, a clean-VM certification, and non-Windows installers. The Stage 10 installer is unsigned and Windows x64 only.
+- Authenticode signing, auto-update, a clean-VM certification, and non-Windows installers. The Stage 11 installer is unsigned and Windows x64 only.
 - AI streaming, tool calling, embeddings/retrieval, automatic scene wiring, or generated choices.
 - A full visual compositor for sprite layers.
 
 ## Related documents
 
 - `docs/MANUAL.md` — hands-on usage.
+- `docs/STAGE-11.md` — search/refactor contract and Stage 11 release evidence.
 - `docs/STAGE-8.md` — release engineering, installer evidence, security/accessibility review, and remaining limits.
 - `docs/STAGE-7.md` — AI-assisted authoring scope, provider contract, verification, and limits.
 - `docs/STAGE-6.5.md` — hardening scope, verification, and residual limits.

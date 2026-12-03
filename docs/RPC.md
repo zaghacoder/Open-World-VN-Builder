@@ -37,7 +37,7 @@ validator. The Python models and handler checks remain authoritative.
 - Method removal or a required-parameter change bumps the version and is
   announced in the stage documentation.
 - `schemaVersions.project` and `schemaVersions.record` come from the migration
-  registry. Stage 10 publishes **2** and **2**. A client must refuse a document
+  registry. Stage 11 publishes **2** and **2**. A client must refuse a document
   newer than it understands; the core already refuses newer project and record
   formats with an "Update OWVN" message.
 - Project format 2 and record schema 2 introduce recursive condition groups.
@@ -54,8 +54,8 @@ validator. The Python models and handler checks remain authoritative.
 
 The current list is `projects`, `structured-authoring`, `compile`, `lint`,
 `renpy-tests`, `localization-export`, `localization-import`, `backup-restore`,
-`advanced-custom-edit`, `project-audit`, `ai-assisted-authoring`, and
-`recursive-logic` (12 capabilities). Capabilities are additive; clients must
+`advanced-custom-edit`, `project-audit`, `ai-assisted-authoring`,
+`project-search-refactor`, and `recursive-logic` (13 capabilities). Capabilities are additive; clients must
 check the ones they need rather than assuming a fixed count. `recursive-logic`
 indicates that project/record format 2 and nested `all`/`any`/`not` conditions
 are available.
@@ -66,6 +66,7 @@ are available.
 | --- | --- |
 | Application | `app.info`, `rpc.catalog`, `sdk.detect` |
 | Project | `project.create`, `project.open`, `project.close`, `project.snapshot`, `project.update`, `project.validate`, `project.audit` |
+| Search and refactor | `project.search`, `project.refactor.preview`, `project.refactor.apply`, `project.refactor.discard` |
 | Authoring | `theme.save`, `entity.create`, `entity.save`, `entity.delete` |
 | Assets | `asset.import`, `asset.preview`, `asset.delete` |
 | Build and run | `project.compile`, `project.lint`, `project.test`, `project.launch`, `project.reveal` |
@@ -73,6 +74,37 @@ are available.
 | Recovery | `backup.list`, `backup.preview`, `backup.restore` |
 | Advanced Mode | `advanced.files`, `advanced.read`, `advanced.write`, `advanced.delete` |
 | AI authoring | `ai.status`, `ai.propose`, `ai.apply`, `ai.discard` |
+
+## Search and refactor
+
+`project.search` accepts `query`, optional `caseSensitive`, `wholeWord`, and
+`regex` booleans, an optional `kinds` array, and an optional `limit` in
+`1..2000`. `kinds` may contain `project`, `theme`, `localization`, and the 13
+singular content kind names; an empty or omitted list means all scopes. A
+result is grouped per document and includes `matchCount`, `totalMatchCount`,
+`documentCount`, `replaceableCount`, `truncated`, `limit`, and `documents`.
+Each match carries `path`, `field`, `match`, `before`, `after`, `replaceable`,
+and an optional protected `reason`.
+
+`project.refactor.preview` needs the same query options plus `replacement`.
+It returns a validated in-memory plan with `changes`, `issues`, `applicable`,
+counts, a `summary`, and an opaque `token` with `createdAt`. `applicable: false`
+means Apply is blocked, for example a 2,000-match truncation or validation
+failure. The preview writes nothing.
+
+`project.refactor.apply` takes `{token}` and writes the batch only when the
+project, content version, and plan still match. It takes one batch backup,
+writes changed files atomically, reloads and validates the project, rolls back
+on failure, bumps `content_version` once, and returns files, backup,
+`backupName`, snapshot, summary, and changes. `project.refactor.discard` takes
+`{token}` and returns `{discarded}`.
+
+Apply refuses an unknown/expired token with `-32011` and a stale token with
+`-32012`. Invalid query options use `-32602`. Tokens are memory-only, expire
+after 15 minutes, are capped at 8 outstanding (oldest evicted), and are
+invalidated by apply, discard, project create/open, AI apply, or backup restore.
+Stable IDs, `lineId` values, references, and filenames are reported but never
+rewritten.
 
 ## Localization catalogs
 
@@ -178,7 +210,7 @@ include structured `issues` where available.
 | -32006 | Path outside the Advanced Mode boundary |
 | -32010 | AI endpoint unavailable or returned an unusable draft |
 | -32011 | AI proposal is unknown or expired |
-| -32012 | AI proposal is stale or the project changed |
+| -32012 | AI proposal or refactor preview is stale; the project changed |
 | -32013 | Custom executable code requires explicit confirmation |
 
 ## Extension boundary

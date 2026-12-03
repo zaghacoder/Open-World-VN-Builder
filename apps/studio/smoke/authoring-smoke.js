@@ -317,6 +317,64 @@ if ((restoredArrival.nodes.find((item) => item.id === "n1").lineId || "") !== or
 }
 checks.push("backup restore round trip");
 
+await clickText(".nav-item", "Search & refactor");
+const searchForm = await waitFor(() => document.querySelector(".search-form"), "search form");
+const searchInputs = searchForm.querySelectorAll("input");
+setInput(searchInputs[0], "Harbor");
+setInput(searchInputs[1], "");
+await clickText(".search-form .button-row button", "Search");
+const counts = await waitFor(() => document.querySelector(".search-counts"), "search counts", 20000);
+if (!counts.textContent.includes("match(es)")) {
+  throw new Error("search produced no counts: " + counts.textContent);
+}
+await waitFor(() => document.querySelector(".match-group"), "grouped search results");
+if (!document.querySelector(".match-text mark")) throw new Error("search results have no highlighted match");
+checks.push("search results grouped");
+
+setInput(searchInputs[0], "Harbor");
+setInput(searchInputs[1], "Cove");
+await clickText(".search-form .button-row button", "Preview replacement");
+const change = await waitFor(() => document.querySelector(".change-row"), "refactor preview", 20000);
+if (!(change.textContent || "").includes("+")) throw new Error("preview has no diff lines");
+if (![...document.querySelectorAll(".change-row")].some((row) => (row.textContent || "").includes("project.json"))) {
+  throw new Error("refactor preview does not include the project document");
+}
+const applyButton = [...document.querySelectorAll(".refactor-preview button")].find((item) =>
+  (item.textContent || "").includes("Apply")
+);
+if (!applyButton) throw new Error("Apply button is missing from the refactor preview");
+applyButton.click();
+await waitFor(
+  () => (document.querySelector(".alert.ok")?.textContent || "").includes("Applied"),
+  "refactor applied notice",
+  20000
+);
+if (!(document.querySelector(".alert.ok")?.textContent || "").includes("Backup:")) {
+  throw new Error("refactor notice has no backup name");
+}
+await waitFor(() => document.querySelector(".batch-strip"), "refactor batch strip");
+const refactored = await window.owvn.invoke("project.snapshot");
+if (!refactored.project.name.includes("Cove")) {
+  throw new Error("refactor did not rewrite the project name: " + refactored.project.name);
+}
+if (refactored.entities.scenes.find((item) => item.id === "harbor_night") === undefined) {
+  throw new Error("refactor rewrote a stable scene ID");
+}
+checks.push("refactor apply with backup");
+
+await clickText(".batch-strip button", "Undo last refactor");
+await waitFor(
+  () => (document.querySelector(".alert.ok")?.textContent || "").includes("Undid one refactor batch"),
+  "refactor undo notice",
+  20000
+);
+const undone = await window.owvn.invoke("project.snapshot");
+if (!undone.project.name.includes("Harbor")) {
+  throw new Error("undo did not restore the project name: " + undone.project.name);
+}
+await waitFor(() => !document.querySelector(".batch-strip"), "empty batch strip");
+checks.push("refactor undo restores the batch");
+
 const catalog = await window.owvn.invoke("rpc.catalog");
 if (catalog.protocolVersion !== 1 || !catalog.methods.some((item) => item.name === "project.audit")) {
   throw new Error("RPC catalog is missing the expected contract");

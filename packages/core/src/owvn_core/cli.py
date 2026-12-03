@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any, Sequence
 
-from . import __version__, ai as ai_support, paths
+from . import __version__, ai as ai_support, paths, search as search_support
 from .compiler import build_summary, compile_project, generated_suites
 from .doctor import run_doctor
 from .errors import OWVNError, ValidationFailure
@@ -271,6 +271,86 @@ def cmd_localization_import(args: argparse.Namespace) -> int:
         )
         if result["backup"]:
             print(f"Backup: {result['backup']}")
+    return 0
+
+
+def _search_request(args: argparse.Namespace, *, replacement: bool) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "query": args.query,
+        "caseSensitive": bool(args.case_sensitive),
+        "wholeWord": bool(args.whole_word),
+        "regex": bool(args.regex),
+        "kinds": list(args.kind or []),
+    }
+    if replacement:
+        payload["replacement"] = args.replacement
+    return payload
+
+
+def _print_match(item: dict[str, Any]) -> None:
+    snippet = (
+        item["before"].replace("\n", " ")
+        + item["match"]
+        + item["after"].replace("\n", " ")
+    )
+    line = f"line {item['lineId']} " if item["lineId"] else ""
+    marker = "" if item["replaceable"] else f" [{item['reason']}]"
+    print(f"  {line}{item['path']}{marker}")
+    print(f"    ...{snippet}...")
+
+
+def cmd_search(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    options = search_support.options_from_payload(_search_request(args, replacement=False))
+    result = search_support.search(store, options, limit=args.limit)
+    if args.json:
+        _print_json(result)
+        return 0
+    _print_warnings(store)
+    print(
+        f"{result['matchCount']} match(es) in {result['documentCount']} document(s)"
+        + (" (truncated)" if result["truncated"] else "")
+    )
+    for document in result["documents"]:
+        print(f"\n{document['kindLabel']}: {document['name']} ({document['document']})")
+        for item in document["matches"]:
+            _print_match(item)
+    return 0
+
+
+def cmd_refactor(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    options = search_support.options_from_payload(_search_request(args, replacement=True))
+    if args.apply:
+        plan = search_support.plan_refactor(store, options)
+        result = search_support.apply_plan(store, plan)
+        if args.json:
+            _print_json(result)
+            return 0
+        _print_warnings(store)
+        print(
+            f"Applied {result['contentVersion']} revision with "
+            f"{len(result['files'])} file(s); backup: {result['backupName']}"
+        )
+        return 0
+    preview = search_support.preview_refactor(store, options)
+    if args.json:
+        _print_json(preview)
+        return 0
+    _print_warnings(store)
+    print(
+        f"{preview['replacementCount']} replacement(s) in "
+        f"{preview['changedDocumentCount']} document(s)"
+        + (" (truncated)" if preview["truncated"] else "")
+    )
+    for change in preview["changes"]:
+        print(f"\n{change['kindLabel']}: {change['name']} ({change['document']})")
+        print(f"  {change['path']} x{change['count']}")
+        print(f"    - {change['before']}")
+        print(f"    + {change['after']}")
+    for issue in preview["issues"]:
+        print(issue["severity"].upper() + " " + issue["code"] + ": " + issue["message"])
+    print("Preview only. Re-run with --apply to write it." if preview["applicable"] else "No applicable changes.")
     return 0
 
 
@@ -633,13 +713,58 @@ def build_parser() -> argparse.ArgumentParser:
     localization_preview.add_argument("--json", action="store_true")
     localization_preview.set_defaults(func=cmd_localization_preview)
     localization_import = localization_sub.add_parser(
-        "import", help="Validate, back up, and apply a translated catalog"
+    "import", help="Validate, back up, and apply a translated catalog"
     )
     localization_import.add_argument("project", nargs="?", default=".")
     localization_import.add_argument("file")
     localization_import.add_argument("--language")
     localization_import.add_argument("--json", action="store_true")
     localization_import.set_defaults(func=cmd_localization_import)
+
+    search_parser = subparsers.add_parser(
+        "search", help="Search authored content across the project"
+    )
+    search_parser.add_argument("query")
+    search_parser.add_argument("project", nargs="?", default=".")
+    search_parser.add_argument("--case-sensitive", action="store_true")
+    search_parser.add_argument("--whole-word", action="store_true")
+    search_parser.add_argument("--regex", action="store_true")
+    search_parser.add_argument(
+        "--kind",
+        action="append",
+        choices=sorted(search_support.DOCUMENT_LABELS),
+        help="Restrict to a content kind (repeatable)",
+    )
+    search_parser.add_argument(
+        "--limit",
+        type=int,
+        default=search_support.MAX_MATCHES,
+    )
+    search_parser.add_argument("--json", action="store_true")
+    search_parser.set_defaults(func=cmd_search)
+
+    refactor_parser = subparsers.add_parser(
+        "refactor", help="Preview or apply a project-wide replacement"
+    )
+    refactor_parser.add_argument("query")
+    refactor_parser.add_argument("replacement")
+    refactor_parser.add_argument("project", nargs="?", default=".")
+    refactor_parser.add_argument("--case-sensitive", action="store_true")
+    refactor_parser.add_argument("--whole-word", action="store_true")
+    refactor_parser.add_argument("--regex", action="store_true")
+    refactor_parser.add_argument(
+        "--kind",
+        action="append",
+        choices=sorted(search_support.DOCUMENT_LABELS),
+        help="Restrict to a content kind (repeatable)",
+    )
+    refactor_parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Write the previewed replacement with a backup",
+    )
+    refactor_parser.add_argument("--json", action="store_true")
+    refactor_parser.set_defaults(func=cmd_refactor)
 
     ai_parser = subparsers.add_parser("ai", help="Draft with a local OpenAI-compatible model")
     ai_sub = ai_parser.add_subparsers(dest="ai_command", required=True)

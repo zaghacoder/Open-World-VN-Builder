@@ -353,7 +353,7 @@ simple beats; the core builds and validates the graph. See `STAGE-7.md`.
 
 **Ren'Py test harness:** generated `testcases.rpy` drives the actual UI; a framework test label exercises state transitions, save slots, rollback, and after-load migrations. Every fixed defect gets a regression test. Test fixtures are tiny and checked in; they do not depend on YOLO.
 
-**Verified current baseline:** 197 Python tests pass with the external SDK, including real-Ren'Py lint and six generated suites (`owvn_foundation`, `owvn_progression`, `owvn_story`, `owvn_world`, `owvn_presentation`, `owvn_ui`), plus an optional seventh `owvn_localization` suite when translations exist. The Electron smoke harness covers assisted authoring; deterministic history/recovery harnesses cover the draft stack. Coverage is intentionally vertical, not full engine coverage.
+**Verified current baseline:** 211 Python tests pass with the external SDK, including real-Ren'Py lint and six generated suites (`owvn_foundation`, `owvn_progression`, `owvn_story`, `owvn_world`, `owvn_presentation`, `owvn_ui`), plus an optional seventh `owvn_localization` suite when translations exist. The Electron smoke harness covers assisted authoring; deterministic history/recovery harnesses cover the draft stack. Coverage is intentionally vertical, not full engine coverage.
 
 ## 11. Roadmap
 
@@ -379,7 +379,9 @@ simple beats; the core builds and validates the graph. See `STAGE-7.md`.
 
 **Stage 8 — release hardening (complete for unsigned Windows x64).** Frozen Python sidecar and framework bundling, per-user NSIS installer, install/upgrade/uninstall verification, release checksums/manifest, custom-code trust acknowledgement, project/save schema compatibility gates, performance budgets, Electron security upgrade, and keyboard/dialog accessibility checks. Authenticode signing, auto-update, a clean-VM certification, and non-Windows packaging remain open. See `STAGE-8.md`; `STAGE-8-READINESS.md` records the pre-stage gates.
 
-**Stage 10 — branching, recovery, localization, scale (complete).** Typed forward-only scene outcomes with merges/terminals/fallback and cycle/reachability checks; Studio outcome editing; 250-command undo/redo, coalescing, autosave, and crash recovery; localization preview/diff/import with backup and runtime language fallback; 250-record benchmark. Project/record format stays 2; protocol stays 1 with 36 methods and 12 capabilities. See `STAGE-10.md`.
+**Stage 10 — branching, recovery, localization, scale (complete).** Typed forward-only scene outcomes with merges/terminals/fallback and cycle/reachability checks; Studio outcome editing; 250-command undo/redo, coalescing, autosave, and crash recovery; localization preview/diff/import with backup and runtime language fallback; 250-record benchmark. Project/record format stays 2; protocol stayed 1 with 36 methods and 12 capabilities. See `STAGE-10.md`.
+
+**Stage 11 — project-wide search and refactor (complete).** `owvn_core.search` indexes project/theme text, all 13 content kinds, and localization catalogs by field path. Case-sensitive, whole-word, and regex options with a 2,000-match cap; only `TEXT_KEYS` are replaceable, while stable IDs, `lineId`, references, and filenames are reported as protected. Preview validates in memory; apply takes one batch backup, writes atomically, reloads/validates, rolls back on failure, bumps `content_version` once, and supports one-step batch undo by backup restore. Studio, CLI, and JSON-RPC share the contract. Project/record format stays 2; protocol stays 1 with 41 methods and 13 capabilities. See `STAGE-11.md`.
 
 Each stage expands only after the previous loop is verified end to end. A broad shell with non-functional panels is explicitly out of scope.
 
@@ -493,7 +495,7 @@ packages/core/owvn_core (Python 3.12)
 ### Studio verification
 
 - The production build is `vite build` plus `tsc` for Electron; there is no bundling of the Python sidecar.
-- `npm run smoke` drives a temporary copy of the sample through Electron, the real RPC core, core readiness, Advanced custom-file edit/create/check/delete, AI Writer navigation/failure/unknown-token paths, save/reopen, project audit, backup preview/restore, negative authorization paths, protocol catalog, and compile (41 checks).
+- `npm run smoke` drives a temporary copy of the sample through Electron, the real RPC core, core readiness, Advanced custom-file edit/create/check/delete, AI Writer navigation/failure/unknown-token paths, save/reopen, project audit, backup preview/restore, grouped search, refactor apply with a backup, one-step batch undo, negative authorization paths, protocol catalog, and compile (44 checks).
 - `npm run test:history` and `npm run test:recovery` cover deterministic draft behavior; `npm run smoke:recovery` is the optional two-process forced-kill harness. The smoke harness and the real-SDK integration tests are the repeatable UI/engine gate.
 
 ### Deliberately absent

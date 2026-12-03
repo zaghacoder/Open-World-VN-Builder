@@ -15,6 +15,7 @@ from pydantic import ValidationError as PydanticValidationError
 
 from . import __version__
 from . import ai as ai_support
+from . import search as search_support
 from .compiler import build_summary, compile_project, generated_suites
 from .errors import CompileError, ProjectError, SDKError, ValidationFailure
 from .localization import export_localization
@@ -30,6 +31,8 @@ ADVANCED_MAX_BYTES = 512_000
 ADVANCED_OWNER = {"build": "generated", "content": "authored", "custom": "custom"}
 AI_PROPOSAL_TTL = 900.0
 AI_PROPOSAL_LIMIT = 12
+REFACTOR_PREVIEW_TTL = 900.0
+REFACTOR_PREVIEW_LIMIT = 8
 
 
 class RpcError(Exception):
@@ -97,10 +100,12 @@ class RpcServer:
         self.store: ProjectStore | None = None
         self.sdk_path = sdk
         self._ai_proposals: dict[str, dict[str, Any]] = {}
+        self._refactor_previews: dict[str, dict[str, Any]] = {}
 
     def close(self) -> None:
         self.store = None
         self._ai_proposals.clear()
+        self._refactor_previews.clear()
 
     def _require_store(self) -> ProjectStore:
         if self.store is None:
@@ -155,6 +160,39 @@ class RpcServer:
         for token, proposal in list(self._ai_proposals.items()):
             if now - proposal["created"] > AI_PROPOSAL_TTL:
                 del self._ai_proposals[token]
+
+    def _purge_refactor_previews(self) -> None:
+        now = time.monotonic()
+        for token, proposal in list(self._refactor_previews.items()):
+            if now - proposal["created"] > REFACTOR_PREVIEW_TTL:
+                del self._refactor_previews[token]
+
+    def _stage_refactor(
+        self, store: ProjectStore, plan: search_support.RefactorPlan
+    ) -> dict[str, Any]:
+        self._purge_refactor_previews()
+        while len(self._refactor_previews) >= REFACTOR_PREVIEW_LIMIT:
+            oldest = min(
+                self._refactor_previews,
+                key=lambda item: self._refactor_previews[item]["created"],
+            )
+            del self._refactor_previews[oldest]
+        token = "rf_" + secrets.token_urlsafe(24)
+        created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        proposal = {
+            "plan": plan,
+            "created": time.monotonic(),
+            "createdAt": created_at,
+            "projectRoot": str(store.root.resolve()),
+            "projectId": store.project.id,
+            "contentVersion": store.project.content_version,
+        }
+        self._refactor_previews[token] = proposal
+        return {
+            **plan.preview,
+            "token": token,
+            "createdAt": created_at,
+        }
 
     def _stage_ai(self, store: ProjectStore, draft: dict[str, Any]) -> dict[str, Any]:
         self._purge_ai_proposals()
@@ -239,6 +277,91 @@ class RpcServer:
                 assets=store.assets,
             )
             return {"issues": _issue_payload(issues), "summary": store.summary()}
+        if method == "project.search":
+            store = self._require_store()
+            try:
+                options = search_support.options_from_payload(
+                    {**params, "replacement": None}
+                )
+            except ProjectError as exc:
+                raise _rpc_error(-32602, str(exc)) from exc
+            limit = params.get("limit", search_support.MAX_MATCHES)
+            if (
+                not isinstance(limit, int)
+                or isinstance(limit, bool)
+                or limit < 1
+                or limit > search_support.MAX_MATCHES
+            ):
+                raise _rpc_error(
+                    -32602,
+                    f"Search limit must be between 1 and {search_support.MAX_MATCHES}",
+                )
+            try:
+                return search_support.search(store, options, limit=limit)
+            except ProjectError as exc:
+                raise _rpc_error(-32602, str(exc)) from exc
+        if method == "project.refactor.preview":
+            store = self._require_store()
+            try:
+                options = search_support.options_from_payload(params)
+            except ProjectError as exc:
+                raise _rpc_error(-32602, str(exc)) from exc
+            if options.replacement is None:
+                raise _rpc_error(-32602, "project.refactor.preview needs a replacement")
+            before = store.project.content_version
+            try:
+                plan = search_support.plan_refactor(store, options)
+            except ProjectError as exc:
+                raise _rpc_error(-32602, str(exc)) from exc
+            if store.project.content_version != before:
+                raise _rpc_error(-32012, "The project changed while the refactor was previewed")
+            if not plan.preview["applicable"]:
+                return {**plan.preview, "token": None, "createdAt": None}
+            return self._stage_refactor(store, plan)
+        if method == "project.refactor.apply":
+            store = self._require_store()
+            token = str(params.get("token") or "").strip()
+            if not token:
+                raise _rpc_error(-32602, "project.refactor.apply needs a preview token")
+            self._purge_refactor_previews()
+            proposal = self._refactor_previews.get(token)
+            if proposal is None:
+                raise _rpc_error(-32011, "Refactor preview is unknown or expired")
+            if (
+                proposal["projectRoot"] != str(store.root.resolve())
+                or proposal["projectId"] != store.project.id
+                or proposal["contentVersion"] != store.project.content_version
+            ):
+                del self._refactor_previews[token]
+                raise _rpc_error(-32012, "Refactor preview is stale; preview it again")
+            plan = proposal["plan"]
+            with store.lock():
+                if store.project.content_version != proposal["contentVersion"]:
+                    del self._refactor_previews[token]
+                    raise _rpc_error(-32012, "Refactor preview is stale; preview it again")
+                try:
+                    result = search_support.apply_plan(store, plan)
+                except ProjectError as exc:
+                    del self._refactor_previews[token]
+                    raise _rpc_error(-32012, str(exc)) from exc
+            del self._refactor_previews[token]
+            return {
+                **result,
+                "changes": plan.preview["changes"],
+                "summary": {
+                    "matchCount": plan.preview["matchCount"],
+                    "replacementCount": plan.preview["replacementCount"],
+                    "changedFieldCount": plan.preview["changedFieldCount"],
+                    "changedDocumentCount": plan.preview["changedDocumentCount"],
+                },
+                "snapshot": self._snapshot(),
+            }
+        if method == "project.refactor.discard":
+            token = str(params.get("token") or "").strip()
+            if not token:
+                raise _rpc_error(-32602, "project.refactor.discard needs a preview token")
+            self._purge_refactor_previews()
+            return {"discarded": self._refactor_previews.pop(token, None) is not None}
         if method == "project.audit":
             store = self._require_store()
             return store.audit()

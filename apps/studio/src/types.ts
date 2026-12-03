@@ -131,6 +131,109 @@ export interface AIProposal {
   contentVersion: number;
 }
 
+export interface SearchMatch {
+  document: string;
+  kind: EntityKind;
+  kindLabel: string;
+  id: string;
+  name: string;
+  path: string;
+  field: string;
+  value: string;
+  match: string;
+  start: number;
+  end: number;
+  before: string;
+  after: string;
+  lineId?: string | null;
+  replaceable: boolean;
+  reason: string;
+  count?: number;
+}
+
+export interface SearchDocument {
+  document: string;
+  kind: EntityKind;
+  kindLabel: string;
+  id: string;
+  name: string;
+  matches: SearchMatch[];
+}
+
+export interface SearchResult {
+  query: string;
+  options: {
+    query: string;
+    replacement?: string | null;
+    caseSensitive: boolean;
+    wholeWord: boolean;
+    regex: boolean;
+    kinds: EntityKind[];
+  };
+  documents: SearchDocument[];
+  documentCount: number;
+  matchCount: number;
+  totalMatchCount: number;
+  replaceableCount: number;
+  truncated: boolean;
+  limit: number;
+}
+
+export interface RefactorChange {
+  document: string;
+  kind: EntityKind;
+  kindLabel: string;
+  id: string;
+  name: string;
+  path: string;
+  field: string;
+  lineId?: string | null;
+  before: string;
+  after: string;
+  count: number;
+}
+
+export interface RefactorPreview {
+  token: string | null;
+  createdAt: string | null;
+  query: string;
+  options: SearchResult["options"];
+  documents: SearchDocument[];
+  documentCount: number;
+  matchCount: number;
+  totalMatchCount: number;
+  replaceableCount: number;
+  truncated: boolean;
+  limit: number;
+  replacement: string;
+  changes: RefactorChange[];
+  changedDocumentCount: number;
+  replacementCount: number;
+  changedFieldCount: number;
+  applicable: boolean;
+  issues: Issue[];
+}
+
+export interface RefactorApply {
+  reason: string;
+  files: string[];
+  backup: string | null;
+  backupName: string | null;
+  contentVersion: number;
+  changes: RefactorChange[];
+  summary: {
+    matchCount: number;
+    replacementCount: number;
+    changedFieldCount: number;
+    changedDocumentCount: number;
+  };
+  snapshot: ProjectSnapshot;
+}
+
+export interface RefactorDiscard {
+  discarded: boolean;
+}
+
 export interface AppInfo {
   name: string;
   version: string;
@@ -185,6 +288,22 @@ export const KIND_ORDER: EntityKind[] = [
   "items",
   "relationships",
   "sprites",
+];
+
+export type SearchScope = EntityKind | "project" | "theme" | "localization";
+
+export const SEARCH_SCOPE_LABELS: Record<SearchScope, string> = {
+  project: "Project",
+  ...KIND_LABELS,
+  theme: "Theme",
+  localization: "Localization",
+};
+
+export const SEARCH_SCOPE_ORDER: SearchScope[] = [
+  "project",
+  ...KIND_ORDER,
+  "theme",
+  "localization",
 ];
 
 export class ApiError extends Error {

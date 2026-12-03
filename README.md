@@ -1,6 +1,6 @@
 # Open World Visual Novel Builder
 
-**Status: Stage 10 complete: branching, undo/recovery, localization import, and benchmark verification. Stage 10 Windows packaging is the current release baseline.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, local-first AI dialogue drafting with explicit approval, and nested `all`/`any`/`not` conditions. Project format 2 and record schema 2 migrate v1 projects with backups. See `docs/STAGE-10.md` for the current contract and release evidence; `docs/adr/0002-recursive-logic-v2.md` covers recursive logic and `docs/STAGE-8.md` remains the packaging foundation.
+**Status: Stage 11 complete: project-wide search and refactor, branching, undo/recovery, localization import, and benchmark verification. Stage 11 Windows packaging is the current release baseline.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, local-first AI dialogue drafting with explicit approval, project-wide previewed refactoring, and nested `all`/`any`/`not` conditions. Project format 2 and record schema 2 migrate v1 projects with backups. See `docs/STAGE-11.md` for the current search/refactor contract and release evidence; `docs/adr/0002-recursive-logic-v2.md` covers recursive logic and `docs/STAGE-8.md` remains the packaging foundation.
 
 ## What works
 
@@ -24,7 +24,8 @@
 - Generated Ren'Py test suites for foundation, progression (save / load / rollback), story/endings, world state/travel, presentation, UI screens, and an optional localization suite when translated content is present.
 - Run lint and tests through the external SDK, or launch the game.
 - Structured lint/test diagnostics with file and line, including Ren'Py's exit-zero lint quirk and process-tree termination on timeout.
-- Automatic authored-file and custom-source backups, newest-first listing, read-only restore previews, recovery snapshots, validated restore, and rollback on failure.
+- Project-wide search and refactor across project/theme text, all 13 content kinds, and localization, with case/whole-word/regex flags, grouped results, protected-field reporting, per-field diff preview, one batch backup, and a single undo step. Stable IDs, line IDs, references, and filenames are never rewritten.
+- Automatic authored-file, refactor-batch, and custom-source backups, newest-first listing, read-only restore previews, recovery snapshots, validated restore, and rollback on failure.
 - Project audit for validation errors plus orphaned and unregistered assets, available in the CLI, RPC, and Build & test.
 - JSON-RPC 2.0 sidecar over stdio; no localhost listener. A versioned protocol catalog advertises methods, schema versions, and capabilities.
 - Sidecar readiness handshake, per-method timeouts, bounded restart with backoff, status reporting in the studio, rotating logs, and a single-instance guard.
@@ -38,7 +39,7 @@
 - Backup-first, idempotent v1→v2 condition migration; legacy flat lists become one `all` group, empty lists become always-active, and `extensions` data is preserved.
 - Explicit custom-code trust: `.py` / `.rpy` files under `custom/` block lint, tests, and launch until the user confirms; the core enforces the same acknowledgement (`-32013`), and the CLI requires `--trust-custom-code`.
 - Git baseline with `stage-7-baseline`, `stage-8-readiness`, and the Stage 8 release tag, plus Windows CI (hosted lint/unit/build, manual self-hosted full-SDK integration) and an unsigned release workflow.
-- A permanent 41-check Electron smoke harness for navigation, core readiness, keyboard skip/dialog behavior, recursive condition editing/save, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, the unsaved-change guard, audit, backup preview/restore, negative authorization paths, protocol catalog, and compile. A separate JavaScript harness proves 100 undo/redo steps and history limits; a two-process forced-kill recovery smoke is included for capable hosts.
+- A permanent 44-check Electron smoke harness for navigation, core readiness, keyboard skip/dialog behavior, recursive condition editing/save, AI Writer navigation/failure paths, custom-file edit/create/check/delete, line-ID save/reopen, the unsaved-change guard, audit, backup preview/restore, grouped search, refactor apply/undo, negative authorization paths, protocol catalog, and compile. A separate JavaScript harness proves 100 undo/redo steps and history limits; a two-process forced-kill recovery smoke is included for capable hosts.
 
 ## Requirements
 
@@ -129,6 +130,7 @@ The example at `examples\harbor` contains the complete reference world/presentat
 
 ## Documents
 
+- `docs/STAGE-11.md` — project-wide search/refactor contract, verification, and limits.
 - `docs/STAGE-10.md` — branching, undo/recovery, localization import, benchmark, verification, and limits.
 - `docs/STAGE-9.1.md` — recursive logic scope, migration/format contract, verification, and limits.
 - `docs/adr/0002-recursive-logic-v2.md` — the condition AST and schema-v2 decision.
@@ -163,15 +165,16 @@ The example at `examples\harbor` contains the complete reference world/presentat
 
 ## Known limits
 
-- Stages 1–10 are a working vertical slice, not full Ren'Py coverage. The page inventory is being read incrementally; no full-coverage claim is made.
+- Stages 1–11 are a working vertical slice, not full Ren'Py coverage. The page inventory is being read incrementally; no full-coverage claim is made.
 - Scene steps with outcomes can branch forward to later steps or terminal paths; backward/cyclic targets are rejected. Conditions are recursive `all`/`any`/`not` groups (Stage 9.1).
 - Regions are labels on locations, not separate records. The map graph follows authored connections; there is no pathfinding or diagonal movement.
 - NPC presence comes from schedules. A character with no schedule is treated as present for encounter checks.
 - Economy is item value plus a money counter; there is no shop screen or negotiation system yet.
 - Localization imports CSV/JSON catalogs with preview, duplicate/extra/changed-row reporting, language validation, backup-first apply, and rollback. Translated choices keep Ren'Py's raw menu caption and are rendered through `renpy.substitute`. Catalogs are per language under `localization/`; there is no automatic machine translation or plural/gender grammar.
 - The installer is unsigned and Windows x64 only. Windows SmartScreen/Defender may warn; SHA-256 sums are published, but no Authenticode certificate is configured. A clean-VM install matrix has not been run; packaging is verified on the current Windows host, including install, upgrade, uninstall, missing-sidecar, single-instance, and sanitized-environment smoke tests. Hosted CI has not yet run because the repository has no remote.
-- Advanced mode edits only text files under `custom/` (`.rpy`, `.py`, `.json`, `.md`, `.txt`; 512 KB limit). Generated build output and authored JSON remain read-only. There is no Monaco, syntax highlighting, project-wide search/refactor, diff/fork workflow, or build-profile editor; project search/refactor is deferred beyond Stage 10.
+- Advanced mode edits only text files under `custom/` (`.rpy`, `.py`, `.json`, `.md`, `.txt`; 512 KB limit). Generated build output and authored JSON remain read-only. There is no Monaco, syntax highlighting, diff/fork workflow, or build-profile editor. Search/refactor is a separate view and never rewrites `custom/` sources.
+- Search/refactor replaces only prose fields. Stable IDs, `lineId` values, references, and filenames are reported as protected and cannot be renamed; there is no cascading rename workflow. A 2,000-match cap blocks apply until the search is narrowed.
 - Layered sprites are static layer groups. There is no authored sprite animation/ATL timeline, and the studio has no visual compositor; transparent props need artist-supplied transparent PNGs.
 - Assets are copied as-is. There is no transcoding, resizing, compression, thumbnail cache, or archive packing yet; the build copies the project's whole `assets/` tree.
 - The theme editor has no live in-game preview, contrast checker, or per-background focal point. Fullscreen backgrounds use `fit "cover"` and crop at aspect mismatches.
-- AI drafting is limited to one linear dialogue proposal per request. It does not generate choices, scene wiring, sprites, audio, effects, or translations. The plugin runtime, content-pack import/export, and full migration tooling remain deferred; no in-process untrusted plugin path exists.
+- AI drafting is limited to one linear dialogue proposal per request. It does not generate choices, scene wiring, sprites, audio, effects, translations, or mass edits. The plugin runtime, content-pack import/export, and full migration tooling remain deferred; no in-process untrusted plugin path exists.

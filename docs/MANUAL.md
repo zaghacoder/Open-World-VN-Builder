@@ -75,6 +75,7 @@ Use **Open** to choose an existing OWVN folder. A folder is an OWVN project when
 | AI Writer | Local-first dialogue drafting, connection/model check, preview, Apply/Discard |
 | 13 content workspaces | Record list + structured form (and graph/timeline where relevant) |
 | Presentation | Theme tokens, typography, motion, audio defaults, accessibility, asset library |
+| Search & refactor | Project-wide prose search, scoped preview, backup-first batch replacement, batch undo |
 | Build & test | SDK path, compile, lint, generated Ren'Py suites, launch, backups |
 | Advanced | Read-only view of generated, authored JSON, and `custom/` files |
 
@@ -240,7 +241,7 @@ Generated testcases describe the authored content. They are not a replacement fo
 
 ## 7. Backups, autosave, and recovery
 
-Every authored write and every custom-file overwrite/delete keeps the previous version in `.owvn/backups/`. The backup panel is in **Build & test → Backups & recovery**.
+Every authored write, every refactor batch, and every custom-file overwrite/delete keeps the previous version in `.owvn/backups/`. The backup panel is in **Build & test → Backups & recovery**.
 
 Separately, the Studio autosaves the **current unsaved draft** after 650 ms of inactivity. If the app closes before you press **Save**, the next launch of that project shows a recovery banner. Apply the draft to restore the fields, or discard it. Ctrl/Cmd+Z undoes up to 250 draft edits; Ctrl/Cmd+Shift+Z or Ctrl+Y redoes. Consecutive changes to one field coalesce into one undo step; structural graph edits do not.
 
@@ -304,7 +305,46 @@ Preview reports missing, extra, duplicate, changed, and invalid rows. Import app
 
 Import stores translations in `localization/<language>.json`. It never rewrites dialogue records. A missing translation falls back to the authored source text at runtime. If a catalog source changed since translation, preview reports it as `changed`; review it before treating the translation as current. Studio: **Build & test → Localization** provides the same preview/diff and an explicit **Apply** confirmation.
 
-## 10. Project files
+## 10. Search and refactor
+
+**Search & refactor** in the sidebar finds authored prose across the whole project: the project name, theme name, all 13 content kinds, and localization translation text. It is a safe find-and-replace, not a general identifier rename.
+
+### Search
+
+1. Enter a query.
+2. Choose **Case sensitive**, **Whole word**, and/or **Regular expression** if needed.
+3. Leave the scope chips at **All** or deselect scopes.
+4. Click **Search**.
+
+Results are grouped by file. Each row shows the field path and a highlighted match. A badge marks a match as **protected** with its reason. Results report total matches, documents, replaceable matches, and whether the 2,000-match limit truncated the search.
+
+Protected fields include stable `id` values, dialogue `lineId` values, and references such as dialogue/scene/location/sprite/asset names, variable names, and paths. They are deliberately visible so you can find references, but a refactor never rewrites them. File names never change.
+
+### Preview and apply
+
+1. Enter a replacement.
+2. Click **Preview replacement**.
+3. Review the per-field diff. Removed text is shown in red and added text in green; validation issues, if any, are listed and block Apply.
+4. Click **Apply** and confirm.
+
+Apply is transactional. It takes one batch backup of every file it will change, writes atomically, reloads and validates the project, rolls back on failure, and increments `content_version` once. Stable IDs and file names are untouched. A **batch strip** then offers **Undo last refactor**; that restores the whole batch in one step, even when it changed many files.
+
+A search that hits the 2,000-match cap is not applicable. Narrow the query, scope, or flags until it is complete. Preview tokens expire after 15 minutes and are discarded if the project changes, another project opens, an AI proposal is applied, or a backup is restored. Applying a stale preview returns an error and writes nothing.
+
+### CLI
+
+```powershell
+.\.venv\Scripts\owvn.exe search Harbor examples\harbor
+.\.venv\Scripts\owvn.exe search "har\w+" examples\harbor --regex --kind locations --json
+.\.venv\Scripts\owvn.exe refactor Harbor Cove examples\harbor
+.\.venv\Scripts\owvn.exe refactor Harbor Cove examples\harbor --apply --json
+```
+
+`search` accepts `--case-sensitive`, `--whole-word`, `--regex`, repeatable `--kind`, `--limit`, and `--json`. `refactor` adds `--apply`; without it the command prints a preview and writes nothing. `--kind` accepts `project`, `theme`, `localization`, and the singular content kind names (for example `locations` or `dialogues`). Exit code 2 is a usage error; validation/refactor failures exit 1.
+
+Search never reads or writes generated `build/` output or `custom/` source. Refactoring custom Ren'Py/Python code is not supported; edit those files in **Advanced** and use its explicit save path.
+
+## 11. Project files
 
 ```text
 project.json           project settings and start state
@@ -320,7 +360,7 @@ build/<profile>/       generated Ren'Py project
 
 `examples/harbor` is intentionally source-only: `assets/`, `content/`, `custom/`, `project.json`, and `theme.json`.
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
 **The Studio cannot find Python.** Install the repository virtual environment. In a development launch, `OWVN_PYTHON` can point at a Python 3.12 executable that can import `owvn_core`; packaged builds intentionally ignore that override. Run `owvn doctor` to check Python, packages, Node, and the lock.
 
@@ -370,7 +410,7 @@ that ID already exists; choose another title.
 
 **The installed app will not start a second copy.** This is intentional: the single-instance lock focuses the existing window. If the existing process is wedged, end it in Task Manager before relaunching.
 
-## 12. Verification commands used for this release
+## 13. Verification commands used for this release
 
 ```powershell
 $env:RENPY_SDK = "D:\Descargas\Descargas\renpy-8.5.3-sdk"
@@ -382,11 +422,11 @@ npm run test:history
 npm run test:recovery
 npm run build
 npm run smoke
-npm run pack
+npm run dist
 npm run smoke:packaged
 ```
 
-`npm run smoke` performs 41 checks, including keyboard skip/dialog behavior, core readiness, AI Writer navigation/failure paths, recursive conditions, localization line IDs, the unsaved-change guard, audit, backup preview/restore, and negative RPC paths. `npm run smoke:packaged` launches the frozen, packaged app and checks the window, renderer, core handshake, project create/reopen/validate/compile/audit, startup log, and frozen mode. Build the installer with `npm run dist`; see `docs/STAGE-10.md` for the current install/upgrade/uninstall and checksum evidence.
+`npm run smoke` performs 44 checks, including keyboard skip/dialog behavior, core readiness, AI Writer navigation/failure paths, recursive conditions, localization line IDs, the unsaved-change guard, audit, backup preview/restore, grouped search results, refactor apply with a backup, one-step refactor undo, and negative RPC paths. `npm run smoke:packaged` launches the frozen, packaged app and checks the window, renderer, core handshake, project create/reopen, search, refactor preview/apply/batch restore, validate, compile, audit, startup log, and frozen mode. Build the installer with `npm run dist`; see `docs/STAGE-11.md` for Stage 11 checksums and evidence and `docs/STAGE-10.md` for the install/upgrade/uninstall baseline.
 
 Run lint and the SDK-independent suite with:
 

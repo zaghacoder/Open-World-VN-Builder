@@ -25,6 +25,7 @@ CAPABILITIES = (
     "advanced-custom-edit",
     "project-audit",
     "ai-assisted-authoring",
+    "project-search-refactor",
     "recursive-logic",
 )
 
@@ -80,6 +81,40 @@ METHODS: dict[str, dict[str, Any]] = {
         "summary": "Report validation, asset, and recovery warnings without writing",
         "params": {},
         "result": "ProjectAudit",
+    },
+    "project.search": {
+        "summary": "Search authored records, dialogue, conditions, and localization",
+        "params": {
+            "query": "string",
+            "caseSensitive": "boolean?",
+            "wholeWord": "boolean?",
+            "regex": "boolean?",
+            "kinds": "array?",
+            "limit": "integer?",
+        },
+        "result": "SearchResult",
+    },
+    "project.refactor.preview": {
+        "summary": "Preview a validated project-wide replacement without writing",
+        "params": {
+            "query": "string",
+            "replacement": "string",
+            "caseSensitive": "boolean?",
+            "wholeWord": "boolean?",
+            "regex": "boolean?",
+            "kinds": "array?",
+        },
+        "result": "RefactorPreview",
+    },
+    "project.refactor.apply": {
+        "summary": "Apply an approved refactor with one backup and one undoable batch",
+        "params": {"token": "string"},
+        "result": "RefactorApply",
+    },
+    "project.refactor.discard": {
+        "summary": "Discard a staged refactor preview",
+        "params": {"token": "string"},
+        "result": "RefactorDiscard",
     },
     "theme.save": {
         "summary": "Persist presentation theme tokens",

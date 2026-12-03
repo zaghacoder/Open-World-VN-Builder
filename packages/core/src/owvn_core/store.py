@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import ctypes
 import hashlib
 import json
@@ -565,6 +566,28 @@ class ProjectStore:
         shutil.copy2(path, destination)
         return destination
 
+    def _backup_paths(self, paths: list[Path], reason: str) -> Path | None:
+        """Copy one coherent set of authored files into a single backup folder."""
+
+        existing = [path for path in paths if path.is_file()]
+        if not existing:
+            return None
+        folder = (
+            self.root
+            / ".owvn"
+            / "backups"
+            / f"{_utc_stamp()}-{reason}-{uuid.uuid4().hex[:6]}"
+        )
+        for source in existing:
+            try:
+                relative = source.resolve().relative_to(self.root.resolve())
+            except ValueError as exc:
+                raise ProjectError("Backup path is outside the project") from exc
+            destination = folder / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
+        return folder
+
     def backup_custom_file(self, path: Path, *, reason: str = "custom-write") -> Path | None:
         """Copy one existing custom file into the shared recovery store.
 
@@ -640,6 +663,11 @@ class ProjectStore:
             for source in custom.rglob("*"):
                 if source.is_file():
                     self._restore_file(source, source.relative_to(snapshot))
+        localization = snapshot / "localization"
+        if localization.is_dir():
+            for source in localization.rglob("*.json"):
+                if source.is_file():
+                    self._restore_file(source, source.relative_to(snapshot))
         registry = snapshot / "assets-registry.json"
         if registry.is_file():
             self._restore_file(registry, Path("assets") / "registry.json")
@@ -667,6 +695,11 @@ class ProjectStore:
                     and parts[0] == "content"
                     and parts[1] in CONTENT_KINDS
                     and parts[2].endswith(".json")
+                )
+                or (
+                    len(parts) == 2
+                    and parts[0] == "localization"
+                    and re.fullmatch(r"[a-z]{2}(-[A-Z]{2})?[.]json", parts[1])
                 )
                 or (
                     len(parts) >= 2
@@ -1245,6 +1278,105 @@ class ProjectStore:
         setattr(self.bundle, kind, destination)
         self.save_project()
 
+    def _refactor_targets(
+        self,
+        project: Project,
+        bundle: ContentBundle,
+        theme: Theme,
+        translations: dict[str, TranslationCatalog],
+    ) -> dict[Path, dict[str, Any]]:
+        targets: dict[Path, dict[str, Any]] = {
+            self.project_file: dump(project),
+            self.root / "theme.json": dump(theme),
+        }
+        for kind in CONTENT_KINDS:
+            for record in getattr(bundle, kind):
+                targets[self.content_dir / kind / f"{record.id}.json"] = dump(record)
+        for language, catalog in sorted(translations.items()):
+            targets[self.root / "localization" / f"{language}.json"] = dump(catalog)
+        return targets
+
+    def apply_refactor(
+        self,
+        project: Project,
+        bundle: ContentBundle,
+        theme: Theme,
+        translations: dict[str, TranslationCatalog],
+        *,
+        expected_content_version: int,
+        reason: str = "refactor",
+    ) -> dict[str, Any]:
+        """Commit a batch replacement as one atomic, backup-first transaction.
+
+        The caller has already validated *bundle* and *theme*. Every changed
+        file is selected from disk first so stable ids, file names, and
+        unrelated fields are byte-preserved. One backup folder captures the
+        previous state, the content version is bumped exactly once, the store
+        is reloaded, the live project is re-validated, and any failure puts
+        the previous bytes back before raising.
+        """
+
+        if self.project is None:
+            raise ProjectError("Project is not loaded")
+        if self.project.content_version != expected_content_version:
+            raise ProjectError(
+                "The project changed since this refactor was previewed. Preview again."
+            )
+        candidate_project = project.model_copy(deep=True)
+        candidate_project.content_version = self.project.content_version + 1
+        candidate_bundle = copy.deepcopy(bundle)
+        candidate_theme = theme.model_copy(deep=True)
+        candidate_translations = copy.deepcopy(translations)
+        candidate_bundle.translations = dict(candidate_translations)
+        raise_for_errors(
+            self._validation(
+                candidate_project,
+                candidate_bundle,
+                theme=candidate_theme,
+                assets=self.assets,
+            )
+        )
+        proposed = self._refactor_targets(
+            candidate_project,
+            candidate_bundle,
+            candidate_theme,
+            candidate_translations,
+        )
+        previous: dict[Path, bytes | None] = {}
+        for path, payload in proposed.items():
+            current = path.read_bytes() if path.is_file() else None
+            encoded = json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True)
+            updated = (encoded + "\n").encode("utf-8")
+            if updated != current:
+                previous[path] = current
+        if not previous:
+            raise ProjectError("This refactor has no file changes to apply")
+        ordered = sorted(previous, key=lambda item: item.as_posix())
+        backup = self._backup_paths(ordered, reason)
+        try:
+            for path in ordered:
+                atomic_write_json(path, proposed[path])
+            self.load()
+            raise_for_errors(self._validation())
+        except Exception:
+            for path, payload in previous.items():
+                if payload is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    path.write_bytes(payload)
+            try:
+                self.load()
+            except Exception:
+                pass
+            raise
+        return {
+            "reason": reason,
+            "files": [path.relative_to(self.root).as_posix() for path in ordered],
+            "backup": str(backup) if backup is not None else None,
+            "backupName": backup.name if backup is not None else None,
+            "contentVersion": self.project.content_version if self.project else None,
+        }
+
     def validate(self) -> list[Issue]:
         if self.project is None:
             raise ProjectError("Project is not loaded")
@@ -1262,6 +1394,9 @@ class ProjectStore:
         custom = self.root / "custom"
         if custom.is_dir():
             shutil.copytree(custom, destination / "custom")
+        localization = self.root / "localization"
+        if localization.is_dir():
+            shutil.copytree(localization, destination / "localization")
         atomic_write_json(destination / "theme.json", dump(self.theme))
         atomic_write_json(destination / "assets-registry.json", dump(self.assets))
         return destination
@@ -1273,4 +1408,3 @@ class ProjectStore:
     @property
     def default_output(self) -> Path:
         return self.root / "build" / "dev"
-
