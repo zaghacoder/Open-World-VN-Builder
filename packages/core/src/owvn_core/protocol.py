@@ -27,6 +27,10 @@ CAPABILITIES = (
     "ai-assisted-authoring",
     "project-search-refactor",
     "recursive-logic",
+    "code-intelligence",
+    "code-change-sets",
+    "editor-navigation",
+    "project-diagnostics",
 )
 
 # ``params`` uses descriptive type names rather than a schema language. Each
@@ -205,6 +209,78 @@ METHODS: dict[str, dict[str, Any]] = {
         "summary": "Restore selected backup files with rollback",
         "params": {"name": "string", "files": "array?"},
         "result": "BackupRestore",
+    },
+    "code.files": {
+        "summary": "List project code files with owner, language, and revision",
+        "params": {},
+        "result": "CodeFiles",
+    },
+    "code.read": {
+        "summary": "Read a project code file with its revision",
+        "params": {"path": "string"},
+        "result": "CodeFile",
+    },
+    "code.search": {
+        "summary": "Search project code by line and column across owners",
+        "params": {
+            "query": "string",
+            "caseSensitive": "boolean?",
+            "wholeWord": "boolean?",
+            "regex": "boolean?",
+            "owners": "array?",
+            "limit": "integer?",
+        },
+        "result": "CodeSearch",
+    },
+    "code.diagnostics": {
+        "summary": "Return local syntax, label, validation, and asset diagnostics",
+        "params": {"paths": "array?", "texts": "object?"},
+        "result": "CodeDiagnostics",
+    },
+    "code.definitions": {
+        "summary": "Find label, define, image, function, and class definitions",
+        "params": {"path": "string", "line": "integer", "column": "integer"},
+        "result": "CodeLocations",
+    },
+    "code.references": {
+        "summary": "Find references to the symbol at a source location",
+        "params": {"path": "string", "line": "integer", "column": "integer"},
+        "result": "CodeLocations",
+    },
+    "code.relationships": {
+        "summary": "Map authored records to generated data and Ren'Py scripts",
+        "params": {},
+        "result": "CodeRelationships",
+    },
+    "code.changes.preview": {
+        "summary": "Preview a revision-checked multi-file custom source change",
+        "params": {"files": "array"},
+        "result": "CodeChangePreview",
+    },
+    "code.changes.apply": {
+        "summary": "Apply a previewed code change set with backup and rollback",
+        "params": {"token": "string"},
+        "result": "CodeChangeApply",
+    },
+    "code.changes.undo": {
+        "summary": "Preview or revert a reviewed code change set",
+        "params": {"changeSet": "string", "files": "array?", "apply": "boolean?"},
+        "result": "CodeChangeUndo",
+    },
+    "code.changes.list": {
+        "summary": "List reviewed code change sets available for undo",
+        "params": {},
+        "result": "CodeChangeSets",
+    },
+    "code.changes.show": {
+        "summary": "Show one change set with per-file diffs",
+        "params": {"changeSet": "string"},
+        "result": "CodeChangeSet",
+    },
+    "code.changes.discard": {
+        "summary": "Discard a staged code change set",
+        "params": {"token": "string"},
+        "result": "CodeChangeDiscard",
     },
     "advanced.files": {
         "summary": "List generated, authored, and custom text files",

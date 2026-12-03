@@ -234,6 +234,188 @@ export interface RefactorDiscard {
   discarded: boolean;
 }
 
+export interface CodeFileInfo {
+  path: string;
+  size: number;
+  kind: "build" | "content" | "custom";
+  owner: "generated" | "authored" | "custom";
+  editable: boolean;
+  language: string;
+  revision: string;
+}
+
+export interface CodeFile {
+  path: string;
+  text: string;
+  size: number;
+  kind: "build" | "content" | "custom";
+  owner: "generated" | "authored" | "custom";
+  editable: boolean;
+  language: string;
+  revision: string;
+}
+
+export interface CodeSearchMatch {
+  line: number;
+  column: number;
+  endColumn: number;
+  text: string;
+  preview: string;
+}
+
+export interface CodeSearchFile {
+  path: string;
+  kind: "build" | "content" | "custom";
+  owner: "generated" | "authored" | "custom";
+  language: string;
+  editable: boolean;
+  matches: CodeSearchMatch[];
+  matchCount: number;
+}
+
+export interface CodeSearchResult {
+  query: string;
+  options: {
+    query: string;
+    caseSensitive: boolean;
+    wholeWord: boolean;
+    regex: boolean;
+    owners: string[];
+    limit: number;
+  };
+  files: CodeSearchFile[];
+  fileCount: number;
+  totalMatchCount: number;
+  truncated: boolean;
+  scannedBytes: number;
+  scannedFiles: number;
+}
+
+export interface CodeDiagnostic {
+  severity: "error" | "warning" | "info";
+  code: string;
+  message: string;
+  path: string;
+  line: number;
+  column: number;
+  endColumn: number;
+  source: string;
+}
+
+export interface CodeDiagnosticsResult {
+  diagnostics: CodeDiagnostic[];
+  summary: {
+    files: number;
+    diagnostics: number;
+    errors: number;
+    warnings: number;
+    infos: number;
+    blocking: number;
+    source: string;
+  };
+  truncated: boolean;
+}
+
+export interface CodeLocation {
+  path: string;
+  line: number;
+  column: number;
+  endColumn: number;
+  lineText: string;
+  kind: string;
+  owner: "generated" | "authored" | "custom";
+  editable: boolean;
+}
+
+export interface CodeNavigationResult {
+  symbol: string | null;
+  locations: CodeLocation[];
+  truncated: boolean;
+}
+
+export interface CodeRelationship {
+  kind: EntityKind;
+  kindLabel: string;
+  recordId: string;
+  name: string;
+  source: string;
+  generatedData: string | null;
+  generatedScript: string | null;
+  scriptCandidates: string[];
+  exists: boolean;
+}
+
+export interface CodeRelationshipsResult {
+  records: CodeRelationship[];
+  generatedDataFiles: string[];
+  generatedScripts: string[];
+  truncated: boolean;
+}
+
+export interface CodeChangeFile {
+  path: string;
+  action: "create" | "update" | "delete";
+  owner: "generated" | "authored" | "custom";
+  editable: boolean;
+  beforeBytes: number;
+  afterBytes: number;
+  beforeRevision: string;
+  afterRevision: string;
+  diff: string;
+  text?: string;
+}
+
+export interface CodeChangePreview {
+  applicable: boolean;
+  files: CodeChangeFile[];
+  conflicts: Array<{ path: string; code: string; message: string }>;
+  summary: {
+    fileCount: number;
+    created: number;
+    updated: number;
+    deleted: number;
+    conflictCount: number;
+  };
+  token: string | null;
+  createdAt?: string;
+}
+
+export interface CodeChangeApply {
+  applied: boolean;
+  files: string[];
+  backup: string | null;
+  changeSet: string;
+  summary: CodeChangePreview["summary"];
+}
+
+export interface CodeChangeSetInfo {
+  name: string;
+  createdAt: string;
+  files: string[];
+  summary: {
+    fileCount: number;
+    created: number;
+    updated: number;
+    deleted: number;
+  };
+}
+
+export interface CodeChangeSetDetail {
+  name: string;
+  createdAt: string;
+  projectId: string;
+  backup: string | null;
+  files: Array<{
+    path: string;
+    action: "create" | "update" | "delete";
+    beforeRevision: string;
+    afterRevision: string;
+    beforeText: string | null;
+    afterText: string | null;
+    diff: string;
+  }>;
+  summary: CodeChangePreview["summary"];
+}
 export interface AppInfo {
   name: string;
   version: string;

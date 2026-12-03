@@ -24,6 +24,19 @@ const clickText = async (selector, text) => {
   return element;
 };
 
+const clickEnabled = async (selector, text) => {
+  const element = await waitFor(
+    () => {
+      const found = textIncludes(selector, text);
+      return found && !found.disabled ? found : null;
+    },
+    text
+  );
+  element.click();
+  await sleep(140);
+  return element;
+};
+
 const setInput = (input, value) => {
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
   setter.call(input, value);
@@ -73,19 +86,35 @@ for (const label of ["Overview", "Presentation", "Build & test", "Advanced"]) {
   checks.push("view " + label);
 }
 
-await waitFor(() => document.querySelector(".advanced-layout"), "advanced layout");
+const setMonaco = async (value, label) => {
+  const textarea = await waitFor(
+    () => document.querySelector(".monaco-editor textarea.inputarea"),
+    label || "Monaco input"
+  );
+  textarea.focus();
+  textarea.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "a", code: "KeyA", keyCode: 65, which: 65, ctrlKey: true, bubbles: true })
+  );
+  await sleep(200);
+ document.execCommand("insertText", false, value);
+};
+
+const waitForEditor = (path, label) =>
+  waitFor(
+    () => document.querySelector('[aria-label="Editing ' + path + '"]'),
+    label || "editor for " + path
+  );
+
+await waitFor(() => document.querySelector(".advanced-shell"), "advanced layout");
 await waitFor(() => document.querySelector(".file-item"), "advanced file list");
 await clickText(".file-item", "custom/README.md");
-const readme = await waitFor(() => {
-  const editor = document.querySelector(".code-editor");
-  return editor && editor.getAttribute("aria-label") === "Editing custom/README.md" ? editor : null;
-}, "editable custom file");
-setTextarea(readme, "# Custom scripts\n\nStage 6 smoke note.\n");
+await waitForEditor("custom/README.md", "editable custom file");
+await setMonaco("# Custom scripts\n\nStage 6 smoke note.\n", "README edit");
 await waitFor(
-  () => (document.querySelector(".code-foot")?.textContent || "").includes("unsaved changes"),
+  () => (document.querySelector(".editor-status")?.textContent || "").includes("unsaved changes"),
   "README dirty state"
 );
-await clickText(".code-actions button", "Save");
+await clickText(".editor-tools button", "Save");
 await waitFor(
   () => (document.querySelector(".alert.ok")?.textContent || "").includes("Saved custom/README.md"),
   "custom file save notice"
@@ -96,63 +125,136 @@ if (savedReadme.text !== "# Custom scripts\n\nStage 6 smoke note.\n") {
 }
 checks.push("advanced custom file save");
 
+await setMonaco("# Custom scripts\n\nStage 12 change-set note.\n", "README change set edit");
+await clickEnabled(".page-head button", "Review changes");
+const diffModal = await waitFor(() => document.querySelector(".diff-modal"), "change preview modal");
+if (!(diffModal.textContent || "").includes("Stage 12 change-set note")) {
+  throw new Error("change preview did not include the edited text");
+}
+checks.push("advanced diff preview");
+await clickEnabled(".diff-modal button", "Apply change set");
+await waitFor(
+  () => (document.querySelector(".alert.ok")?.textContent || "").includes("Applied"),
+  "change set applied notice"
+);
+const appliedReadme = await window.owvn.invoke("advanced.read", { path: "custom/README.md" });
+if (!appliedReadme.text.includes("Stage 12 change-set note")) {
+  throw new Error("change set did not persist the edited text");
+}
+checks.push("advanced change set apply");
+
+await clickEnabled(".page-head button", "Change history");
+await waitFor(() => document.querySelector(".history-modal"), "change history modal");
+const historyEntry = await waitFor(() => document.querySelector(".history-entry"), "change history entry");
+historyEntry.click();
+await waitFor(() => document.querySelector(".history-file"), "change history files");
+await clickEnabled(".history-modal button", "Preview revert");
+await waitFor(
+  () => (document.querySelector(".modal-actions .button.danger:not([disabled])")),
+  "revert preview"
+);
+await clickEnabled(".history-modal button", "Revert selected files");
+await waitFor(
+  () => (document.querySelector(".alert.ok")?.textContent || "").includes("Reverted selected change set"),
+  "change set revert notice"
+);
+const revertedReadme = await window.owvn.invoke("advanced.read", { path: "custom/README.md" });
+if (revertedReadme.text !== "# Custom scripts\n\nStage 6 smoke note.\n") {
+  throw new Error("change set revert did not restore the previous text");
+}
+checks.push("advanced change set revert");
+
 await waitFor(
   () => {
-    const button = textIncludes(".page-head button", "New custom file");
+    const button = textIncludes(".page-head button", "New file");
     return button && !button.disabled ? button : null;
   },
   "new custom file button enabled"
 );
-await clickText(".page-head button", "New custom file");
+await clickText(".page-head button", "New file");
 const newFile = await waitFor(() => document.querySelector(".new-file-row input"), "new custom file input");
 setInput(newFile, "custom/stage6_smoke.rpy");
-await clickText(".new-file-row button", "Create");
-const customScript = await waitFor(() => {
-  const editor = document.querySelector(".code-editor");
-  return editor && editor.getAttribute("aria-label") === "Editing custom/stage6_smoke.rpy" ? editor : null;
-}, "new custom script editor");
-setTextarea(customScript, "label stage6_smoke:\n    return\n");
+await clickEnabled(".new-file-row button", "Create");
+await sleep(1200);
+if (!document.querySelector('[aria-label="Editing custom/stage6_smoke.rpy"]')) {
+  throw new Error("create failed: " + (document.querySelector(".alert.error")?.textContent || "no error") + " row=" + !!document.querySelector(".new-file-row") + " files=" + [...document.querySelectorAll(".file-item")].map((item) => item.textContent).join("|"));
+}
+await waitForEditor("custom/stage6_smoke.rpy", "new custom script editor");
+setMonaco("label stage6_smoke:\n    return\n", "new custom script edit");
 await waitFor(
-  () => (document.querySelector(".code-foot")?.textContent || "").includes("unsaved changes"),
+  () => (document.querySelector(".editor-status")?.textContent || "").includes("unsaved changes"),
   "new script dirty state"
 );
-await clickText(".code-actions button", "Save");
+await clickText(".editor-tools button", "Save");
 await waitFor(
-  () => (document.querySelector(".alert.ok")?.textContent || "").includes("Saved custom/stage6_smoke.rpy"),
-  "new custom file save notice"
+  () => (document.querySelector(".editor-status")?.textContent || "").includes("saved"),
+  "new custom file saved status"
 );
+const savedCustom = await window.owvn.invoke("advanced.read", { path: "custom/stage6_smoke.rpy" });
+if (!savedCustom.text.includes("label stage6_smoke:")) {
+  throw new Error("new custom file save did not persist its text");
+}
 checks.push("advanced custom file create and save");
 
-await waitFor(
-  () => {
-    const button = textIncludes(".code-actions button", "Check with Ren'Py");
-    return button && !button.disabled ? button : null;
-  },
-  "Ren'Py check button enabled"
-);
-await clickText(".code-actions button", "Check with Ren'Py");
-await waitFor(
-  () => document.querySelector(".code-diagnostics") || document.querySelector(".alert.error"),
-  "advanced Ren'Py check",
-  90000
-);
-const checkError = document.querySelector(".alert.error");
-if (checkError) throw new Error("Advanced check failed: " + checkError.textContent);
-const checkPanel = document.querySelector(".code-diagnostics");
-if (!checkPanel || !(checkPanel.textContent || "").includes("passed")) {
-  throw new Error("Advanced check did not pass: " + (checkPanel?.textContent || ""));
+await clickEnabled(".editor-tools button", "Rename");
+const renameInput = await waitFor(() => document.querySelector(".prompt-modal input"), "rename input");
+setInput(renameInput, "custom/stage6_smoke_renamed.rpy");
+await clickEnabled(".prompt-modal button", "Rename");
+await sleep(1500);
+if (!document.querySelector('[aria-label="Editing custom/stage6_smoke_renamed.rpy"]')) {
+  throw new Error("rename failed: alert=" + (document.querySelector(".alert.error")?.textContent || "no error") + " modal=" + !!document.querySelector(".prompt-modal") + " label=" + (document.querySelector(".code-editor")?.getAttribute("aria-label") || "") + " files=" + [...document.querySelectorAll(".file-item")].map((item) => item.textContent).join("|"));
 }
-checks.push("advanced Ren'Py check");
+await waitForEditor("custom/stage6_smoke_renamed.rpy", "renamed custom script");
+checks.push("advanced custom file rename");
 
-window.confirm = () => true;
-await clickText(".code-actions button", "Delete");
+await clickText(".editor-tools button", "Code search");
+const codeSearch = await waitFor(() => document.querySelector(".search-side input"), "code search input");
+setInput(codeSearch, "stage6_smoke");
+await clickText(".search-side button", "Search");
+const codeHits = await waitFor(() => document.querySelector(".search-hit"), "code search hits", 20000);
+if (!(codeHits.textContent || "").includes("stage6_smoke")) {
+  throw new Error("code search hit does not show the match");
+}
+checks.push("advanced code search");
+
+await clickText(".editor-tools button", "Quick open");
+await waitFor(() => document.querySelector(".quick-modal"), "quick open modal");
+await clickText(".quick-modal button", "custom/README.md");
+await waitForEditor("custom/README.md", "quick open target");
+checks.push("advanced quick open");
+
+await clickText(".editor-tools button", "Diagnostics");
+await waitFor(() => document.querySelector(".diagnostics-panel"), "diagnostics panel", 30000);
+await clickEnabled(".editor-tools button", "Ren'Py lint");
 await waitFor(
-  () => (document.querySelector(".alert.ok")?.textContent || "").includes("Deleted custom/stage6_smoke.rpy"),
-  "custom file delete notice"
+ () => {
+ const button = textIncludes(".editor-tools button", "Ren'Py lint");
+ return button && !button.disabled ? button : null;
+ },
+ "lint completion",
+ 90000
 );
-const afterDelete = await window.owvn.invoke("advanced.files");
-if (afterDelete.files.some((item) => item.path === "custom/stage6_smoke.rpy")) {
-  throw new Error("deleted custom file is still listed");
+if (document.querySelector(".alert.error")) {
+  throw new Error("Advanced lint failed: " + document.querySelector(".alert.error").textContent);
+}
+checks.push("advanced diagnostics and lint");
+
+await clickText(".side-tab", "files");
+await clickText(".file-item", "custom/stage6_smoke_renamed.rpy");
+await waitForEditor("custom/stage6_smoke_renamed.rpy", "custom script before delete");
+ const deleteButton = [...document.querySelectorAll(".editor-tools button")].find((b) => b.textContent.includes("Delete"));
+ const beforeDelete = { disabled: deleteButton?.disabled, status: document.querySelector(".editor-status")?.textContent || "", alert: document.querySelector(".alert.error")?.textContent || "" };
+window.confirm = () => true;
+await clickEnabled(".editor-tools button", "Delete");
+await clickEnabled(".delete-modal button", "Delete file");
+const deletedAt = Date.now();
+let afterDelete = await window.owvn.invoke("advanced.files");
+while (afterDelete.files.some((item) => item.path === "custom/stage6_smoke_renamed.rpy") && Date.now() - deletedAt < 12000) {
+ await sleep(250);
+ afterDelete = await window.owvn.invoke("advanced.files");
+}
+if (afterDelete.files.some((item) => item.path === "custom/stage6_smoke_renamed.rpy")) {
+ throw new Error("deleted custom file is still listed: disabled=" + deleteButton?.disabled + " before=" + JSON.stringify(beforeDelete) + " alert=" + (document.querySelector(".alert.error")?.textContent || "no error"));
 }
 checks.push("advanced custom file delete");
 

@@ -202,3 +202,49 @@ def test_serve_exposes_json_rpc_over_stdio(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert '"version"' in result.stdout
     assert '"methods"' in result.stdout
+def test_code_editor_cli_round_trip(tmp_path: Path) -> None:
+    project = tmp_path / "Code World"
+    assert run_cli("init", str(project), cwd=tmp_path).returncode == 0
+    files = run_cli("code", "files", str(project), "--json", cwd=tmp_path)
+    assert files.returncode == 0, files.stderr
+    listing = json.loads(files.stdout)["files"]
+    assert any(item["path"] == "custom/README.md" and item["editable"] for item in listing)
+    read = run_cli("code", "read", "custom/README.md", str(project), "--json", cwd=tmp_path)
+    assert read.returncode == 0, read.stderr
+    opened = json.loads(read.stdout)
+    assert opened["owner"] == "custom"
+    spec = tmp_path / "change.json"
+    spec.write_text(
+        json.dumps(
+            {
+                "files": [
+                    {
+                        "path": "custom/README.md",
+                        "text": opened["text"] + "\nCLI note.\n",
+                        "baseHash": opened["revision"],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    preview = run_cli("code", "changes", "preview", str(spec), str(project), "--json", cwd=tmp_path)
+    assert preview.returncode == 0, preview.stderr
+    assert json.loads(preview.stdout)["applicable"]
+    applied = run_cli("code", "changes", "apply", str(spec), str(project), "--json", cwd=tmp_path)
+    assert applied.returncode == 0, applied.stderr
+    applied_payload = json.loads(applied.stdout)
+    name = applied_payload["changeSet"]
+    assert (project / "custom" / "README.md").read_text(encoding="utf-8").endswith("CLI note.\n")
+    listed = run_cli("code", "changes", "list", str(project), "--json", cwd=tmp_path)
+    assert listed.returncode == 0, listed.stderr
+    assert any(item["name"] == name for item in json.loads(listed.stdout)["changeSets"])
+    shown = run_cli("code", "changes", "show", name, str(project), "--json", cwd=tmp_path)
+    assert shown.returncode == 0, shown.stderr
+    assert json.loads(shown.stdout)["name"] == name
+    undo = run_cli(
+        "code", "changes", "undo", name, str(project), "--file", "custom/README.md", "--apply", "--json", cwd=tmp_path
+    )
+    assert undo.returncode == 0, undo.stderr
+    assert json.loads(undo.stdout)["reverted"]
+    assert not (project / "custom" / "README.md").read_text(encoding="utf-8").endswith("CLI note.\n")

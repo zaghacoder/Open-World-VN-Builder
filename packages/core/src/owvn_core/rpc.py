@@ -15,6 +15,7 @@ from pydantic import ValidationError as PydanticValidationError
 
 from . import __version__
 from . import ai as ai_support
+from . import codeintel as code_support
 from . import search as search_support
 from .compiler import build_summary, compile_project, generated_suites
 from .errors import CompileError, ProjectError, SDKError, ValidationFailure
@@ -33,6 +34,8 @@ AI_PROPOSAL_TTL = 900.0
 AI_PROPOSAL_LIMIT = 12
 REFACTOR_PREVIEW_TTL = 900.0
 REFACTOR_PREVIEW_LIMIT = 8
+CODE_CHANGE_TTL = 1800.0
+CODE_CHANGE_LIMIT = 8
 
 
 class RpcError(Exception):
@@ -101,11 +104,13 @@ class RpcServer:
         self.sdk_path = sdk
         self._ai_proposals: dict[str, dict[str, Any]] = {}
         self._refactor_previews: dict[str, dict[str, Any]] = {}
+        self._code_changes: dict[str, dict[str, Any]] = {}
 
     def close(self) -> None:
         self.store = None
         self._ai_proposals.clear()
         self._refactor_previews.clear()
+        self._code_changes.clear()
 
     def _require_store(self) -> ProjectStore:
         if self.store is None:
@@ -166,6 +171,27 @@ class RpcServer:
         for token, proposal in list(self._refactor_previews.items()):
             if now - proposal["created"] > REFACTOR_PREVIEW_TTL:
                 del self._refactor_previews[token]
+
+    def _purge_code_changes(self) -> None:
+        now = time.monotonic()
+        for token, proposal in list(self._code_changes.items()):
+            if now - proposal["created"] > CODE_CHANGE_TTL:
+                del self._code_changes[token]
+
+    def _stage_code_changes(self, preview: dict[str, Any]) -> dict[str, Any]:
+        self._purge_code_changes()
+        while len(self._code_changes) >= CODE_CHANGE_LIMIT:
+            oldest = min(self._code_changes, key=lambda item: self._code_changes[item]["created"])
+            del self._code_changes[oldest]
+        token = "cd_" + secrets.token_urlsafe(24)
+        created = time.monotonic()
+        self._code_changes[token] = {
+            "preview": preview,
+            "created": created,
+            "projectRoot": str(self.store.root.resolve()) if self.store else "",
+            "projectId": self.store.project.id if self.store else "",
+        }
+        return {**preview, "token": token}
 
     def _stage_refactor(
         self, store: ProjectStore, plan: search_support.RefactorPlan
@@ -686,13 +712,26 @@ class RpcServer:
                 raise _rpc_error(-32602, "advanced.write needs text")
             if "\x00" in text:
                 raise _rpc_error(-32602, "advanced.write does not accept binary text")
-            path, normalized = _advanced_target(store, relative, writable=True)
+            try:
+                path, normalized = code_support.resolve_file(store, relative, editable=True)
+            except ProjectError as exc:
+                code = -32005 if "supported" in str(exc) else -32006
+                raise _rpc_error(code, str(exc)) from exc
             data = text.encode("utf-8")
             if len(data) > ADVANCED_MAX_BYTES:
                 raise _rpc_error(-32005, "File is larger than the 512 KB editor limit")
             if path.exists() and not path.is_file():
                 raise _rpc_error(-32602, f"Not a file: {normalized}")
             created = not path.exists()
+            current = code_support._read_text(path) if path.is_file() else None
+            current_revision = code_support.sha256_text(current) if current is not None else ""
+            expected = params.get("baseHash")
+            if expected is not None and str(expected) != current_revision:
+                raise _rpc_error(
+                    -32013,
+                    "File changed on disk after it was opened; reload before saving",
+                    {"path": normalized, "currentRevision": current_revision},
+                )
             with store.lock():
                 backup = store.backup_custom_file(path, reason="custom-write")
                 atomic_write_text(path, text)
@@ -701,8 +740,146 @@ class RpcServer:
                 "written": True,
                 "created": created,
                 "size": len(data),
+                "revision": code_support.sha256_text(text),
+                "language": code_support.language_for(normalized),
                 "backup": str(backup) if backup else None,
             }
+        if method == "code.files":
+            return {"files": code_support.index_files(self._require_store())}
+        if method == "code.read":
+            store = self._require_store()
+            try:
+                return code_support.read_file(store, str(params.get("path") or ""))
+            except ProjectError as exc:
+                message = str(exc)
+                if "does not exist" in message:
+                    raise _rpc_error(-32004, message) from exc
+                if "UTF-8" in message or "512 KB" in message or "supported" in message:
+                    raise _rpc_error(-32005, message) from exc
+                raise _rpc_error(-32006, message) from exc
+        if method == "code.search":
+            store = self._require_store()
+            owners = params.get("owners")
+            if owners is not None and not isinstance(owners, list):
+                raise _rpc_error(-32602, "code.search owners must be a list")
+            try:
+                return code_support.search_code(
+                    store,
+                    str(params.get("query") or ""),
+                    case_sensitive=bool(params.get("caseSensitive", False)),
+                    whole_word=bool(params.get("wholeWord", False)),
+                    regex=bool(params.get("regex", False)),
+                    owners=[str(item) for item in owners] if owners else None,
+                    limit=params.get("limit", code_support.SEARCH_MAX_RESULTS),
+                )
+            except ProjectError as exc:
+                raise _rpc_error(-32602, str(exc)) from exc
+        if method == "code.diagnostics":
+            store = self._require_store()
+            paths = params.get("paths")
+            overrides = params.get("texts") or params.get("overrides") or {}
+            if paths is not None and not isinstance(paths, list):
+                raise _rpc_error(-32602, "code.diagnostics paths must be a list")
+            if not isinstance(overrides, dict):
+                raise _rpc_error(-32602, "code.diagnostics overrides must be an object")
+            try:
+                with store.lock():
+                    return code_support.project_diagnostics(
+                        store,
+                        paths=[str(item) for item in paths] if paths is not None else None,
+                        overrides={str(key): str(value) for key, value in overrides.items()},
+                    )
+            except ProjectError as exc:
+                raise _rpc_error(-32602, str(exc)) from exc
+        if method == "code.definitions" or method == "code.references":
+            store = self._require_store()
+            line = params.get("line")
+            column = params.get("column")
+            if (
+                not isinstance(line, int)
+                or isinstance(line, bool)
+                or not isinstance(column, int)
+                or isinstance(column, bool)
+                or line < 1
+                or column < 1
+            ):
+                raise _rpc_error(-32602, f"{method} needs positive line and column numbers")
+            lookup = code_support.definitions if method == "code.definitions" else code_support.references
+            try:
+                return lookup(store, str(params.get("path") or ""), line, column)
+            except ProjectError as exc:
+                raise _rpc_error(-32006, str(exc)) from exc
+        if method == "code.relationships":
+            return code_support.relationship_map(self._require_store())
+        if method == "code.changes.preview":
+            store = self._require_store()
+            try:
+                with store.lock():
+                    preview = code_support.preview_change_set(store, params.get("files"))
+            except ProjectError as exc:
+                raise _rpc_error(-32602, str(exc)) from exc
+            if not preview["applicable"]:
+                return {**preview, "token": None}
+            return self._stage_code_changes(preview)
+        if method == "code.changes.apply":
+            store = self._require_store()
+            token = str(params.get("token") or "").strip()
+            if not token:
+                raise _rpc_error(-32602, "code.changes.apply needs a preview token")
+            self._purge_code_changes()
+            proposal = self._code_changes.get(token)
+            if proposal is None:
+                raise _rpc_error(-32011, "Code change preview is unknown or expired")
+            if (
+                proposal["projectRoot"] != str(store.root.resolve())
+                or proposal["projectId"] != store.project.id
+            ):
+                del self._code_changes[token]
+                raise _rpc_error(-32012, "Code change preview belongs to another project")
+            with store.lock():
+                try:
+                    result = code_support.apply_change_set(store, proposal["preview"])
+                except ProjectError as exc:
+                    del self._code_changes[token]
+                    raise _rpc_error(-32012, str(exc)) from exc
+            del self._code_changes[token]
+            return {**result, "summary": proposal["preview"]["summary"]}
+        if method == "code.changes.discard":
+            token = str(params.get("token") or "").strip()
+            if not token:
+                raise _rpc_error(-32602, "code.changes.discard needs a preview token")
+            self._purge_code_changes()
+            return {"discarded": self._code_changes.pop(token, None) is not None}
+        if method == "code.changes.list":
+            return {"changeSets": code_support.list_change_sets(self._require_store())}
+        if method == "code.changes.show":
+            name = str(params.get("changeSet") or "").strip()
+            if not name:
+                raise _rpc_error(-32602, "code.changes.show needs a changeSet")
+            try:
+                return code_support.show_change_set(self._require_store(), name)
+            except ProjectError as exc:
+                raise _rpc_error(-32602, str(exc)) from exc
+        if method == "code.changes.undo":
+            store = self._require_store()
+            name = str(params.get("changeSet") or "").strip()
+            if not name:
+                raise _rpc_error(-32602, "code.changes.undo needs a changeSet")
+            files = params.get("files")
+            if files is not None and not isinstance(files, list):
+                raise _rpc_error(-32602, "code.changes.undo files must be a list")
+            apply = bool(params.get("apply", False))
+            try:
+                with store.lock():
+                    result = code_support.revert_change_set(
+                        store,
+                        name,
+                        files=[str(item) for item in files] if files is not None else None,
+                        apply=apply,
+                    )
+            except ProjectError as exc:
+                raise _rpc_error(-32602, str(exc)) from exc
+            return result
         if method == "advanced.delete":
             store = self._require_store()
             relative = str(params.get("path") or "")

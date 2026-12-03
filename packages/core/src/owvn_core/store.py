@@ -608,6 +608,26 @@ class ProjectStore:
             return None
         return self._backup(target, reason)
 
+    def backup_custom_files(self, paths: list[Path], *, reason: str) -> Path | None:
+        """Copy one coherent batch of custom files into a single backup folder.
+
+        Ownership is re-checked for every path so a caller cannot use this to
+        back up generated or structured files.
+        """
+
+        root = self.root.resolve()
+        checked: list[Path] = []
+        for path in paths:
+            target = path.resolve()
+            try:
+                parts = target.relative_to(root).parts
+            except ValueError as exc:
+                raise ProjectError("Custom file is outside the project") from exc
+            if not parts or parts[0] != "custom" or target.suffix.lower() not in CUSTOM_SUFFIXES:
+                raise ProjectError("Only custom source files can be backed up")
+            checked.append(target)
+        return self._backup_paths(checked, reason)
+
     def list_backups(self) -> list[dict[str, Any]]:
         """List recoverable file backups, newest first."""
 

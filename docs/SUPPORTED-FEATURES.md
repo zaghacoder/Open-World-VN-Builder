@@ -2,7 +2,7 @@
 
 **Product version:** 0.1.0  
 **Engine target:** Ren'Py 8.5.3 (exact; the SDK is external)  
-**Status:** Stage 11 complete for an unsigned Windows x64 build. Packaging is implemented; Authenticode signing is not.
+**Status:** Stage 12 complete for an unsigned Windows x64 build. Packaging is implemented; Authenticode signing is not.
 
 This page is the support boundary for the current build. It is deliberately narrower than the long-term architecture proposal. If a behavior is not listed here, treat it as unsupported until a stage document says otherwise.
 
@@ -20,6 +20,7 @@ This page is the support boundary for the current build. It is deliberately narr
 | Automatic recovery snapshots and restore | Supported (Stage 5.5) |
 | Read-only backup restore preview | Supported (Stage 6.5) |
 | Project-wide search and previewed refactor | Supported (Stage 11) |
+| Monaco code workspace, diagnostics, navigation, and previewed change sets | Supported (Stage 12) |
 | Project audit for orphaned/unregistered assets | Supported (Stage 6.5) |
 | Exact dependency lock, bootstrap, and environment doctor | Supported (Stage 6.5) |
 | Standalone NSIS installer (Windows x64) | Supported, per-user; unsigned |
@@ -174,7 +175,7 @@ narrator lines with a warning. Providers are described further in
 ## Studio
 
 - Electron desktop shell with a React/TypeScript renderer.
-- Project overview, AI Writer, Search & refactor, 13 content workspaces, presentation, build/test, and Advanced views.
+- Project overview, AI Writer, Search & refactor, 13 content workspaces, presentation, build/test, and a Monaco-backed Advanced code workspace.
 - All writes go through the Python core over line-delimited JSON-RPC 2.0 on stdio. No localhost HTTP listener.
 - RPC protocol version 1 exposes a catalog of methods, schema versions, and capabilities; `docs/RPC.md` and ADR 0001 define the extension boundary.
 - Mutating RPC calls and builds are serialized with a project lock. The desktop app holds a single-instance lock, but a cross-process project lease is not yet implemented.
@@ -188,7 +189,7 @@ narrator lines with a warning. Providers are described further in
 - Assisted Mode requires no coding.
 - Advanced Mode lists build, content, and custom files with an owner/editable badge. Generated `build/` output and structured `content/` JSON stay read-only; files under `custom/` are editable.
 - The Studio discovers the repository virtual environment automatically; `OWVN_PYTHON` can override it.
-- A permanent 44-check Electron smoke harness covers keyboard skip/dialog behavior, navigation, core readiness, AI Writer navigation/failure paths, advanced file lifecycle, a dialogue line-ID edit/save/reopen, the unsaved-change navigation guard, audit, backup preview/restore, grouped search, refactor apply with a backup, one-step batch undo, negative authorization paths, protocol catalog, and compile (`npm run smoke`).
+- A permanent 50-check Electron smoke harness covers keyboard skip/dialog behavior, navigation, core readiness, AI Writer navigation/failure paths, the Monaco workspace (save, diff, preview, apply, revert, create, rename, delete), code search, quick open, diagnostics/lint, a dialogue line-ID save/reopen, the unsaved-change guard, audit, backup preview/restore, grouped search, refactor apply with a backup, one-step batch undo, negative authorization paths, protocol catalog, and compile (`npm run smoke`).
 
 ## Advanced Mode
 
@@ -198,8 +199,32 @@ narrator lines with a warning. Providers are described further in
 - **Check with Ren'Py** saves, compiles, runs lint through the external SDK, and renders parsed diagnostics with file/line.
 - Writes are limited to `custom/`, resolved inside the project, UTF-8 only, and capped at 512 KB. NUL bytes and unsupported suffixes are rejected. Symlinked/junction paths are refused.
 - Existing custom files are backed up before overwrite or delete; backups can be restored from the regular backup panel.
-- No Monaco/syntax highlighting, diff viewer, fork workflow, or build-profile editor. Search/refactor is a separate view; custom sources are not refactored.
+- Monaco 0.52 with locally bundled workers, Ren'Py/Python/JSON/Markdown/text modes, line numbers, folding, bracket matching, auto-indent, search/replace, multi-file tabs, and configurable appearance.
+- Offline diagnostics plus authoritative Ren'Py lint, a project problems panel, go-to-definition, find-references, and generated-vs-authored relationships.
+- Previewed multi-file change sets with unified diffs, one batch backup, atomic apply, stale-revision conflicts, and per-file or whole-set undo. Journals survive restarts.
+- Project-wide code search, fuzzy quick open, recent files, and rebindable shortcuts.
+- No fork workflow, build-profile editor, embedded terminal, debugger, or live reload. Search/refactor remains a separate view and never rewrites `custom/` sources or stable IDs.
 
+## Code intelligence and change management
+
+| Capability | Status |
+| --- | --- |
+| Monaco editor with Ren'Py/Python/JSON/Markdown/text modes | Supported |
+| Multi-file tabs, dirty tracking, per-model undo, save with `baseHash` revision check | Supported |
+| Safe create, rename, and delete under `custom/` with backups and in-app confirmation | Supported |
+| Offline Ren'Py/Python/JSON/Markdown diagnostics with file/line/column/severity/source | Supported |
+| Ren'Py lint through the real SDK, parsed into clickable diagnostics | Supported |
+| Project diagnostic panel, go-to-definition, find-references, unresolved labels/assets | Supported |
+| Generated-vs-authored relationships and read-only root filtering | Supported |
+| Unified diffs for one file or a multi-file change set | Supported |
+| Preview-only plans, conflict detection, one batch backup, atomic apply, rollback | Supported |
+| Per-file or whole-set undo; persisted journals survive a core restart | Supported |
+| Project-wide code search, quick open, recent files, rebindable shortcuts | Supported |
+| Writing `content/`, `build/`, or files outside the five custom suffixes | Refused |
+| Renaming stable IDs, `lineId`, references, or filenames | Refused by design |
+| Embedded terminal, debugger, live reload, Monaco fork workflow | Not yet |
+
+Limits: previewed change sets are capped at 4 MB, editor files at 512 KB, search at 500 matches, and project diagnostics at the shared file caps. Preview tokens are memory-only, expire after 30 minutes, and hold at most 8 outstanding entries. Applying rechecks every `baseHash` under the project lock. Advanced diagnostics are heuristic; Ren'Py lint remains authoritative.
 ## Diagnostics and ownership
 
 - Ren'Py lint output is parsed into `{severity, code, message, path, line, source}` diagnostics.
@@ -226,13 +251,14 @@ narrator lines with a warning. Providers are described further in
 - Renaming stable IDs, line IDs, references, or filenames through search/refactor.
 - Refactoring hand-written `custom/` sources or AI-generated mass edits.
 - In-process untrusted plugins and content-pack import/export. The versioned extension contract exists, but the plugin host does not.
-- Authenticode signing, auto-update, a clean-VM certification, and non-Windows installers. The Stage 11 installer is unsigned and Windows x64 only.
+- Authenticode signing, auto-update, a clean-VM certification, and non-Windows installers. The Stage 12 installer is unsigned and Windows x64 only.
 - AI streaming, tool calling, embeddings/retrieval, automatic scene wiring, or generated choices.
 - A full visual compositor for sprite layers.
 
 ## Related documents
 
 - `docs/MANUAL.md` — hands-on usage.
+- `docs/STAGE-12.md` — code workspace, diagnostics, navigation, change-set contract, and Stage 12 release evidence.
 - `docs/STAGE-11.md` — search/refactor contract and Stage 11 release evidence.
 - `docs/STAGE-8.md` — release engineering, installer evidence, security/accessibility review, and remaining limits.
 - `docs/STAGE-7.md` — AI-assisted authoring scope, provider contract, verification, and limits.

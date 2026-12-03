@@ -55,7 +55,9 @@ validator. The Python models and handler checks remain authoritative.
 The current list is `projects`, `structured-authoring`, `compile`, `lint`,
 `renpy-tests`, `localization-export`, `localization-import`, `backup-restore`,
 `advanced-custom-edit`, `project-audit`, `ai-assisted-authoring`,
-`project-search-refactor`, and `recursive-logic` (13 capabilities). Capabilities are additive; clients must
+`project-search-refactor`, `recursive-logic`, `code-intelligence`,
+`code-change-sets`, `editor-navigation`, and `project-diagnostics`
+(17 capabilities). Capabilities are additive; clients must
 check the ones they need rather than assuming a fixed count. `recursive-logic`
 indicates that project/record format 2 and nested `all`/`any`/`not` conditions
 are available.
@@ -73,6 +75,8 @@ are available.
 | Localization | `localization.export`, `localization.preview`, `localization.import` |
 | Recovery | `backup.list`, `backup.preview`, `backup.restore` |
 | Advanced Mode | `advanced.files`, `advanced.read`, `advanced.write`, `advanced.delete` |
+| Code intelligence | `code.files`, `code.read`, `code.search`, `code.diagnostics`, `code.definitions`, `code.references`, `code.relationships` |
+| Code change sets | `code.changes.preview`, `code.changes.apply`, `code.changes.discard`, `code.changes.list`, `code.changes.show`, `code.changes.undo` |
 | AI authoring | `ai.status`, `ai.propose`, `ai.apply`, `ai.discard` |
 
 ## Search and refactor
@@ -106,6 +110,45 @@ invalidated by apply, discard, project create/open, AI apply, or backup restore.
 Stable IDs, `lineId` values, references, and filenames are reported but never
 rewritten.
 
+## Code workspace
+
+`code.files` indexes `custom/`, `content/`, and `build/` and returns each file's
+normalized `path`, `owner` (`custom`, `authored`, `generated`), `editable`,
+`language`, `size`, `revision`, `tooLarge`, and record identity. `code.read`
+accepts only `.rpy`, `.py`, `.json`, `.md`, and `.txt`, requires UTF-8, and
+caps files at 512 KB. Symlinks, junctions, and paths outside the project are
+refused with `-32006`.
+
+`code.search` accepts `query`, optional `caseSensitive`, `wholeWord`, `regex`,
+`owners`, and `limit` (`1..500`). Results are grouped per file with line and
+column; 500 matches truncates. `code.diagnostics` analyzes the disk or the
+unsaved `overrides` map and returns `{diagnostics, summary, files}` where each
+diagnostic carries `path`, `line`, `column`, `endColumn`, `severity`, `source`,
+`code`, and `message`. `code.definitions` and `code.references` take a path,
+line, and column and return locations. `code.relationships` maps every authored
+record to its generated data/script.
+
+`code.changes.preview` accepts `{files: [{path, text?, delete?, baseHash?}]}`
+and returns `{applicable, token, files, conflicts, issues, summary, counts,
+contentVersion, createdAt}`. Each file carries `action` (`create`, `update`,
+`delete`), `diff` (unified), `beforeRevision`, `afterRevision`, `beforeText`,
+`afterText`, and `conflict`. It writes nothing. Tokens are memory-only, expire
+after 1,800 seconds, are capped at 8 outstanding, and are invalidated by
+apply, discard, project create/open, AI apply, and backup restore.
+
+`code.changes.apply` takes `{token, files?}`. It rechecks every revision and
+the content version under the project lock, takes one batch backup, writes a
+journal at `.owvn/change-sets/<name>.json`, writes/deletes atomically, reloads
+and validates, and rolls back on failure. It bumps `content_version` once.
+`code.changes.undo` takes `{name, files?}` and restores one file or the whole
+set, reporting files edited since apply as conflicts. `code.changes.list`
+lists persisted journals newest first, `code.changes.show` returns one journal
+with per-file diffs and availability, and `code.changes.discard` drops a
+preview token. Unknown/expired tokens return `-32011`; stale revisions return
+`-32013` or are reported as conflicts.
+
+`advanced.write` now requires the current `baseHash` (normalized SHA-256) and
+rejects a stale write with `-32013` before backing up or replacing the file.
 ## Localization catalogs
 
 `localization.export` writes a CSV and a JSON catalog and returns both paths,
@@ -209,9 +252,9 @@ include structured `issues` where available.
 | -32005 | Unsafe, unsupported, too large, or non-text content |
 | -32006 | Path outside the Advanced Mode boundary |
 | -32010 | AI endpoint unavailable or returned an unusable draft |
-| -32011 | AI proposal is unknown or expired |
-| -32012 | AI proposal or refactor preview is stale; the project changed |
-| -32013 | Custom executable code requires explicit confirmation |
+| -32011 | AI proposal or code change-set preview is unknown or expired |
+| -32012 | AI proposal, refactor preview, or code change-set is stale; the project changed |
+| -32013 | Custom executable code requires explicit confirmation, or a file write is stale (`baseHash` mismatch) |
 
 ## Extension boundary
 

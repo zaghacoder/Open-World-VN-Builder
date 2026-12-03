@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any, Sequence
 
-from . import __version__, ai as ai_support, paths, search as search_support
+from . import __version__, ai as ai_support, codeintel as code_support, paths, search as search_support
 from .compiler import build_summary, compile_project, generated_suites
 from .doctor import run_doctor
 from .errors import OWVNError, ValidationFailure
@@ -353,6 +353,201 @@ def cmd_refactor(args: argparse.Namespace) -> int:
     print("Preview only. Re-run with --apply to write it." if preview["applicable"] else "No applicable changes.")
     return 0
 
+
+def cmd_code_files(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    files = code_support.index_files(store)
+    if args.json:
+        _print_json({"files": files})
+        return 0
+    print(f"{len(files)} code file(s)")
+    for item in files:
+        flag = "editable" if item["editable"] else "read-only"
+        print(f" {item['path']}  [{item['owner']}/{item['language']}] {flag}")
+    return 0
+
+
+def cmd_code_search(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    result = code_support.search_code(
+        store,
+        args.query,
+        case_sensitive=bool(args.case_sensitive),
+        whole_word=bool(args.whole_word),
+        regex=bool(args.regex),
+        owners=list(args.owner or []) or None,
+        limit=args.limit,
+    )
+    if args.json:
+        _print_json(result)
+        return 0
+    print(
+        f"{result['totalMatchCount']} match(es) in {result['fileCount']} file(s)"
+        + (" (truncated)" if result["truncated"] else "")
+    )
+    for item in result["files"]:
+        for match in item["matches"]:
+            print(f" {item['path']}:{match['line']}:{match['column']}  {match['preview'].strip()}")
+    return 0
+
+
+def cmd_code_diagnostics(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    result = code_support.project_diagnostics(store, paths=list(args.path or []) or None)
+    if args.json:
+        _print_json(result)
+        return 0 if result["summary"]["blocking"] == 0 else 1
+    summary = result["summary"]
+    print(
+        f"{summary['diagnostics']} diagnostic(s): "
+        f"{summary['errors']} error(s), {summary['warnings']} warning(s), {summary['infos']} info"
+    )
+    for issue in result["diagnostics"]:
+        print(f"{issue['severity'].upper():7} {issue['path']}:{issue['line']}:{issue['column']} "
+              f"{issue['code']} {issue['message']}")
+    return 0 if summary["blocking"] == 0 else 1
+
+
+def _code_position(args: argparse.Namespace) -> tuple[int, int]:
+    return int(args.line), int(args.column)
+
+
+def cmd_code_defs(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    line, column = _code_position(args)
+    result = code_support.definitions(store, args.path, line, column)
+    if args.json:
+        _print_json(result)
+        return 0 if result["locations"] else 1
+    print(f"symbol: {result['symbol'] or '(none)'}")
+    for item in result["locations"]:
+        print(f" {item['path']}:{item['line']}:{item['column']}  {item['lineText'].strip()}")
+    return 0 if result["locations"] else 1
+
+
+def cmd_code_refs(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    line, column = _code_position(args)
+    result = code_support.references(store, args.path, line, column)
+    if args.json:
+        _print_json(result)
+        return 0
+    print(f"symbol: {result['symbol'] or '(none)'} -> {len(result['locations'])} reference(s)")
+    for item in result["locations"]:
+        print(f" {item['path']}:{item['line']}:{item['column']}  {item['lineText'].strip()}")
+    return 0
+
+
+def cmd_code_map(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    result = code_support.relationship_map(store)
+    if args.json:
+        _print_json(result)
+        return 0
+    for item in result["records"]:
+        print(
+            f" {item['kind']:14} {item['recordId']:20} {item['source']}"
+            f" -> {item['generatedData'] or '-'} | {item['generatedScript'] or '-'}"
+        )
+    return 0
+
+
+def cmd_code_read(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    result = code_support.read_file(store, args.path)
+    if args.json:
+        _print_json(result)
+        return 0
+    print(result["text"], end="" if result["text"].endswith("\n") else "\n")
+    return 0
+
+def cmd_code_changes_list(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    records = code_support.list_change_sets(store)
+    if args.json:
+        _print_json({"changeSets": records})
+        return 0
+    print(f"{len(records)} change set(s)")
+    for item in records:
+        summary = item["summary"]
+        print(
+            f" {item['name']} {item['createdAt']} "
+            f"{summary['created']} create / {summary['updated']} update / "
+            f"{summary['deleted']} delete"
+        )
+    return 0
+
+def cmd_code_changes_show(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    result = code_support.show_change_set(store, args.change_set)
+    if args.json:
+        _print_json(result)
+        return 0
+    print(f"change set: {result['name']}")
+    for file in result["files"]:
+        print(f"\n{file['action']} {file['path']} [{file['owner']}]")
+        print(file["diff"] or "(no textual diff)")
+    return 0
+
+def _load_change_spec(path: str) -> Any:
+    source = Path(path)
+    if not source.is_file():
+        raise OWVNError(f"Change specification does not exist: {path}")
+    try:
+        payload = json.loads(source.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise OWVNError(f"Invalid change specification JSON: {exc}") from exc
+    entries = payload.get("files") if isinstance(payload, dict) else payload
+    if not isinstance(entries, list):
+        raise OWVNError("Change specification must be a list or an object with a files list")
+    return entries
+
+def cmd_code_changes_preview(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    preview = code_support.preview_change_set(store, _load_change_spec(args.changes))
+    if args.json:
+        _print_json(preview)
+        return 0 if preview["applicable"] else 1
+    print(
+        f"{preview['summary']['fileCount']} file(s) · "
+        f"{preview['summary']['created']} create · {preview['summary']['updated']} update · "
+        f"{preview['summary']['deleted']} delete · {preview['summary']['conflictCount']} conflict"
+    )
+    for file in preview["files"]:
+        print(f"\n{file['action']} {file['path']} [{file['owner']}]")
+        print(file["diff"] or "(no textual diff)")
+    for conflict in preview["conflicts"]:
+        print(f"{conflict['path']}: {conflict['message']}", file=sys.stderr)
+    return 0 if preview["applicable"] else 1
+
+def cmd_code_changes_apply(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    preview = code_support.preview_change_set(store, _load_change_spec(args.changes))
+    if not preview["applicable"]:
+        for conflict in preview["conflicts"]:
+            print(f"{conflict['path']}: {conflict['message']}", file=sys.stderr)
+        print("Change set has conflicts or no changes", file=sys.stderr)
+        return 1
+    applied = code_support.apply_change_set(store, preview)
+    if args.json:
+        _print_json(applied)
+        return 0
+    print(f"applied {len(applied['files'])} file(s); backup: {applied['backup'] or '(none)'}")
+    return 0
+
+def cmd_code_changes_undo(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    result = code_support.revert_change_set(
+        store, args.change_set, files=list(args.file or []) or None, apply=bool(args.apply)
+    )
+    if args.json:
+        _print_json(result)
+        return 0 if result["applicable"] else 1
+    if result["applicable"]:
+        print("Revert is applicable" if not args.apply else "Reverted selected files")
+    for conflict in result["conflicts"]:
+        print(f"{conflict['path']}: {conflict['message']}", file=sys.stderr)
+    return 0 if result["applicable"] else 1
 
 def cmd_lint(args: argparse.Namespace) -> int:
     store = ProjectStore.open(args.project)
@@ -765,6 +960,79 @@ def build_parser() -> argparse.ArgumentParser:
     )
     refactor_parser.add_argument("--json", action="store_true")
     refactor_parser.set_defaults(func=cmd_refactor)
+
+    code_parser = subparsers.add_parser("code", help="Read-only code intelligence for project sources")
+    code_sub = code_parser.add_subparsers(dest="code_command", required=True)
+    code_files = code_sub.add_parser("files", help="List project code files")
+    code_files.add_argument("project", nargs="?", default=".")
+    code_files.add_argument("--json", action="store_true")
+    code_files.set_defaults(func=cmd_code_files)
+    code_search = code_sub.add_parser("search", help="Search project code")
+    code_search.add_argument("query")
+    code_search.add_argument("project", nargs="?", default=".")
+    code_search.add_argument("--case-sensitive", action="store_true")
+    code_search.add_argument("--whole-word", action="store_true")
+    code_search.add_argument("--regex", action="store_true")
+    code_search.add_argument("--owner", action="append", choices=["custom", "generated", "authored"])
+    code_search.add_argument("--limit", type=int, default=code_support.SEARCH_MAX_RESULTS)
+    code_search.add_argument("--json", action="store_true")
+    code_search.set_defaults(func=cmd_code_search)
+    code_diagnostics = code_sub.add_parser("diagnostics", help="Report syntax and validation diagnostics")
+    code_diagnostics.add_argument("project", nargs="?", default=".")
+    code_diagnostics.add_argument("--path", action="append")
+    code_diagnostics.add_argument("--json", action="store_true")
+    code_diagnostics.set_defaults(func=cmd_code_diagnostics)
+    code_defs = code_sub.add_parser("defs", help="Find definitions for the symbol at a position")
+    code_defs.add_argument("path")
+    code_defs.add_argument("line", type=int)
+    code_defs.add_argument("column", type=int)
+    code_defs.add_argument("project", nargs="?", default=".")
+    code_defs.add_argument("--json", action="store_true")
+    code_defs.set_defaults(func=cmd_code_defs)
+    code_refs = code_sub.add_parser("refs", help="Find references to the symbol at a position")
+    code_refs.add_argument("path")
+    code_refs.add_argument("line", type=int)
+    code_refs.add_argument("column", type=int)
+    code_refs.add_argument("project", nargs="?", default=".")
+    code_refs.add_argument("--json", action="store_true")
+    code_refs.set_defaults(func=cmd_code_refs)
+    code_map = code_sub.add_parser("map", help="Map authored records to generated files")
+    code_map.add_argument("project", nargs="?", default=".")
+    code_map.add_argument("--json", action="store_true")
+    code_map.set_defaults(func=cmd_code_map)
+    code_read = code_sub.add_parser("read", help="Read one project code file")
+    code_read.add_argument("path")
+    code_read.add_argument("project", nargs="?", default=".")
+    code_read.add_argument("--json", action="store_true")
+    code_read.set_defaults(func=cmd_code_read)
+    code_changes = code_sub.add_parser("changes", help="Review, apply, and revert custom source change sets")
+    code_changes_sub = code_changes.add_subparsers(dest="code_changes_command", required=True)
+    code_changes_list = code_changes_sub.add_parser("list", help="List applied change sets")
+    code_changes_list.add_argument("project", nargs="?", default=".")
+    code_changes_list.add_argument("--json", action="store_true")
+    code_changes_list.set_defaults(func=cmd_code_changes_list)
+    code_changes_show = code_changes_sub.add_parser("show", help="Show one applied change set")
+    code_changes_show.add_argument("change_set")
+    code_changes_show.add_argument("project", nargs="?", default=".")
+    code_changes_show.add_argument("--json", action="store_true")
+    code_changes_show.set_defaults(func=cmd_code_changes_show)
+    code_changes_preview = code_changes_sub.add_parser("preview", help="Validate and diff a change specification")
+    code_changes_preview.add_argument("changes", help="JSON list of {path, text, baseHash, delete} entries")
+    code_changes_preview.add_argument("project", nargs="?", default=".")
+    code_changes_preview.add_argument("--json", action="store_true")
+    code_changes_preview.set_defaults(func=cmd_code_changes_preview)
+    code_changes_apply = code_changes_sub.add_parser("apply", help="Apply a reviewed change specification with a backup")
+    code_changes_apply.add_argument("changes", help="JSON list of {path, text, baseHash, delete} entries")
+    code_changes_apply.add_argument("project", nargs="?", default=".")
+    code_changes_apply.add_argument("--json", action="store_true")
+    code_changes_apply.set_defaults(func=cmd_code_changes_apply)
+    code_changes_undo = code_changes_sub.add_parser("undo", help="Preview or revert files from an applied change set")
+    code_changes_undo.add_argument("change_set")
+    code_changes_undo.add_argument("project", nargs="?", default=".")
+    code_changes_undo.add_argument("--file", action="append")
+    code_changes_undo.add_argument("--apply", action="store_true")
+    code_changes_undo.add_argument("--json", action="store_true")
+    code_changes_undo.set_defaults(func=cmd_code_changes_undo)
 
     ai_parser = subparsers.add_parser("ai", help="Draft with a local OpenAI-compatible model")
     ai_sub = ai_parser.add_subparsers(dest="ai_command", required=True)

@@ -5,7 +5,7 @@ Report date: 2026-12-03
 Project root: D:\Ren'Py\Open World VN Builder
 Target engine: Ren'Py 8.5.3.26051504
 External SDK: D:\Descargas\Descargas\renpy-8.5.3-sdk
-Status: STAGE 11 (PROJECT-WIDE SEARCH AND REFACTOR) COMPLETE
+Status: STAGE 12 (ADVANCED DEVELOPMENT ENVIRONMENT) COMPLETE
         STAGE 9.1 (RECURSIVE LOGIC) COMPLETE
         STAGE 8 (UNSIGNED WINDOWS X64 PACKAGING) COMPLETE
         working vertical slice, not full Ren'Py coverage
@@ -15,25 +15,30 @@ Status: STAGE 11 (PROJECT-WIDE SEARCH AND REFACTOR) COMPLETE
 1. EXECUTIVE SUMMARY
 ================================================================================
 
-Stages 1 through 11 are implemented and verified. Stage 9.1 replaced the flat
+Stages 1 through 12 are implemented and verified. Stage 9.1 replaced the flat
 condition list with a recursive typed `all`/`any`/`not` expression. Stage 10
 added typed forward-only scene outcomes with merges and terminal paths, draft
 undo/redo plus autosave/recovery, localization preview/import, and 250-record
-scale verification. Stage 11 adds project-wide search and refactor across
+scale verification. Stage 11 added project-wide search and refactor across
 authored prose, theme/project text, and localization, with grouped results,
-previewed validation, one batch backup, and a single undo step. It does not add
+previewed validation, one batch backup, and a single undo step. Stage 12 adds a
+Monaco code workspace with offline diagnostics, navigation, quick open, code
+search, and previewed multi-file change sets: unified diffs, stale-revision
+conflicts, one batch backup, atomic apply/rollback, persisted journals, and
+per-file or whole-set undo. Only `custom/` is writable. It does not add
 plugins, custom-source refactoring, content-pack import/export, autonomous AI,
-animation, shops/pathfinding, or typed custom actions.
+animation, shops/pathfinding, a debugger, or live reload.
 
-Project format 2 and record schema 2 remain current; Stage 11 adds no fields,
+Project format 2 and record schema 2 remain current; Stage 12 adds no fields,
 so no migration is required. The runtime save schema remains 1. The protocol
-remains version 1 with 41 methods and 13 capabilities; `project-search-refactor`
-is additive.
+remains version 1 with 53 methods and 17 capabilities; the five Stage 12
+capabilities are additive.
 
-Final automated result: 211 pytest tests passed in 143.34 seconds with the
+Final automated result: 228 pytest tests passed in 226.86 seconds with the
 external Ren'Py SDK. The suite includes model, migration, compatibility,
 schema, validation, compiler, CLI, RPC, release-gate, branching-sample,
-search/refactor, and real-SDK integration tests. Ren'Py lint passes; the six
+search/refactor, code-intelligence, code change-set, and real-SDK integration
+tests. Ren'Py lint passes; the six
 always-generated suites pass on Ren'Py 8.5.3.26051504: foundation, progression,
 story, world, presentation, and UI. A seventh `owvn_localization` suite is
 generated and passes when translations exist.
@@ -44,7 +49,9 @@ examples/branching has two merge points (`crossing`, `finale`), three endings
 warnings; its compiled scene contains both merge labels and forward jumps.
 
 The Studio builds cleanly (TypeScript, Vite, Electron). The permanent Electron
-smoke harness passes 44 checks. Deterministic Node harnesses prove 100 undo and
+smoke harness passes 50 checks, including the Monaco save/diff/preview/apply/
+revert lifecycle, create/rename/delete, code search, quick open, and
+diagnostics/lint. Deterministic Node harnesses prove 100 undo and
 100 redo commands, coalescing/bounds, and recovery round-trip/isolation/
 invalidation/quota behavior. The two-process forced-kill harness passes:
 autosave is observed on disk, the draft and banner are restored after the hard
@@ -53,13 +60,13 @@ environment-sensitive on low-memory hosts; the deterministic history/recovery
 harnesses are the default gate.
 
 `owvn doctor` reports 8 pass, 0 warn, 0 fail. Ruff passes. All 18 JSON Schemas
-are current. The 250-record benchmark measured 729.0-1800.1 ms load,
-319.4-460.0 ms compile, and 0.2 ms validate with 0 errors.
+are current. The 250-record benchmark measured 807.3 ms load, 6,729.1 ms seed,
+597.5 ms compile, and 0.2 ms validate with 0 errors.
 
-The Stage 11 unsigned Windows x64 release is the current packaging baseline. The
-installer was rebuilt for Stage 11; see section 5 for its size, SHA-256, and packaged
-smoke result. Authenticode signing, auto-update, and a clean-VM certification
-remain open.
+The Stage 12 unsigned Windows x64 release is the current packaging baseline. The
+installer was rebuilt for Stage 12; see section 5 for its size, SHA-256, and
+packaged smoke result. Authenticode signing, auto-update, and a clean-VM
+certification remain open.
 
 No files under D:\Ren'Py\You only live once were modified. The Ren'Py SDK
 remains external and untouched.
@@ -175,8 +182,35 @@ Stage 11 - Project-wide search and refactor
   restore.
 - 41 methods / 13 capabilities; no format or schema change.
 
-Stage 1-10 behavior remains intact; Stage 11 adds methods only, does not change
-existing save or project semantics.
+Stage 12 - Advanced development environment
+- Monaco 0.52 editor bundled locally with editor and JSON workers; Ren'Py,
+  Python, JSON, Markdown, and plain-text modes; line numbers, folding, bracket
+  matching, auto-indent, search/replace, multi-file tabs, per-model undo,
+  configurable appearance, and rebindable shortcuts.
+- Global dirty tracking for the code workspace (source `advanced-editor`), so
+  save prompts, the window guard, and project switching cover unsaved code.
+- Safe create, rename, and delete under `custom/` with in-app confirmation
+  modals (Electron does not implement prompt/confirm), diffs, backups, and undo.
+- `owvn_core.codeintel` provides offline Ren'Py, Python, JSON, and Markdown
+  diagnostics with path/line/column/severity/source; installed-SDK lint is
+  parsed back into clickable diagnostics.
+- Project problems panel, go-to-definition, find-references, code search, fuzzy
+  quick open, recent files, and generated-vs-authored relationships.
+- `code.changes.*` previews multi-file create/update/delete with unified diffs
+  and stale-revision conflicts, applies with one batch backup, an atomic write,
+  validation, rollback, a persisted journal under `.owvn/change-sets/`, and
+  per-file or whole-set undo that survives a core restart.
+- `advanced.write` now enforces a normalized SHA-256 `baseHash`; an external
+  edit is refused with -32013 instead of being overwritten.
+- CLI `code files/read/search/diagnostics/defs/refs/map` and `code changes
+  list/show/preview/apply/undo`; RPC `code.files`, `code.read`, `code.search`,
+  `code.diagnostics`, `code.definitions`, `code.references`,
+  `code.relationships`, and `code.changes.preview/apply/discard/list/show/undo`.
+- 53 methods / 17 capabilities; no format or schema change.
+
+Stage 1-11 behavior remains intact; Stage 12 adds methods only, does not change
+existing save or project semantics, and keeps `custom/` as the only writable
+root.
 
 ================================================================================
 3. RECURSIVE CONDITION CONTRACT
@@ -255,7 +289,7 @@ Python test suite:
   $env:RENPY_SDK='D:/Descargas/Descargas/renpy-8.5.3-sdk'
   ./.venv/Scripts/python.exe -m pytest -o addopts= -q
 
-  211 passed in 143.34s
+228 passed in 226.86s
 
 Ruff:
 
@@ -282,7 +316,7 @@ Benchmark:
 
   ./.venv/Scripts/python.exe scripts/benchmark.py --records 250 --check
 
-  load 729.0 ms (range 729.0-1800.1 ms), compile 319.4 ms, validate 0.2 ms, seed 3758.3 ms (cold),
+ load 807.3 ms, compile 597.5 ms, validate 0.2 ms, seed 6729.1 ms,
   34 generated files, 0 validation errors, 250 records
 
 Search and refactor:
@@ -322,17 +356,25 @@ Studio build:
   npm run build
 
   TypeScript typecheck passed
-  74 modules transformed
-  renderer 340.51 kB (100.31 kB gzip)
+666 modules transformed; Monaco workers: editor 232.35 kB, json 364.77 kB
+renderer 2,682.24 kB (707.86 kB gzip)
   React Flow 203.43 kB (66.47 kB gzip)
-  CSS 51.54 kB (10.10 kB gzip)
+CSS 235.93 kB (38.39 kB gzip)
   Vite and Electron builds passed
 
 Studio smoke:
 
   npm run smoke
 
-  44 checks passed:
+50 checks passed:
+core readiness; project open; keyboard skip/dialog; Overview, Presentation,
+Build & test, Advanced, AI Writer; Monaco workspace save, diff preview,
+change-set apply/revert, create/save, rename, delete; code search; quick open;
+diagnostics/lint; AI endpoint failure; unknown proposal rejection; all 13
+entity views; recursive condition editor and save; localization lineId round
+trip; unsaved-change guard; reopen; audit; backup preview/restore; grouped
+search results; refactor apply with backup; refactor batch undo; RPC catalog;
+negative authorization paths; compile of 47 files.
   core readiness; project open; keyboard skip/dialog; Overview, Presentation,
   Build & test, Advanced, AI Writer; Advanced custom save/create/check/delete;
   AI endpoint failure; unknown proposal rejection; all 13 entity views;
@@ -349,16 +391,16 @@ Stage 10 draft harnesses:
   npm run test:recovery
   round trip, project isolation, invalid-version removal, quota safety passed
 
-Windows installer (Stage 11 release, generated 2026-12-03T17:41Z):
+Windows installer (Stage 12 release, generated 2026-12-03T20:27Z):
 
   npm run dist
   apps/studio/release/OpenWorldVNBuilder-Setup-0.1.0.exe
-  size: 133,713,857 bytes
-  SHA-256: dbf6abc5ef85df265398ac24d14002250a3d78d4630dcee35c16ab741ae9d126
-   blockmap: 140,406 bytes
- blockmap SHA-256: fde5a295df7661f4d12f285abe7abe7e4250a8001c85ede09767f7b6883feed6
- sidecar SHA-256: 918c5620206e5db6c7dbf43ab7d98cee64d27b2b342e62fac2166dad1be847dd
- sidecar: 73 files, 30,305,131 bytes
+size: 134,462,064 bytes
+SHA-256: cc721f0e965a789b9c76809ebc2238389a119e222a2eeb5864317f755e87009a
+blockmap: 141,425 bytes
+blockmap SHA-256: d4c47cc0d6233f998f64c1e3e9e88417f470a070f6c79cab9fcdeb46ef1ad0da
+sidecar SHA-256: 0f1e129badbffaf6d29b069079870be70a4a80e4b0d90a95877ff9707b81b95a
+sidecar: 74 files, 30,370,365 bytes
 
 Packaged smoke:
 
@@ -366,7 +408,7 @@ Packaged smoke:
   project reopen, project search, refactor preview, refactor apply, refactor
 batch restore, project validate, project compile, project audit (12 checks).
   Frozen sidecar, packaged=true, Electron 45.5.0, Python 3.12.10,
-  core version 0.1.0, 73 sidecar files.
+  core version 0.1.0, 74 sidecar files.
   Installer silent install, reinstall/upgrade, and uninstall passed; the
   installed executable also passed the packaged self-test.
 
@@ -448,9 +490,10 @@ the sample. examples/harbor/custom/README.md is the only custom source.
  history/recovery harnesses are the default gate.
 - Layered sprites are static layer groups; there is no authored ATL timeline or
   visual compositor.
-- Advanced Mode has no Monaco, syntax highlighting, diff viewer, fork
-  workflow, custom-label wizard, test-runner UI, or build-profile editor.
-  Search and refactor live in their own Studio view, not inside Advanced Mode.
+- Advanced Mode now hosts Monaco with syntax highlighting, offline diagnostics,
+navigation, and previewed change-set diffs. It still has no fork workflow,
+custom-label wizard, embedded terminal, debugger, live reload, or
+build-profile editor. Search and refactor remain a separate Studio view.
 - Custom restore is full-file, not a merge.
 - The plugin host and content-pack import/export are deferred.
 - Search/refactor rewrites only `TEXT_KEYS` prose. Stable ids, `lineId`
@@ -465,7 +508,11 @@ the sample. examples/harbor/custom/README.md is the only custom source.
   clean-VM certification, and non-Windows packaging remain open.
 - CI configuration exists, but the hosted workflow and self-hosted SDK job have
   not run on GitHub; local evidence is green.
-- The Git repository has no configured remote. History and tags are local.
+- The Git remote is configured (`origin`), but no credentials are available in
+this environment, so `git push` fails at the username prompt. History, commits,
+and the `stage-12-final` tag are local only. The tags `stage-9.1-baseline`,
+`stage-10-baseline`, `stage-10-final`, `stage-11-final`, and `stage-12-final`
+still need to be pushed.
 - Performance measurements are a coarse local benchmark, not an automated
   regression gate beyond the benchmark command's own check.
 
@@ -478,25 +525,27 @@ the sample. examples/harbor/custom/README.md is the only custom source.
 3. Content-pack import/export with dry-run diff and backup integration.
 4. Outcome stable IDs and explicit loop-back design with runtime guards.
 5. Stable-ID rename/refactor workflow (ids, lineIds, references) built on the
-   Stage 11 batch-backup and preview machinery.
+Stage 11 batch-backup/preview machinery and the Stage 12 change-set editor.
 6. AI patch workflows, streaming, or retrieval only after the approval boundary
-   is deliberately extended.
+is deliberately extended.
+7. Embedded terminal, debugger, live reload, and a build-profile editor.
+8. Monaco fork workflow, content-pack import/export, and a plugin host.
 
 ================================================================================
 10. BOTTOM LINE
 ================================================================================
 
-Stage 11 makes project-wide prose refactoring safe: every match is previewed
+Stage 12 makes the Advanced code workspace production-shaped: Monaco with
+local workers, offline Ren'Py/Python/JSON/Markdown diagnostics, Ren'Py lint
+attribution, a problems panel, go-to-definition and references, code search,
+quick open, recent files, and rebindable shortcuts. Previewed multi-file change
+sets carry unified diffs, conflicts, one batch backup, atomic apply/rollback,
+and per-file or whole-set undo; only `custom/` is writable.
+
+Stage 11 made project-wide prose refactoring safe: every match is previewed
 with its field and protection status, every apply is validated and backed up as
 one batch, and one undo restores the batch. Stable ids, line IDs, references,
 and file names remain untouched by design.
-
-Stage 10 made scenes branch without turning them into arbitrary code. Scene
-outcomes, validation, compilation, and Studio editing share one forward-edge
-graph; merges and endings are explicit, and unreachable paths fail the gate.
-The draft layer now has bounded undo/redo, coalescing, autosave, and recovery.
-Localization is a complete preview/import/backup/runtime round trip keyed by
-stable line IDs.
 
 The builder still generates a themed, accessible, asset-backed Ren'Py game.
 The Studio round-trips authored data, reports real engine failures, restores
@@ -504,7 +553,7 @@ validated backups, checks custom code against the real SDK, and drafts dialogue
 against a user-supplied local or HTTPS endpoint. The 250-record benchmark keeps
 authoring responsive at the target sample scale.
 
-The samples are source-only; the 211-test, lint, six-suite, branch-sample,
+The samples are source-only; the 228-test, lint, six-suite, branch-sample,
 localization, search/refactor, build, doctor, history/recovery, smoke, packaged,
 and benchmark evidence is green for this workspace. This remains an honest
 vertical slice - not full Ren'Py coverage and not a signed installer.

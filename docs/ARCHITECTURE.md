@@ -2,7 +2,7 @@
 
 **Status:** approved; Stage 7 AI-assisted authoring, Stage 8 unsigned Windows x64 release engineering, Stage 9.1 recursive logic, and Stage 10 branching/localization/recovery implemented. **Target engine:** Ren'Py 8.5.3. **YOLO:** reference only.
 
-> **Implementation note (Stage 7/8 readiness):** the sections below preserve the approved design rationale and long-term direction. The shipped Studio uses React + TypeScript + Vite, React Flow, plain CSS, and no Tailwind, Radix, Monaco, or Zustand. Stage 7 adds a local-first AI dialogue client with staged, approval-gated proposals. Pre-Stage-8 hardening added unsaved-change guards, Electron/IPC restrictions, a production CSP, Git history, and CI scaffolding. Stage 8 adds a frozen Python sidecar, a per-user NSIS installer, release checksums, compatibility/performance gates, and the custom-code trust boundary; the build remains unsigned and Windows-only. There is still no plugin host. Advanced Mode can edit custom sources, but generated output stays read-only. Section 14 records the implemented boundaries and is authoritative where the proposal differs.
+> **Implementation note (Stage 12):** the sections below preserve the approved design rationale and long-term direction. The shipped Studio uses React + TypeScript + Vite, React Flow, Monaco 0.52, plain CSS, and no Tailwind, Radix, or Zustand. Stage 7 adds a local-first AI dialogue client with staged, approval-gated proposals. Pre-Stage-8 hardening added unsaved-change guards, Electron/IPC restrictions, a production CSP, Git history, and CI scaffolding. Stage 8 adds a frozen Python sidecar, a per-user NSIS installer, release checksums, compatibility/performance gates, and the custom-code trust boundary; the build remains unsigned and Windows-only. There is still no plugin host. Stage 12 upgrades Advanced Mode to a Monaco code workspace with offline diagnostics, navigation, previewed multi-file change sets, backups, and undo; generated output stays read-only, and only `custom/` is writable. Section 14 records the implemented boundaries and is authoritative where the proposal differs.
 
 Labels used throughout: **[Verified]** inspected in the SDK/project; **[Recommendation]** proposed design; **[Assumption]** to confirm.
 
@@ -383,6 +383,8 @@ simple beats; the core builds and validates the graph. See `STAGE-7.md`.
 
 **Stage 11 — project-wide search and refactor (complete).** `owvn_core.search` indexes project/theme text, all 13 content kinds, and localization catalogs by field path. Case-sensitive, whole-word, and regex options with a 2,000-match cap; only `TEXT_KEYS` are replaceable, while stable IDs, `lineId`, references, and filenames are reported as protected. Preview validates in memory; apply takes one batch backup, writes atomically, reloads/validates, rolls back on failure, bumps `content_version` once, and supports one-step batch undo by backup restore. Studio, CLI, and JSON-RPC share the contract. Project/record format stays 2; protocol stays 1 with 41 methods and 13 capabilities. See `STAGE-11.md`.
 
+**Stage 12 — advanced development environment (complete).** Monaco 0.52 with locally bundled workers and Ren'Py/Python/JSON/Markdown/text modes; multi-file tabs, folding, bracket matching, search/replace, appearance settings, rebindable shortcuts, and per-model undo integrated with the global dirty guard. Offline Ren'Py/Python/JSON diagnostics plus installed-SDK lint, a project problems panel, go-to-definition, find-references, and generated-vs-authored relationships. Previewed, conflict-checked code change sets use one batch backup, atomic apply, rollback, persisted journals, and per-file or whole-set undo; only `custom/` is writable. Project/record format stays 2; protocol stays 1 with 53 methods and 17 capabilities. See `STAGE-12.md`.
+
 Each stage expands only after the previous loop is verified end to end. A broad shell with non-functional panels is explicitly out of scope.
 
 ## 12. Risks and mitigations
@@ -468,8 +470,18 @@ packages/core/owvn_core (Python 3.12)
 - `advanced.write` and `advanced.delete` are custom-only. Writes reject NUL bytes and oversize content, back up an existing file, and use the project lock plus atomic replace. Deletes back up first.
 - Custom-file backups participate in the normal backup list/restore path, and recovery snapshots include the `custom/` tree.
 - Generated `build/` output is never editable through Advanced Mode; ownership hashes still protect rebuilds from hand-edited generated files.
-- The Studio uses a line-numbered textarea, not Monaco. It does not implement syntax highlighting, full-text search, diff/fork, or a build-profile editor.
+- The Studio hosts Monaco 0.52 with locally bundled editor and JSON workers. Ren'Py, Python, JSON, Markdown, and plain-text modes share one model per open file, with line numbers, folding, bracket matching, auto-indent, search/replace, multi-file tabs, per-model undo, dirty tracking, configurable appearance, and rebindable shortcuts.
+- Generated files and structured `content/` JSON are read-only; `custom/` sources are editable. A file edited on disk after opening is refused with a stale `baseHash` (`-32013`) instead of being overwritten.
+- The workspace has an integrated problems list, go-to-definition, find-references, code search, fuzzy quick open, recent files, and generated-vs-authored relationships. Diagnostics come from the core's offline analyzers plus real Ren'Py lint.
 
+### Code change sets
+
+- `code.files` indexes `custom/`, `content/`, and `build/` with normalized relative paths, owner, language, size, SHA-256 revision, and editable flag. Symlinks and Windows junctions are refused.
+- `code.read`, `code.search`, `code.diagnostics`, `code.definitions`, `code.references`, and `code.relationships` are read-only. Diagnostics accept unsaved `overrides`, so the problems panel tracks the buffer rather than the disk.
+- `code.changes.preview` validates a complete in-memory replacement against the Pydantic models and the shared bundle validator. It returns per-file unified diffs, create/update/delete actions, before/after revisions, conflicts, and an opaque token held in sidecar memory (TTL 1800 s, at most 8, oldest-first eviction).
+- `code.changes.apply` rechecks every `baseHash` and the content version under the project lock, takes one batch backup under `.owvn/backups/<timestamp>-custom/`, writes a journal at `.owvn/change-sets/<name>.json`, then writes/deletes atomically. Any failure restores the backup and removes the journal.
+- `code.changes.undo` reverts one file or a named set after checking each current revision; a file edited after the set is reported as a conflict instead of being clobbered. Journals are read from disk, so undo survives a core restart. `code.changes.discard` drops an in-memory preview.
+- `advanced.write` remains the single-buffer save path and now enforces the same normalized SHA-256 revision check before its own backup and atomic replace.
 ### Protocol and extension contract
 
 - The transport remains line-delimited JSON-RPC 2.0 over child-process stdio; there is no localhost listener.
@@ -495,12 +507,13 @@ packages/core/owvn_core (Python 3.12)
 ### Studio verification
 
 - The production build is `vite build` plus `tsc` for Electron; there is no bundling of the Python sidecar.
-- `npm run smoke` drives a temporary copy of the sample through Electron, the real RPC core, core readiness, Advanced custom-file edit/create/check/delete, AI Writer navigation/failure/unknown-token paths, save/reopen, project audit, backup preview/restore, grouped search, refactor apply with a backup, one-step batch undo, negative authorization paths, protocol catalog, and compile (44 checks).
+- `npm run smoke` drives a temporary copy of the sample through Electron, the real RPC core, core readiness, the Monaco save/diff/preview/apply/revert lifecycle, create/rename/delete, code search, quick open, diagnostics/lint, a dialogue line-ID save/reopen, the unsaved-change guard, AI Writer navigation/failure/unknown-token paths, project audit, backup preview/restore, grouped search, refactor apply/undo, negative authorization paths, protocol catalog, and compile (50 checks).
 - `npm run test:history` and `npm run test:recovery` cover deterministic draft behavior; `npm run smoke:recovery` is the optional two-process forced-kill harness. The smoke harness and the real-SDK integration tests are the repeatable UI/engine gate.
 
 ### Deliberately absent
 
-- Plugin host, content-pack import/export, Monaco editor, project-wide search/refactor, diff/fork, and remote collaboration.
+- Plugin host, content-pack import/export, Monaco fork workflow, build-profile editor, embedded terminal, debugger, live reload, and remote collaboration.
+- Cascading stable-ID/`lineId`/reference rename; the code workspace reports those references as protected.
 - Streaming AI responses, model tool calls, embeddings/retrieval, prompt logging, and automatic scene wiring.
 - Arbitrary `.rpy` import into structured records, or editing generated `build/` output through the Studio.
 - Authenticode signing and auto-update.
