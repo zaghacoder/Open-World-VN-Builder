@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, session, shell } from "electron";
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -416,6 +416,7 @@ const runtime = resolveCoreRuntime();
 const repoRoot = runtime.root;
 const sidecar = new Sidecar(runtime);
 let mainWindow: BrowserWindow | null = null;
+let storageFlushTimer: ReturnType<typeof setInterval> | null = null;
 
 async function createWindow(): Promise<void> {
   const window = new BrowserWindow({
@@ -706,6 +707,13 @@ if (!primaryInstance) {
   });
 
   app.whenReady().then(async () => {
+    storageFlushTimer = setInterval(() => {
+      try {
+        session.defaultSession.flushStorageData();
+      } catch {
+        // Storage can be unavailable during shutdown; the next tick retries.
+      }
+    }, 2000);
     if (selfTestPath) {
       await runSelfTest(selfTestPath);
       return;
@@ -719,5 +727,9 @@ if (!primaryInstance) {
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();
   });
-  app.on("before-quit", () => sidecar.stop());
+  app.on("before-quit", () => {
+    if (storageFlushTimer) clearInterval(storageFlushTimer);
+    storageFlushTimer = null;
+    sidecar.stop();
+  });
 }

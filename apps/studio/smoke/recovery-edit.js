@@ -23,11 +23,11 @@ const setInput = (input, value) => {
   setter.call(input, value);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 };
-await waitFor(() => window.owvn && document.querySelector(".project-name"), "project shell", 30000);
+await waitFor(() => window.owvn && document.querySelector(".project-name"), "project shell", 180000);
 await clickText(".nav-item", "Dialogues");
-const graphNode = await waitFor(() => document.querySelector(".react-flow__node"), "dialogue graph");
+const graphNode = await waitFor(() => document.querySelector('.react-flow__node[data-id="n1"]'), "dialogue graph", 60000);
 graphNode.click();
-await waitFor(() => document.querySelector(".node-inspector"), "node inspector");
+await waitFor(() => document.querySelector(".node-inspector"), "node inspector", 60000);
 const label = [...document.querySelectorAll(".node-inspector label")].find((item) =>
   (item.textContent || "").includes("Localization ID")
 );

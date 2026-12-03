@@ -1,7 +1,7 @@
 OPEN WORLD VISUAL NOVEL BUILDER
 PROJECT STATUS REPORT
 
-Report date: 2026-12-01
+Report date: 2026-12-03
 Project root: D:\Ren'Py\Open World VN Builder
 Target engine: Ren'Py 8.5.3.26051504
 External SDK: D:\Descargas\Descargas\renpy-8.5.3-sdk
@@ -27,7 +27,7 @@ field is additive and needs no migration. The runtime save schema remains 1.
 The protocol remains version 1 with 36 methods and 12 capabilities;
 `localization-import` is additive.
 
-Final automated result: 197 pytest tests passed in 237.10 seconds with the
+Final automated result: 197 pytest tests passed in 102.73 seconds with the
 external Ren'Py SDK. The suite includes model, migration, compatibility,
 schema, validation, compiler, CLI, RPC, release-gate, branching-sample, and
 real-SDK integration tests. Ren'Py lint passes; the six always-generated suites
@@ -43,17 +43,20 @@ warnings; its compiled scene contains both merge labels and forward jumps.
 The Studio builds cleanly (TypeScript, Vite, Electron). The permanent Electron
 smoke harness passes 41 checks. Deterministic Node harnesses prove 100 undo and
 100 redo commands, coalescing/bounds, and recovery round-trip/isolation/
-invalidation/quota behavior. A two-process forced-kill harness is checked in
-but remains environment-sensitive on this memory-constrained host.
+invalidation/quota behavior. The two-process forced-kill harness passes:
+autosave is observed on disk, the draft and banner are restored after the hard
+kill, saving persists the recovered edit, and the banner clears. It remains
+environment-sensitive on low-memory hosts; the deterministic history/recovery
+harnesses are the default gate.
 
 `owvn doctor` reports 8 pass, 0 warn, 0 fail. Ruff passes. All 18 JSON Schemas
 are current. The 250-record benchmark measured 2643.2 ms load, 794.8 ms compile,
 and 0.1 ms validate with 0 errors.
 
-The Stage 8 unsigned Windows x64 release remains the packaging baseline. The
-installer was last rebuilt for Stage 9.1 and was not rebuilt for Stage 10; see
-section 5 for its size, SHA-256, and packaged smoke result. Authenticode
-signing, auto-update, and a clean-VM certification remain open.
+The Stage 10 unsigned Windows x64 release is the current packaging baseline. The
+installer was rebuilt for Stage 10; see section 5 for its size, SHA-256, and packaged
+smoke result. Authenticode signing, auto-update, and a clean-VM certification
+remain open.
 
 No files under D:\Ren'Py\You only live once were modified. The Ren'Py SDK
 remains external and untouched.
@@ -230,7 +233,7 @@ Python test suite:
   $env:RENPY_SDK='D:/Descargas/Descargas/renpy-8.5.3-sdk'
   ./.venv/Scripts/python.exe -m pytest -o addopts= -q
 
-  197 passed in 237.10s
+  197 passed in 102.73s
 
 Ruff:
 
@@ -315,13 +318,13 @@ Stage 10 draft harnesses:
   npm run test:recovery
   round trip, project isolation, invalid-version removal, quota safety passed
 
-Windows installer (Stage 9.1 baseline; not rebuilt for Stage 10):
+Windows installer (Stage 10 release, generated 2026-12-03T15:46Z):
 
   npm run dist
   apps/studio/release/OpenWorldVNBuilder-Setup-0.1.0.exe
-  size: 133,676,150 bytes
-  SHA-256: b879a915872ab05f9c68d52f31c932623cf5e8bdda5983c8bbfb7eef6c174cb9
-  sidecar SHA-256: b8ceecd720af93422d5a935313f7773be09a04e065e3b2b8715a4d5977038e7d
+  size: 133,693,788 bytes
+  SHA-256: 69fe7e2b32de89039c643dadaad5c95340028b8222202f12b84b3784d5686547
+   sidecar SHA-256: 26e8d506ddf0e941088fd3d0ca1b6666c7ef8ad06326dd500e2505af0f6871c3
 
 Packaged smoke:
 
@@ -329,6 +332,8 @@ Packaged smoke:
   project reopen, project validate, project compile, project audit.
   Frozen sidecar, packaged=true, Electron 45.5.0, Python 3.12.10,
   core version 0.1.0, 73 sidecar files.
+  Installer silent install, reinstall/upgrade, and uninstall passed; the
+  installed executable also passed the packaged self-test.
 
 ================================================================================
 6. SAMPLE AND FILE STATE
@@ -402,9 +407,10 @@ the sample. examples/harbor/custom/README.md is the only custom source.
 - Localization translates authored dialogue/choice text only, keyed by stable
   line IDs; no plural/gender grammar, machine translation, UI-string catalog,
   or animated language switch.
-- The two-process forced-kill harness is environment-sensitive on this
-  low-memory Windows host; deterministic history/recovery harnesses are the
-  default gate.
+- The two-process forced-kill harness passes on this host, including autosave
+ survival, restored draft/banner, recovered save, and banner clear. It remains
+ environment-sensitive on low-memory Windows hosts; deterministic
+ history/recovery harnesses are the default gate.
 - Layered sprites are static layer groups; there is no authored ATL timeline or
   visual compositor.
 - Advanced Mode has no Monaco, syntax highlighting, project-wide search/

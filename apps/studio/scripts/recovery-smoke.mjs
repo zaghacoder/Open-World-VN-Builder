@@ -25,10 +25,13 @@ fs.cpSync(sample, project, {
   filter: (source) => !skip.has(path.basename(source)),
 });
 
+const profile = path.join(runDir, "profile");
+fs.mkdirSync(profile, { recursive: true });
 const baseEnv = { ...process.env };
 delete baseEnv.ELECTRON_RUN_AS_NODE;
 delete baseEnv.OWVN_SCREENSHOT;
 delete baseEnv.OWVN_SCREENSHOT_DELAY;
+baseEnv.OWVN_USER_DATA_DIR = profile;
 baseEnv.OWVN_OPEN_PROJECT = project;
 
 const launch = (capture, resultPath) =>
@@ -43,12 +46,68 @@ const launch = (capture, resultPath) =>
   });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const logPath = path.join(profile, "studio.log");
+const waitForLog = async (marker, timeout = 120000) => {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (fs.existsSync(logPath)) {
+      const log = fs.readFileSync(logPath, "utf8");
+      if (log.includes(marker)) return;
+    }
+    await sleep(250);
+  }
+  throw new Error("Timed out waiting for " + marker + " in " + logPath);
+};
+const startAutosaveWatcher = (marker, timeout = 300000) => {
+  const storagePath = path.join(profile, "Local Storage", "leveldb");
+  const escapedStorage = storagePath.replaceAll("'", "''");
+  const escapedMarker = marker.replaceAll("'", "''");
+  const script = [
+    "$storage = '" + escapedStorage + "'",
+    "$marker = '" + escapedMarker + "'",
+    "$deadline = (Get-Date).AddMilliseconds(" + String(timeout) + ")",
+    "while ((Get-Date) -lt $deadline) {",
+    "  if (Test-Path $storage) {",
+    "    foreach ($file in Get-ChildItem $storage -File) {",
+    "      try {",
+    "        $stream = [IO.File]::Open($file.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))",
+    "        $reader = New-Object IO.StreamReader($stream, [Text.Encoding]::UTF8)",
+    "        $text = $reader.ReadToEnd()",
+    "        $reader.Dispose()",
+    "        $stream.Dispose()",
+    "        if ($text.Contains($marker)) { exit 0 }",
+    "      } catch {}",
+    "    }",
+    "  }",
+    "  Start-Sleep -Milliseconds 500",
+    "}",
+    "exit 1",
+  ].join("\n");
+  return spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
+    stdio: "ignore",
+  });
+};
 
 const editResult = path.join(runDir, "edit.json");
 const editing = launch("recovery-edit.js", editResult);
-await sleep(14000);
+const autosaveWatcher = startAutosaveWatcher("recovered_smoke_line");
+try {
+  await waitForLog("ready", 180000);
+  const watcherCode = await new Promise((resolve, reject) => {
+    autosaveWatcher.once("error", reject);
+    autosaveWatcher.once("exit", resolve);
+  });
+  if (watcherCode !== 0) throw new Error("The edit never reached local storage");
+} catch (error) {
+  spawnSync("taskkill", ["/pid", String(editing.pid), "/T", "/F"], { stdio: "ignore" });
+  autosaveWatcher.kill();
+  console.error("Recovery edit phase did not become ready:", error.message);
+  console.error("Temporary project kept at:", runDir);
+  process.exit(1);
+}
 spawnSync("taskkill", ["/pid", String(editing.pid), "/T", "/F"], { stdio: "ignore" });
-await sleep(5000);
+await sleep(15000);
+console.log("Crash-state edit observed in local storage; reopening.");
 
 const checkResult = path.join(runDir, "check.json");
 const checking = launch("recovery-check.js", checkResult);
@@ -56,7 +115,7 @@ let timedOut = false;
 const timer = setTimeout(() => {
   timedOut = true;
   spawnSync("taskkill", ["/pid", String(checking.pid), "/T", "/F"], { stdio: "ignore" });
-}, 60000);
+}, 300000);
 const code = await new Promise((resolve, reject) => {
   checking.once("error", reject);
   checking.once("exit", resolve);

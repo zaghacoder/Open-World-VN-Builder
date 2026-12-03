@@ -1,6 +1,6 @@
 # Open World Visual Novel Builder
 
-**Status: Stage 9.1 recursive logic complete; Stage 10 branching, undo/recovery, localization import, and benchmark verification complete. Stage 8 Windows packaging remains the release baseline.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, local-first AI dialogue drafting with explicit approval, and nested `all`/`any`/`not` conditions. Project format 2 and record schema 2 migrate v1 projects with backups. See `docs/STAGE-9.1.md` and `docs/adr/0002-recursive-logic-v2.md` for the new contract; `docs/STAGE-8.md` remains the packaging evidence.
+**Status: Stage 10 complete: branching, undo/recovery, localization import, and benchmark verification. Stage 10 Windows packaging is the current release baseline.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, local-first AI dialogue drafting with explicit approval, and nested `all`/`any`/`not` conditions. Project format 2 and record schema 2 migrate v1 projects with backups. See `docs/STAGE-10.md` for the current contract and release evidence; `docs/adr/0002-recursive-logic-v2.md` covers recursive logic and `docs/STAGE-8.md` remains the packaging foundation.
 
 ## What works
 
@@ -163,7 +163,7 @@ The example at `examples\harbor` contains the complete reference world/presentat
 
 ## Known limits
 
-- Stages 1–9.1 are a working vertical slice, not full Ren'Py coverage. The page inventory is being read incrementally; no full-coverage claim is made.
+- Stages 1–10 are a working vertical slice, not full Ren'Py coverage. The page inventory is being read incrementally; no full-coverage claim is made.
 - Scene steps with outcomes can branch forward to later steps or terminal paths; backward/cyclic targets are rejected. Conditions are recursive `all`/`any`/`not` groups (Stage 9.1).
 - Regions are labels on locations, not separate records. The map graph follows authored connections; there is no pathfinding or diagonal movement.
 - NPC presence comes from schedules. A character with no schedule is treated as present for encounter checks.

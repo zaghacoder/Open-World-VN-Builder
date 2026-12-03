@@ -1,8 +1,8 @@
 # Stage 10 — Branching, recovery, localization, and scale
 
-**Status:** complete for the focused Stage 10 scope. Stage 8 remains the unsigned
-Windows x64 release baseline. Project format **2**, record schema **2**, runtime
-save schema **1**, and protocol version **1** are unchanged.
+**Status:** complete for the focused Stage 10 scope. Stage 10 rebuilt the
+unsigned Windows x64 release; see section 4. Project format **2**, record schema
+**2**, runtime save schema **1**, and protocol version **1** are unchanged.
 
 ## Scope delivered
 
@@ -72,14 +72,18 @@ outcome that targets it.
   project root + entity kind. A recovery banner applies the draft, and saving
   or discarding clears the entry.
 - A two-process forced-kill harness is checked in as
-  `apps/studio/scripts/recovery-smoke.mjs`. The faster deterministic harnesses
+  `apps/studio/scripts/recovery-smoke.mjs`. It waits for the autosave key to
+ reach the locked LevelDB log before killing Electron. The faster deterministic
+ harnesses
   `test:history` and `test:recovery` cover the 100-edit stack, coalescing,
   bounds, recovery round trip, project isolation, invalidation, and quota
   failure.
 
 The two-process harness is intentionally separate because it kills Electron
 with `taskkill /T /F`; Chromium's network service can be unstable on a
-memory-constrained host. It is not part of the default smoke gate.
+memory-constrained host. The full forced-kill path now passes: autosave reaches local
+storage, the draft is restored after a hard kill, saving persists it, and the
+banner clears. The deterministic harnesses remain the fast gate.
 
 ### 3. Localization import with preview and diff
 
@@ -122,13 +126,22 @@ the current language catalog. The old export-only button was removed.
 
 Final verification for this baseline:
 
-- **197 pytest tests passed** in 237.10 s with the external Ren'Py 8.5.3 SDK.
+- **197 pytest tests passed** in 102.73 s with the external Ren'Py 8.5.3 SDK.
 - Ruff: clean.
 - Schemas: all 18 checked-in JSON Schemas current; schema tests pass.
 - Ren'Py lint: clean; six generated suites pass on Ren'Py 8.5.3.26051504.
 - Studio: TypeScript/Vite/Electron build clean; 41-check authoring smoke passes.
 - History smoke: 100 undo + 100 redo, coalescing, and limit behavior pass.
 - Recovery unit smoke: round trip, project isolation, invalidation, quota safety.
+- Stage 10 installer rebuilt: `OpenWorldVNBuilder-Setup-0.1.0.exe`,
+  133,693,788 bytes, SHA-256
+  `69fe7e2b32de89039c643dadaad5c95340028b8222202f12b84b3784d5686547`.
+- Packaged self-test passed: window, renderer, core handshake, create, reopen,
+  validate, compile, and audit; frozen sidecar, `packaged=true`, Electron
+  45.5.0, Python 3.12.10.
+- Installer install, reinstall/upgrade, and silent uninstall passed on the
+  Windows 11 x64 host; the installed executable passed the packaged self-test
+  from its installation directory.
 - Branching sample: validation clean, lint clean, tests pass, no unreachable steps.
 - `owvn doctor`: 8 pass, 0 warn, 0 fail.
 
@@ -153,9 +166,9 @@ Final verification for this baseline:
   dialogue/choice text, not UI strings.
 - Project-wide search/refactor (P1) is deferred. Advanced Mode still has no
   Monaco, syntax highlighting, full-text search, diff/fork, or build profiles.
-- The two-process forced-kill harness is environment-sensitive on low-memory
-  Windows hosts; the deterministic history/recovery harnesses are the default
-  gate.
+- The two-process forced-kill harness passes on this host but is
+ environment-sensitive on low-memory Windows hosts; the deterministic
+ history/recovery harnesses are the default gate.
 - Plugins/content packs, autonomous AI expansion, shops/pathfinding/animation,
   typed custom actions/triggers, and the asset pipeline remain deferred.
 

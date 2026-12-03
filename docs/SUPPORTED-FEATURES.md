@@ -2,7 +2,7 @@
 
 **Product version:** 0.1.0  
 **Engine target:** Ren'Py 8.5.3 (exact; the SDK is external)  
-**Status:** Stage 8 release engineering complete for an unsigned Windows x64 build. Packaging is implemented; Authenticode signing is not.
+**Status:** Stage 10 complete for an unsigned Windows x64 build. Packaging is implemented; Authenticode signing is not.
 
 This page is the support boundary for the current build. It is deliberately narrower than the long-term architecture proposal. If a behavior is not listed here, treat it as unsupported until a stage document says otherwise.
 
@@ -203,7 +203,7 @@ narrator lines with a warning. Providers are described further in
 - Shops, negotiation, pathfinding, diagonal movement, branching scene timelines, or sprite animation editing.
 - Translation import/application.
 - In-process untrusted plugins and content-pack import/export. The versioned extension contract exists, but the plugin host does not.
-- Authenticode signing, auto-update, a clean-VM certification, and non-Windows installers. The Stage 8 installer is unsigned and Windows x64 only.
+- Authenticode signing, auto-update, a clean-VM certification, and non-Windows installers. The Stage 10 installer is unsigned and Windows x64 only.
 - AI streaming, tool calling, embeddings/retrieval, automatic scene wiring, or generated choices.
 - A full visual compositor for sprite layers.
 

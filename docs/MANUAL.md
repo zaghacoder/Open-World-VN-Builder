@@ -1,6 +1,6 @@
 # Open World VN Builder — user manual
 
-This manual covers the shipped Stage 8 Studio and headless CLI for Ren'Py 8.5.3. For the exact support boundary, read `docs/SUPPORTED-FEATURES.md`; for release and installer evidence, read `docs/STAGE-8.md`.
+This manual covers the shipped Stage 10 Studio and headless CLI for Ren'Py 8.5.3. For the exact support boundary, read `docs/SUPPORTED-FEATURES.md`; for release and installer evidence, read `docs/STAGE-10.md`.
 
 ## 1. Requirements
 
@@ -386,7 +386,7 @@ npm run pack
 npm run smoke:packaged
 ```
 
-`npm run smoke` performs 40 checks, including keyboard skip/dialog behavior, core readiness, AI Writer navigation/failure paths, the unsaved-change guard, audit, backup preview, and negative RPC paths. `npm run smoke:packaged` launches the frozen, packaged app and checks the window, renderer, core handshake, project create/reopen/validate/compile/audit, startup log, and frozen mode. Build the installer with `npm run dist`; see `docs/STAGE-8.md` for the install/upgrade/uninstall and checksum procedure.
+`npm run smoke` performs 41 checks, including keyboard skip/dialog behavior, core readiness, AI Writer navigation/failure paths, recursive conditions, localization line IDs, the unsaved-change guard, audit, backup preview/restore, and negative RPC paths. `npm run smoke:packaged` launches the frozen, packaged app and checks the window, renderer, core handshake, project create/reopen/validate/compile/audit, startup log, and frozen mode. Build the installer with `npm run dist`; see `docs/STAGE-10.md` for the current install/upgrade/uninstall and checksum evidence.
 
 Run lint and the SDK-independent suite with:
 

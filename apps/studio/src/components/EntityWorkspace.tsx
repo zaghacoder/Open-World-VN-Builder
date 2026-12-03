@@ -947,6 +947,7 @@ export default function EntityWorkspace({
   const [recovery, setRecovery] = useState<RecoveryEntry | null>(null);
   const draftRef = useRef<ProjectRecord | null>(draft);
   const dirtyRef = useRef(false);
+  const recoveryRef = useRef<RecoveryEntry | null>(null);
   const historyRef = useRef(new DraftHistory<ProjectRecord>());
 
   const replaceDraft = (next: ProjectRecord | null, resetHistory = false) => {
@@ -977,6 +978,7 @@ export default function EntityWorkspace({
     setError(null);
     setIssues([]);
     setSelectedNode(null);
+    recoveryRef.current = null;
     setRecovery(null);
     historyRef.current.clear();
     setHistoryTick((value) => value + 1);
@@ -985,6 +987,7 @@ export default function EntityWorkspace({
       setSelectedId(recovered.id);
       replaceDraft(clone(recovered.draft));
       setIsNew(recovered.isNew);
+      recoveryRef.current = recovered;
       setRecovery(recovered);
       return;
     }
@@ -995,7 +998,7 @@ export default function EntityWorkspace({
   }, [kind, snapshot.root]);
 
   useEffect(() => {
-    if (!selectedId || isNew || recovery) return;
+    if (!selectedId || isNew || recovery || recoveryRef.current) return;
     if (dirtyRef.current) return;
     const latest = snapshot.entities[kind]?.find((record) => record.id === selectedId);
     if (latest) replaceDraft(clone(latest));
@@ -1021,7 +1024,9 @@ export default function EntityWorkspace({
   useEffect(() => {
     if (!draft) return;
     if (!dirty) {
-      clearRecovery(snapshot.root, kind);
+ if (recovery || recoveryRef.current) return;
+      recoveryRef.current = null;
+    clearRecovery(snapshot.root, kind);
       return;
     }
     const timer = window.setTimeout(() => {
@@ -1036,7 +1041,7 @@ export default function EntityWorkspace({
       });
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [draft, dirty, isNew, kind, snapshot.root]);
+  }, [draft, dirty, isNew, kind, recovery, snapshot.root]);
 
   const undo = () => {
     const current = draftRef.current;
@@ -1078,6 +1083,7 @@ export default function EntityWorkspace({
   const canRedo = historyRef.current.canRedo();
 
   const leaveDraft = () => {
+    recoveryRef.current = null;
     clearRecovery(snapshot.root, kind);
     setRecovery(null);
   };
@@ -1122,7 +1128,8 @@ export default function EntityWorkspace({
       setIsNew(false);
       const saved = next.entities[kind]?.find((item) => item.id === record.id);
       replaceDraft(clone(saved || record), true);
-      clearRecovery(snapshot.root, kind);
+      recoveryRef.current = null;
+    clearRecovery(snapshot.root, kind);
       setRecovery(null);
       notify(KIND_SINGULAR[kind] + " saved");
     } catch (caught) {
@@ -1151,7 +1158,8 @@ export default function EntityWorkspace({
       const first = next.entities[kind]?.[0] || null;
       setSelectedId(first?.id || null);
       replaceDraft(first ? clone(first) : null, true);
-      clearRecovery(snapshot.root, kind);
+      recoveryRef.current = null;
+    clearRecovery(snapshot.root, kind);
       setRecovery(null);
       setIsNew(false);
       notify(KIND_SINGULAR[kind] + " deleted");
@@ -1242,7 +1250,8 @@ export default function EntityWorkspace({
                   className="button small"
                   type="button"
                   onClick={() => {
-                    clearRecovery(snapshot.root, kind);
+                    recoveryRef.current = null;
+    clearRecovery(snapshot.root, kind);
                     setRecovery(null);
                     const latest = selectedId
                       ? snapshot.entities[kind]?.find((item) => item.id === selectedId)
