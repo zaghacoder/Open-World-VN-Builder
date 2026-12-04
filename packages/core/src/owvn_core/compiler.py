@@ -153,6 +153,16 @@ def _py_literal(value: Any) -> str:
         return repr(value)
     if isinstance(value, str):
         return repr(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(_py_literal(item) for item in value) + "]"
+    if isinstance(value, dict):
+        return (
+            "{ "
+            + ", ".join(
+                f"{_py_literal(key)}: {_py_literal(item)}" for key, item in value.items()
+            )
+            + " }"
+        )
     raise CompileError(f"Unsupported value in generated Python: {value!r}")
 
 
@@ -228,7 +238,7 @@ def _render_effects(node: DialogueNode, indent: str = "    ") -> list[str]:
 
 
 def _condition_json(conditions) -> str:
-    return json.dumps(dump(conditions), ensure_ascii=False, sort_keys=True)
+    return _py_literal(json.loads(json.dumps(dump(conditions), ensure_ascii=False, sort_keys=True)))
 
 
 def _dialogue_nodes(dialogue: Dialogue) -> dict[str, DialogueNode]:

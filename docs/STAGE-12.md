@@ -252,17 +252,21 @@ npm run smoke:packaged
   `release/win-unpacked` with the frozen sidecar, `packaged=true`, Electron
   45.5.0, and Python 3.12.10.
 - Windows x64 installer (Stage 12), `OpenWorldVNBuilder-Setup-0.1.0.exe`:
-  134,462,064 bytes, SHA-256
-  `cc721f0e965a789b9c76809ebc2238389a119e222a2eeb5864317f755e87009a`;
-  blockmap 141,425 bytes, SHA-256
-  `d4c47cc0d6233f998f64c1e3e9e88417f470a070f6c79cab9fcdeb46ef1ad0da`;
-  frozen sidecar 5,223,219 bytes, 74 files, 30,370,365 bytes, SHA-256
-  `0f1e129badbffaf6d29b069079870be70a4a80e4b0d90a95877ff9707b81b95a`.
+  134,463,180 bytes, SHA-256
+  `29717dcd47f61014913a6493179074cfb33da1999b0a59ebca9daac6279f7aeb`;
+  blockmap 141,407 bytes, SHA-256
+  `dcdf27a6b52b9936766850d79fc6307df89e7f0505e1927b1b02b65ea917e2d8`;
+  frozen sidecar 73 files, 29.0 MiB, SHA-256
+  `fa317a16b19f38c68ac7f476e819c960ee094b83330beb3a45bdac0cb83ae148`.
 - Installer lifecycle on this Windows 11 x64 host: silent install to a fresh
   directory, packaged self-test, reinstall, packaged self-test again, and
-  silent uninstall all exited 0; the target was removed.
-- Electron smoke covered the source build and the installed executable;
-  offline Monaco workers loaded under the packaged CSP.
+  silent uninstall all exited 0; the target was removed. This lifecycle was
+  recorded on the preceding Stage 12 build; installer code and NSIS config are
+  unchanged.
+- The artifact was rebuilt after the condition-literal fix and the packaged
+  self-test passed against the new unpacked build. Electron smoke covered the
+  source build and the installed executable; offline Monaco workers loaded
+  under the packaged CSP.
 
 ## Artifact
 
@@ -297,6 +301,18 @@ npm run smoke:packaged
 - Undo of a change set is per project session journal; it is not an infinite
   editor history across files (Monaco undo is per model).
 - No terminal, debugger, live reload, or plugin integration.
+
+## Experiment follow-up
+
+A 14-day recreation (`GameOfLife-8.5.3/owvn-recreation`) exercised generated
+conditions across a long hub loop and found one compiler defect: JSON-style
+`true`/`false` were emitted as bare Python names in `.rpy` condition expressions,
+so a finale choice with `"value": true` failed at runtime with
+`NameError: name 'true' is not defined`. Conditions are now rendered as Python
+literals (`True`/`False`, recursively for lists and dictionaries), and
+`test_conditional_choice_is_generated` asserts the new output. The recreation's
+six suites pass, real Ren'Py lint passes, and its report records the maturity
+verdict and remaining custom-layer requirements.
 
 ## Commands
 

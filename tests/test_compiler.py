@@ -241,7 +241,8 @@ def test_conditional_choice_is_generated(store) -> None:
         encoding="utf-8"
     )
     assert "if owvn_conditions_met(" in text
-    assert '"variable": "harbor_visits"' in text
+    assert "'variable': 'harbor_visits'" in text
+    assert "'value': 1" in text
 
 
 def test_recursive_conditions_are_generated_for_every_gate_site(store) -> None:
@@ -282,9 +283,9 @@ def test_recursive_conditions_are_generated_for_every_gate_site(store) -> None:
         encoding="utf-8"
     )
     for text in (dialogue, scenes):
-        assert '"type": "any"' in text
-        assert '"type": "not"' in text
-        assert '"children"' in text
+        assert "'type': 'any'" in text
+        assert "'type': 'not'" in text
+        assert "'children'" in text
 
     expected = expression.model_dump(mode="json", by_alias=True, exclude_none=True)
     for filename, collection in (

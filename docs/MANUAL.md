@@ -1,11 +1,11 @@
 # Open World VN Builder — user manual
 
-This manual covers the shipped Stage 10 Studio and headless CLI for Ren'Py 8.5.3. For the exact support boundary, read `docs/SUPPORTED-FEATURES.md`; for release and installer evidence, read `docs/STAGE-10.md`.
+This manual covers the shipped Stage 12 Studio and headless CLI for Ren'Py 8.5.3. For the exact support boundary, read `docs/SUPPORTED-FEATURES.md`; for Stage 12 evidence read `docs/STAGE-12.md`, and for the install/upgrade/uninstall baseline read `docs/STAGE-10.md`.
 
 ## 1. Requirements
 
 - Windows 10/11 x64 (the current release target).
-- Installed release: no Python or Node.js installation is required. Development/packaging from source needs Python 3.12 and Node.js 22.12+.
+- Installed release: no Python or Node.js installation is required. Development/packaging from source needs Python 3.12+ and Node.js 22.12+.
 - An external Ren'Py **8.5.3** SDK. The SDK is never copied into a project or modified.
 - No separate Ren'Py install is needed to create, validate, compile, or audit a project. Lint, generated tests, and launch need the SDK.
 - Optional AI drafting needs an OpenAI-compatible endpoint. A local KoboldCpp, llama.cpp, LM Studio, or Ollama server is recommended; no model is bundled.
@@ -79,7 +79,7 @@ Use **Open** to choose an existing OWVN folder. A folder is an OWVN project when
 | Build & test | SDK path, compile, lint, generated Ren'Py suites, launch, backups |
 | Advanced | Read-only view of generated, authored JSON, and `custom/` files |
 
-All normal edits are through forms. No Ren'Py or Python knowledge is needed in Assisted Mode.
+All normal edits are through forms. No Ren'Py or Python knowledge is needed in Assisted Mode. Stage 12 adds a code workspace for hand-written Ren'Py under `custom/`; `content/` and `build/` remain read-only there.
 
 ## 4. Authoring workflow
 
@@ -271,7 +271,9 @@ Restoring an old backup is a full-file restore, not a merge. It can also revert 
 - `content/` — structured authored JSON, read-only in Advanced Mode (edit it through the entity workspaces).
 - `custom/` — hand-written Ren'Py, Python, JSON, Markdown, and text, editable in the Studio.
 
-To edit custom code, select a file under **Advanced → custom**. The editor provides line numbers, unsaved-change warnings, `Ctrl+S`, reload, create, and delete. **Check with Ren'Py** saves the current file, compiles, runs lint, and lists diagnostics with file and line. Creating a file requires one of `.rpy`, `.py`, `.json`, `.md`, or `.txt`; the 512 KB limit applies.
+**Advanced → Code** is the Stage 12 code workspace. Select a file under **custom** to open it in Monaco. The editor provides line numbers, folding, bracket matching, search/replace, multi-file tabs, per-file and global dirty state, undo/redo, and `Ctrl+S`. It also provides offline Ren'Py/Python/JSON/Markdown diagnostics, go-to-definition, find-references, project-wide code search, quick open, recent files, and authored-vs-generated badges. **Check with Ren'Py** saves the current file, compiles, runs real Ren'Py lint, and lists diagnostics with file and line. Creating a file requires one of `.rpy`, `.py`, `.json`, `.md`, or `.txt`; the 512 KB limit applies.
+
+Code changes go through the change-set pipeline. **Preview changes** shows a unified diff per file and flags stale revisions; **Apply** writes only after validating the path, the 512 KB limit, and the `baseHash`, and backs up each previous version atomically. A change set can be reverted as a whole or file by file. The journal lives under `.owvn/change-sets/` and is limited to 4 MB per batch. Ren'Py syntax errors block apply; warnings do not.
 
 Put hand-written Ren'Py files in the project's `custom/` directory. They are copied into the build. Do not edit files under `build/` directly; builds are generated and ownership-hashed. If a generated file was edited by hand, the build stops rather than silently replacing it. Use **Compile with force** only when you intend to discard that edit.
 
@@ -426,7 +428,7 @@ npm run dist
 npm run smoke:packaged
 ```
 
-`npm run smoke` performs 44 checks, including keyboard skip/dialog behavior, core readiness, AI Writer navigation/failure paths, recursive conditions, localization line IDs, the unsaved-change guard, audit, backup preview/restore, grouped search results, refactor apply with a backup, one-step refactor undo, and negative RPC paths. `npm run smoke:packaged` launches the frozen, packaged app and checks the window, renderer, core handshake, project create/reopen, search, refactor preview/apply/batch restore, validate, compile, audit, startup log, and frozen mode. Build the installer with `npm run dist`; see `docs/STAGE-11.md` for Stage 11 checksums and evidence and `docs/STAGE-10.md` for the install/upgrade/uninstall baseline.
+`npm run smoke` performs 50 checks, including keyboard skip/dialog behavior, core readiness, AI Writer navigation/failure paths, recursive conditions, localization line IDs, the unsaved-change guard, audit, backup preview/restore, grouped search results, refactor apply with a backup, one-step refactor undo, and negative RPC paths. `npm run smoke:packaged` launches the frozen, packaged app and checks the window, renderer, core handshake, project create/reopen, search, refactor preview/apply/batch restore, validate, compile, audit, startup log, and frozen mode. Build the installer with `npm run dist`; see `docs/STAGE-11.md` for Stage 11 checksums and evidence and `docs/STAGE-10.md` for the install/upgrade/uninstall baseline.
 
 Run lint and the SDK-independent suite with:
 
