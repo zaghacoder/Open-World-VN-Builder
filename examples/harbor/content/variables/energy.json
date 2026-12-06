@@ -1,0 +1,18 @@
+{
+  "description": "How much work the player can still do before resting.",
+  "extensions": {},
+  "id": "energy",
+  "initial": 6,
+  "maximum": 10,
+  "minimum": 0,
+  "name": "Energy",
+  "options": [],
+  "schemaVersion": 2,
+  "scope": "player",
+  "tags": [
+    "starter",
+    "state",
+    "gameplay"
+  ],
+  "type": "int"
+}

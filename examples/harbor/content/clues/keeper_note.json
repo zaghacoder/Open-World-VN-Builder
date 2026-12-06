@@ -1,0 +1,15 @@
+{
+  "id": "keeper_note",
+  "schemaVersion": 2,
+  "name": "The Keeper's Note",
+  "description": "A hurried note hidden inside the lantern: the light was never meant to go out.",
+  "tags": [
+    "starter",
+    "clue"
+  ],
+  "extensions": {},
+  "category": "The Keeper",
+  "order": 20,
+  "hidden": false,
+  "initial": false
+}

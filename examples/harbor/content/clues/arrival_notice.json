@@ -1,0 +1,15 @@
+{
+  "id": "arrival_notice",
+  "schemaVersion": 2,
+  "name": "A Notice in Every Window",
+  "description": "The same handbill hangs in every window: the harbor is looking for a keeper.",
+  "tags": [
+    "starter",
+    "clue"
+  ],
+  "extensions": {},
+  "category": "Arrival",
+  "order": 0,
+  "hidden": false,
+  "initial": true
+}

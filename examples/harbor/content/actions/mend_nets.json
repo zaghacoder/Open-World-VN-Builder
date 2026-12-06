@@ -1,0 +1,41 @@
+{
+  "id": "mend_nets",
+  "schemaVersion": 2,
+  "name": "Mend the Nets",
+  "description": "Patch the storm-torn nets for the morning fleet.",
+  "tags": [
+    "starter",
+    "action",
+    "work"
+  ],
+  "extensions": {},
+  "locations": [
+    "harbor"
+  ],
+  "category": "Work",
+  "order": 20,
+  "hidden": false,
+  "effects": [
+    {
+      "type": "change_money",
+      "value": 8,
+      "quantity": 1
+    }
+  ],
+  "cost": {
+    "minutes": 120,
+    "money": 0,
+    "variables": [
+      {
+        "variable": "energy",
+        "amount": 2
+      }
+    ],
+    "items": []
+  },
+  "resultText": "The fleet pays for the repair. Your hands ache, but the nets hold.",
+  "lockedText": "You need more energy to work the nets.",
+  "once": false,
+  "oncePerDay": true,
+  "cooldownMinutes": 0
+}

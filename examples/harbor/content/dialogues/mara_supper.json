@@ -1,0 +1,52 @@
+{
+  "description": "A short conversation after sharing a meal with Mara.",
+  "entry": "n1",
+  "extensions": {},
+  "id": "mara_supper",
+  "name": "Supper with Mara",
+  "nodes": [
+    {
+      "choices": [],
+      "effects": [],
+      "id": "n1",
+      "next": "n2",
+      "speaker": "mara",
+      "sprite": {
+        "action": "show",
+        "attributes": [
+          "happy"
+        ],
+        "sprite": "mara_harbor"
+      },
+      "text": "You listen better than the last keeper did.",
+      "type": "say"
+    },
+    {
+      "choices": [],
+      "effects": [],
+      "id": "n2",
+      "next": "n3",
+      "speaker": "mara",
+      "sprite": {
+        "action": "show",
+        "attributes": [
+          "neutral"
+        ],
+        "sprite": "mara_harbor"
+      },
+      "text": "The light needs someone who notices small things.",
+      "type": "say"
+    },
+    {
+      "choices": [],
+      "effects": [],
+      "id": "n3",
+      "type": "end"
+    }
+  ],
+  "schemaVersion": 2,
+  "tags": [
+    "starter",
+    "action-dialogue"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "share_a_meal",
+  "schemaVersion": 2,
+  "name": "Share a Meal",
+  "description": "Sit with Mara and trade what you have learned.",
+  "tags": [
+    "starter",
+    "action",
+    "social"
+  ],
+  "extensions": {},
+  "locations": [
+    "harbor"
+  ],
+  "category": "Social",
+  "order": 30,
+  "hidden": false,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "clue",
+        "clue": "harbor_ledger",
+        "op": "=="
+      }
+    ]
+  },
+  "effects": [
+    {
+      "type": "change_relationship",
+      "value": 1,
+      "quantity": 1,
+      "character": "mara",
+      "dimension": "trust"
+    }
+  ],
+  "cost": {
+    "minutes": 45,
+    "money": 2,
+    "variables": [],
+    "items": []
+  },
+  "resultText": "Mara talks until the plates are cold. Some of the fog goes out of her voice.",
+  "lockedText": "Mara is still a stranger. Learn something about the harbor first.",
+  "dialogue": "mara_supper",
+  "once": false,
+  "oncePerDay": true,
+  "cooldownMinutes": 0
+}

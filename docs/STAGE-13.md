@@ -224,8 +224,10 @@ The stage was checked with the real SDK, not only the Python model:
   migration.
 - Generated `owvn_gameplay` and `owvn_gameplay_ui` suites pass through the real
   SDK; the UI suite drives the action hub and Evidence screen.
-- The Harbor sample includes an action, an evidence clue, and an enabled day
-  cycle while remaining source-only.
+- The Harbor sample remains source-only. Stage 13.1 expands it to five actions,
+  four clues, energy/money/item/clue gating, cooldowns, action dialogue, and a
+  fourteen-day day cycle, with a real-SDK loop regression; see
+  `STAGE-13.1.md`.
 
 ## Deliberate limits
 

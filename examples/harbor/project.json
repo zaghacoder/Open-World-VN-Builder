@@ -1,5 +1,5 @@
 {
-  "contentVersion": 31,
+  "contentVersion": 32,
   "createdWith": "0.1.0",
   "engine": {
     "name": "renpy",
@@ -19,7 +19,14 @@
     "dayCycle": {
       "enabled": true,
       "wakeMinute": 420,
-      "maxDay": null
+      "maxDay": 14,
+      "dailyEffects": [
+        {
+          "type": "set_variable",
+          "variable": "energy",
+          "value": 10
+        }
+      ]
     },
     "defaultLanguage": "en",
     "developer": true,

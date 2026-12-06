@@ -1,6 +1,6 @@
 # Open World Visual Novel Builder
 
-**Status: Stage 13 complete in source: a native gameplay kernel with declarative actions, costs, requirements, evidence clues, an optional day cycle, generated action/evidence screens, and atomic rollback. The Stage 12 Windows packaging remains the current release baseline.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, local-first AI dialogue drafting with explicit approval, project-wide previewed refactoring, and nested `all`/`any`/`not` conditions. Project format 2 and record schema 2 migrate v1 projects with backups. See `docs/STAGE-13.md` for the gameplay kernel, `docs/STAGE-12.md` for the code workspace and release evidence; `docs/adr/0002-recursive-logic-v2.md` covers recursive logic and `docs/STAGE-8.md` remains the packaging foundation.
+**Status: Stage 13 complete: a native gameplay kernel with declarative actions, costs, requirements, evidence clues, an optional day cycle, generated action/evidence screens, and atomic rollback. Stage 13.1 adds a tested fourteen-day Harbor gameplay loop and refreshes the unsigned Windows x64 build, which is the current release baseline.** A desktop studio, a tested headless core, and a reusable Ren'Py 8.5.3 runtime. A small game can be authored, validated, compiled, linted, tested, and played — with dialogue, scenes, endings, map travel, a calendar clock, schedules, encounters, economy, relationships, a theme system, layered sprites, audio, transitions, accessibility controls, an asset pipeline, structured diagnostics, validated backup recovery, a guarded editor for hand-written Ren'Py/Python, local-first AI dialogue drafting with explicit approval, project-wide previewed refactoring, and nested `all`/`any`/`not` conditions. Project format 2 and record schema 2 migrate v1 projects with backups. See `docs/STAGE-13.md` for the gameplay kernel, `docs/STAGE-13.1.md` for the native-loop and release evidence, `docs/STAGE-12.md` for the code workspace; `docs/adr/0002-recursive-logic-v2.md` covers recursive logic and `docs/STAGE-8.md` remains the packaging foundation.
 
 ## What works
 
@@ -113,7 +113,7 @@ npm start
 
 The studio finds the repository virtual environment automatically. In development, set `OWVN_PYTHON` to use a different Python interpreter; packaged builds ignore that override. The Ren'Py SDK path is entered in **Build & test** and stored locally, not in the project.
 
-The example at `examples\harbor` contains the complete reference world/presentation sample: one character, two connected map locations, one variable, three dialogues, a start event, a daily NPC schedule, a one-time encounter, a fetch quest with a completed outcome, a starting lantern, a relationship dimension, one scene timeline, one conditional ending, one layered sprite, a "Harbor Nocturne" theme, and 14 presentation assets (10 images, 3 audio, 1 font). It opens at the scene and starts at the harbor on Monday at 08:00 with $12. `examples\branching` is the Stage 10 branch/merge sample: one scene with two forward merge points (`crossing`, `finale`), three ending records, conditional outcomes, and no unreachable steps.
+The example at `examples\harbor` contains the complete reference world/presentation/gameplay sample: one character, two connected map locations, three variables, four dialogues, five actions, four evidence clues, a start event, a daily NPC schedule, a one-time encounter, a fetch quest with a completed outcome, a starting lantern, a relationship dimension, one scene timeline, one conditional ending, one layered sprite, a "Harbor Nocturne" theme, and 14 presentation assets (10 images, 3 audio, 1 font). Its native action loop spends energy and money, gates a repair on a discovered clue and an item, supports once-per-day and cooldown work, resets energy at midnight, and ends after Day 14. It opens at the scene and starts at the harbor on Monday at 08:00 with $12. `examples\branching` is the Stage 10 branch/merge sample: one scene with two forward merge points (`crossing`, `finale`), three ending records, conditional outcomes, and no unreachable steps.
 
 ## Layout
 
@@ -134,6 +134,8 @@ The example at `examples\harbor` contains the complete reference world/presentat
 
 ## Documents
 
+- `docs/STAGE-13.1.md` — native gameplay breadth, fourteen-day Harbor loop, harness robustness, verification, and limits.
+- `docs/STAGE-13.md` — gameplay kernel contract, semantics, verification, and limits.
 - `docs/STAGE-12.md` — Monaco code workspace, diagnostics/navigation, change-set contract, verification, and limits.
 - `docs/STAGE-11.md` — project-wide search/refactor contract, verification, and limits.
 - `docs/STAGE-10.md` — branching, undo/recovery, localization import, benchmark, verification, and limits.

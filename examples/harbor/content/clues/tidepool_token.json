@@ -1,0 +1,15 @@
+{
+  "id": "tidepool_token",
+  "schemaVersion": 2,
+  "name": "Brass Tidepool Token",
+  "description": "A salt-worn token stamped with the lighthouse mark.",
+  "tags": [
+    "starter",
+    "clue"
+  ],
+  "extensions": {},
+  "category": "The Keeper",
+  "order": 10,
+  "hidden": false,
+  "initial": false
+}

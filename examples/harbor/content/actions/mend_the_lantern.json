@@ -1,0 +1,68 @@
+{
+  "id": "mend_the_lantern",
+  "schemaVersion": 2,
+  "name": "Mend the Lantern",
+  "description": "Fit the tidepool token into the lantern's worn brass housing.",
+  "tags": [
+    "starter",
+    "action",
+    "work"
+  ],
+  "extensions": {},
+  "locations": [
+    "harbor"
+  ],
+  "category": "Work",
+  "order": 40,
+  "hidden": false,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "clue",
+        "clue": "tidepool_token",
+        "op": "=="
+      },
+      {
+        "type": "item",
+        "item": "lantern",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "type": "variable",
+        "variable": "lantern_fixed",
+        "op": "==",
+        "value": false
+      }
+    ]
+  },
+  "effects": [
+    {
+      "type": "set_variable",
+      "variable": "lantern_fixed",
+      "value": true
+    },
+    {
+      "type": "discover_clue",
+      "clue": "keeper_note",
+      "quantity": 1
+    }
+  ],
+  "cost": {
+    "minutes": 30,
+    "money": 0,
+    "variables": [
+      {
+        "variable": "energy",
+        "amount": 1
+      }
+    ],
+    "items": []
+  },
+  "resultText": "The lantern catches. A folded note slips from beneath the housing.",
+  "lockedText": "You still need the token and the storm lantern.",
+  "once": true,
+  "oncePerDay": false,
+  "cooldownMinutes": 0
+}

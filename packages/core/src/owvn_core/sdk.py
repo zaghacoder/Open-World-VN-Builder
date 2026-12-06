@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -155,41 +156,44 @@ def _run(
     cwd: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
     command = [str(sdk.python), str(sdk.renpy_py), *arguments]
-    try:
-        process = subprocess.Popen(
-            command,
-            cwd=str(cwd or sdk.root),
-            env=_environment(),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-    except OSError as exc:
-        raise SDKError(f"Could not start Ren'Py: {exc}") from exc
-    try:
-        stdout, stderr = process.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired as exc:
-        _terminate_tree(process)
-        # A surviving grandchild can keep the pipe open; close our ends before
-        # waiting so a structured timeout cannot turn into an unbounded hang.
-        for stream in (process.stdout, process.stderr):
-            if stream is not None:
-                try:
-                    stream.close()
-                except OSError:
-                    pass
+    # Capture through temporary files instead of pipes. Some Ren'Py launches
+    # leave a child process holding the inherited stdout/stderr handles after
+    # the main process exits; communicate() then waits for EOF even though the
+    # command is finished. Waiting on the process handle avoids that deadlock.
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            process.kill()
-        detail = "\n".join(part for part in (_partial(exc.stdout), _partial(exc.stderr)) if part)
-        message = f"Ren'Py command timed out after {timeout:g}s: {' '.join(arguments)}"
-        if detail.strip():
-            message += f"\n{detail[-8000:]}"
-        raise SDKError(message) from exc
+            process = subprocess.Popen(
+                command,
+                cwd=str(cwd or sdk.root),
+                env=_environment(),
+                stdin=subprocess.DEVNULL,
+                stdout=out,
+                stderr=err,
+            )
+        except OSError as exc:
+            raise SDKError(f"Could not start Ren'Py: {exc}") from exc
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired as exc:
+            _terminate_tree(process)
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+            out.seek(0)
+            err.seek(0)
+            detail = "\n".join(
+                part for part in (_partial(out.read()), _partial(err.read())) if part
+            )
+            message = f"Ren'Py command timed out after {timeout:g}s: {' '.join(arguments)}"
+            if detail.strip():
+                message += f"\n{detail[-8000:]}"
+            raise SDKError(message) from exc
+        out.seek(0)
+        err.seek(0)
+        stdout = _partial(out.read())
+        stderr = _partial(err.read())
     return subprocess.CompletedProcess(
         command,
         process.returncode if process.returncode is not None else -1,

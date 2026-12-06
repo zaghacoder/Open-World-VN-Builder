@@ -1,6 +1,6 @@
 # Open World VN Builder — user manual
 
-This manual covers the shipped Stage 12 Studio and headless CLI for Ren'Py 8.5.3. For the exact support boundary, read `docs/SUPPORTED-FEATURES.md`; for Stage 12 evidence read `docs/STAGE-12.md`, and for the install/upgrade/uninstall baseline read `docs/STAGE-10.md`.
+This manual covers the shipped Stage 13 Studio and headless CLI for Ren'Py 8.5.3. For the exact support boundary, read `docs/SUPPORTED-FEATURES.md`; for gameplay-kernel evidence read `docs/STAGE-13.md` and `docs/STAGE-13.1.md`, for Stage 12 code-workspace evidence read `docs/STAGE-12.md`, and for the install/upgrade/uninstall baseline read `docs/STAGE-10.md`.
 
 ## 1. Requirements
 
@@ -468,7 +468,7 @@ npm run dist
 npm run smoke:packaged
 ```
 
-`npm run smoke` performs 50 checks, including keyboard skip/dialog behavior, core readiness, AI Writer navigation/failure paths, recursive conditions, localization line IDs, the unsaved-change guard, audit, backup preview/restore, grouped search results, refactor apply with a backup, one-step refactor undo, and negative RPC paths. `npm run smoke:packaged` launches the frozen, packaged app and checks the window, renderer, core handshake, project create/reopen, search, refactor preview/apply/batch restore, validate, compile, audit, startup log, and frozen mode. Build the installer with `npm run dist`; see `docs/STAGE-11.md` for Stage 11 checksums and evidence and `docs/STAGE-10.md` for the install/upgrade/uninstall baseline.
+`npm run smoke` performs 53 checks, including keyboard skip/dialog behavior, core readiness, AI Writer navigation/failure paths, recursive conditions, localization line IDs, the unsaved-change guard, audit, backup preview/restore, grouped search results, refactor apply with a backup, one-step refactor undo, gameplay overview, and negative RPC paths. `npm run smoke:packaged` launches the frozen, packaged app and checks the window, renderer, core handshake, project create/reopen, search, refactor preview/apply/batch restore, validate, compile, audit, startup log, and frozen mode. Build the installer with `npm run dist`; see `docs/STAGE-13.1.md` for Stage 13.1 checksums and evidence and `docs/STAGE-10.md` for the install/upgrade/uninstall baseline.
 
 Run lint and the SDK-independent suite with:
 

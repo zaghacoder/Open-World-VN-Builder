@@ -2,7 +2,7 @@
 
 **Product version:** 0.1.0  
 **Engine target:** Ren'Py 8.5.3 (exact; the SDK is external)  
-**Status:** Stage 13 complete in source. The Stage 12 unsigned Windows x64 build remains the release baseline; Authenticode signing is not implemented.
+**Status:** Stage 13 and Stage 13.1 complete. The Stage 13.1 unsigned Windows x64 build is the current release baseline; Authenticode signing is not implemented.
 
 This page is the support boundary for the current build. It is deliberately narrower than the long-term architecture proposal. If a behavior is not listed here, treat it as unsupported until a stage document says otherwise.
 
@@ -265,13 +265,15 @@ Limits: previewed change sets are capped at 4 MB, editor files at 512 KB, search
 - Renaming stable IDs, line IDs, references, or filenames through search/refactor.
 - Refactoring hand-written `custom/` sources or AI-generated mass edits.
 - In-process untrusted plugins and content-pack import/export. The versioned extension contract exists, but the plugin host does not.
-- Authenticode signing, auto-update, a clean-VM certification, and non-Windows installers. The Stage 12 installer is unsigned and Windows x64 only.
+- Authenticode signing, auto-update, a clean-VM certification, and non-Windows installers. The Stage 13.1 installer is unsigned and Windows x64 only.
 - AI streaming, tool calling, embeddings/retrieval, automatic scene wiring, or generated choices.
 - A full visual compositor for sprite layers.
 
 ## Related documents
 
 - `docs/MANUAL.md` — hands-on usage.
+- `docs/STAGE-13.1.md` — native gameplay breadth, fourteen-day loop, harness robustness, and release evidence.
+- `docs/STAGE-13.md` — gameplay kernel contract, semantics, and limits.
 - `docs/STAGE-12.md` — code workspace, diagnostics, navigation, change-set contract, and Stage 12 release evidence.
 - `docs/STAGE-11.md` — search/refactor contract and Stage 11 release evidence.
 - `docs/STAGE-8.md` — release engineering, installer evidence, security/accessibility review, and remaining limits.

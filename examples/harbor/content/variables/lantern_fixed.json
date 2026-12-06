@@ -1,0 +1,16 @@
+{
+  "description": "Whether the storm lantern has been repaired.",
+  "extensions": {},
+  "id": "lantern_fixed",
+  "initial": false,
+  "name": "Lantern Repaired",
+  "options": [],
+  "schemaVersion": 2,
+  "scope": "world",
+  "tags": [
+    "starter",
+    "state",
+    "gameplay"
+  ],
+  "type": "bool"
+}

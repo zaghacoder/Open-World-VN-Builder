@@ -1,0 +1,41 @@
+{
+  "id": "search_the_tidepools",
+  "schemaVersion": 2,
+  "name": "Search the Tidepools",
+  "description": "Wait for the water to pull back and search the rocks below the light.",
+  "tags": [
+    "starter",
+    "action",
+    "explore"
+  ],
+  "extensions": {},
+  "locations": [
+    "lighthouse"
+  ],
+  "category": "Explore",
+  "order": 20,
+  "hidden": false,
+  "effects": [
+    {
+      "type": "discover_clue",
+      "clue": "tidepool_token",
+      "quantity": 1
+    }
+  ],
+  "cost": {
+    "minutes": 60,
+    "money": 0,
+    "variables": [
+      {
+        "variable": "energy",
+        "amount": 1
+      }
+    ],
+    "items": []
+  },
+  "resultText": "Between the mussels, something brass catches the lantern light.",
+  "lockedText": "The tide is still too high to search.",
+  "once": false,
+  "oncePerDay": false,
+  "cooldownMinutes": 720
+}

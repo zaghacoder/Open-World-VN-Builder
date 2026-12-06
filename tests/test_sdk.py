@@ -87,6 +87,36 @@ def test_run_timeout_kills_child_process_tree(tmp_path: Path) -> None:
     assert time.monotonic() - started < 8
 
 
+@pytest.mark.skipif(os.name != "nt", reason="inherited-handle coverage is Windows-specific")
+def test_run_does_not_wait_for_inherited_output_handles(tmp_path: Path) -> None:
+    release = tmp_path / "release.txt"
+    script = tmp_path / "renpy.py"
+    script.write_text(
+        "import pathlib\n"
+        "import subprocess\n"
+        "import sys\n"
+        "release = sys.argv[1]\n"
+        "child = (\n"
+        "    \"import pathlib, sys, time\\n\"\n"
+        "    \"path = pathlib.Path(sys.argv[1])\\n\"\n"
+        "    \"while not path.exists():\\n\"\n"
+        "    \"    time.sleep(0.02)\\n\"\n"
+        ")\n"
+        "subprocess.Popen([sys.executable, \"-c\", child, release])\n"
+        "print(\"parent done\", flush=True)\n",
+        encoding="utf-8",
+    )
+    sdk = SDKInfo(tmp_path, "8.5.3.26051504", Path(sys.executable), script)
+    started = time.monotonic()
+    try:
+        result = sdk_module._run(sdk, [str(release)], timeout=5)
+    finally:
+        release.write_text("release", encoding="utf-8")
+    assert time.monotonic() - started < 3
+    assert result.returncode == 0
+    assert "parent done" in result.stdout
+
+
 def test_test_timeout_becomes_a_structured_diagnostic(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
