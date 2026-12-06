@@ -321,6 +321,96 @@ def test_actions_are_atomic_and_day_cycle_semantics_hold_in_real_renpy(tmp_path:
 
 
 @pytest.mark.skipif(not Sdk, reason="set RENPY_SDK to a Ren'Py 8.5.3 SDK")
+def test_gameplay_prose_localization_reaches_real_renpy(tmp_path: Path) -> None:
+    project = tmp_path / "Harbor"
+    shutil.copytree(SAMPLE, project)
+    store = ProjectStore.open(project)
+    exported = export_localization(store.bundle, tmp_path / "fr.json", language="fr")
+    path = Path(exported["json"])
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    translations = {
+        "owvn_action_mend_nets_name": "Réparer les filets",
+        "owvn_action_mend_nets_description": "Rapiécer les filets déchirés par la tempête.",
+        "owvn_action_mend_nets_result_text": "La flotte paie la réparation.",
+        "owvn_clue_arrival_notice_name": "Un avis à chaque fenêtre",
+    }
+    for line in payload["lines"]:
+        if line["lineId"] in translations:
+            line["translation"] = translations[line["lineId"]]
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    store.import_localization(path)
+
+    result = compile_project(store, include_tests=False)
+    suite = """testsuite owvn_stage14_localization:
+    before testcase:
+        run Jump("start")
+    testcase localized_prose:
+        pause until screen "say"
+        $ owvn_set_language("fr")
+        assert eval (owvn_language() == "fr")
+        assert eval (owvn_action_text(owvn_action("mend_nets"), "name") == "Réparer les filets")
+        assert eval (owvn_action_text(owvn_action("mend_nets"), "description") == "Rapiécer les filets déchirés par la tempête.")
+        assert eval (owvn_clue_text(owvn_clue("arrival_notice"), "name") == "Un avis à chaque fenêtre")
+        $ owvn_variables["energy"] = 10
+        $ result = owvn_test_action("mend_nets")
+        assert eval (result["ok"])
+        assert eval (result["actionName"] == "Réparer les filets")
+        assert eval (result["text"] == "La flotte paie la réparation.")
+        exit
+"""
+    (result.output / "game" / "stage14_localization_tests.rpy").write_text(suite, encoding="utf-8")
+    sdk = find_sdk()
+    lint = run_lint(result.output, sdk, output_dir=tmp_path / "lint", timeout=120)
+    assert lint.ok, lint.report + lint.stdout + lint.stderr
+    test = run_test(result.output, sdk, "owvn_stage14_localization", timeout=150)
+    assert test.ok, test.stdout + test.stderr
+
+
+@pytest.mark.skipif(not Sdk, reason="set RENPY_SDK to a Ren'Py 8.5.3 SDK")
+def test_action_audio_rollback_in_real_renpy(tmp_path: Path) -> None:
+    project = tmp_path / "Harbor"
+    shutil.copytree(SAMPLE, project)
+    store = ProjectStore.open(project)
+    store.save_record(
+        "actions",
+        Action(
+            id="audio_probe",
+            name="Audio Probe",
+            locations=["harbor"],
+            cost=ActionCost(minutes=1),
+            effects=[Effect(type="play_music", asset="audio/harbor_theme.wav")],
+        ),
+    )
+    result = compile_project(store, include_tests=False)
+    suite = """testsuite owvn_stage14_audio:
+    before testcase:
+        run Jump("start")
+    testcase audio_rollback:
+        pause until screen "say"
+        $ owvn_variables["energy"] = 10
+        $ owvn_play_music("audio/harbor_ambience.wav", 0)
+        pause 1.0
+        assert eval ("harbor_ambience.wav" in (renpy.music.get_playing("music") or ""))
+        $ owvn_test_fail_after_next_action("audio_probe")
+        $ failed = owvn_test_action("audio_probe")
+        assert eval (failed["ok"] is False)
+        pause 1.5
+        assert eval ("harbor_ambience.wav" in (renpy.music.get_playing("music") or ""))
+        $ played = owvn_test_action("audio_probe")
+        assert eval (played["ok"])
+        pause 1.5
+        assert eval ("harbor_theme.wav" in (renpy.music.get_playing("music") or ""))
+        exit
+"""
+    (result.output / "game" / "stage14_audio_tests.rpy").write_text(suite, encoding="utf-8")
+    sdk = find_sdk()
+    lint = run_lint(result.output, sdk, output_dir=tmp_path / "lint", timeout=120)
+    assert lint.ok, lint.report + lint.stdout + lint.stderr
+    test = run_test(result.output, sdk, "owvn_stage14_audio", timeout=150, enable_sound=True)
+    assert test.ok, test.stdout + test.stderr
+
+
+@pytest.mark.skipif(not Sdk, reason="set RENPY_SDK to a Ren'Py 8.5.3 SDK")
 def test_sample_native_gameplay_loop_survives_fourteen_days(tmp_path: Path) -> None:
     project = tmp_path / "Harbor"
     shutil.copytree(SAMPLE, project)

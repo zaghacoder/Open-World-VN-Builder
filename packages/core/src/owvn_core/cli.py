@@ -889,7 +889,7 @@ def build_parser() -> argparse.ArgumentParser:
     export.set_defaults(func=cmd_schema_export)
 
     localization = subparsers.add_parser(
-        "localization", help="Export localizable dialogue and choice lines"
+        "localization", help="Export localizable dialogue, choice, action, and clue prose"
     )
     localization_sub = localization.add_subparsers(dest="localization_command", required=True)
     localization_export = localization_sub.add_parser(

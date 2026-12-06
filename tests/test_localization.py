@@ -34,6 +34,46 @@ def test_export_writes_matching_csv_and_json(store, tmp_path: Path) -> None:
     assert payload["lines"][0]["translation"] == ""
 
 
+def test_line_entries_include_gameplay_prose(store) -> None:
+    entries = line_entries(store.bundle)
+    by_id = {entry["lineId"]: entry for entry in entries}
+    action_name = by_id["owvn_action_walk_the_pier_name"]
+    assert action_name["kind"] == "action"
+    assert action_name["field"] == "name"
+    assert action_name["recordId"] == "walk_the_pier"
+    assert action_name["source"] == "Walk the Pier"
+    clue_name = by_id["owvn_clue_harbor_ledger_name"]
+    assert clue_name["kind"] == "clue"
+    assert clue_name["field"] == "name"
+    assert clue_name["source"] == "The Harbor Ledger"
+    assert "owvn_action_walk_the_pier_description" in by_id
+    assert "owvn_action_walk_the_pier_result_text" in by_id
+    assert "owvn_clue_harbor_ledger_description" in by_id
+
+
+def test_gameplay_prose_translation_round_trip(store, tmp_path: Path) -> None:
+    exported = export_localization(store.bundle, tmp_path / "fr.json", language="fr")
+    path = Path(exported["json"])
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    target = {
+        "owvn_action_walk_the_pier_name": "Promenade sur la jetée",
+        "owvn_clue_harbor_ledger_name": "Le registre du port",
+    }
+    for line in payload["lines"]:
+        if line["lineId"] in target:
+            line["translation"] = target[line["lineId"]]
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    preview = store.preview_localization(path)
+    assert preview["ok"] is True
+    assert preview["translatedCount"] == 2
+    store.import_localization(path)
+    reopened = ProjectStore.open(store.root)
+    catalog = reopened.translations["fr"]
+    translated = {line.line_id: line.translation for line in catalog.lines}
+    assert translated["owvn_action_walk_the_pier_name"] == "Promenade sur la jetée"
+    assert translated["owvn_clue_harbor_ledger_name"] == "Le registre du port"
+
+
 def test_export_accepts_a_direct_json_path(store, tmp_path: Path) -> None:
     target = tmp_path / "strings.json"
     result = export_localization(store.bundle, target, language="fr")

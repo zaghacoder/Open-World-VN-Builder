@@ -18,10 +18,29 @@ LANGUAGE_PATTERN = r"^[a-z]{2}(-[A-Z]{2})?$"
 MAX_TRANSLATION_LENGTH = 8000
 
 
+def gameplay_line_id(record_kind: str, record_id: str, field: str) -> str:
+    """Return the stable localization key for gameplay prose."""
+
+    return f"owvn_{record_kind}_{record_id}_{field}"
+
+
+def _add_entry(
+    entries: list[dict[str, Any]],
+    seen: set[str],
+    entry: dict[str, Any],
+) -> None:
+    line_id = entry["lineId"]
+    if line_id in seen:
+        raise ProjectError(f"Duplicate localization line id: {line_id}")
+    seen.add(line_id)
+    entries.append(entry)
+
+
 def line_entries(bundle: ContentBundle, *, language: str = "en") -> list[dict[str, Any]]:
-    """Return every authored dialogue and choice line with its stable key."""
+    """Return every authored dialogue, choice, action, and clue line with its stable key."""
 
     entries: list[dict[str, Any]] = []
+    seen: set[str] = set()
     catalog = bundle.translation(language)
     translations = {
         line.line_id: line.translation for line in (catalog.lines if catalog else [])
@@ -31,29 +50,37 @@ def line_entries(bundle: ContentBundle, *, language: str = "en") -> list[dict[st
         for node in dialogue.nodes:
             if node.type == "say":
                 speaker = characters.get(node.speaker or "")
-                entries.append(
+                _add_entry(
+                    entries,
+                    seen,
                     {
                         "lineId": dialogue.line_id_for(node),
                         "dialogueId": dialogue.id,
                         "nodeId": node.id,
                         "choiceId": None,
                         "kind": "say",
+                        "field": "text",
+                        "recordId": None,
                         "speaker": node.speaker,
                         "speakerName": speaker.name if speaker else None,
                         "source": node.text or "",
                         "language": language,
                         "translation": translations.get(dialogue.line_id_for(node), ""),
-                    }
+                    },
                 )
             if node.type == "choice":
                 for index, choice in enumerate(node.choices):
-                    entries.append(
+                    _add_entry(
+                        entries,
+                        seen,
                         {
                             "lineId": dialogue.line_id_for(node, index),
                             "dialogueId": dialogue.id,
                             "nodeId": node.id,
                             "choiceId": choice.id,
                             "kind": "choice",
+                            "field": "text",
+                            "recordId": None,
                             "speaker": None,
                             "speakerName": None,
                             "source": choice.text,
@@ -61,8 +88,56 @@ def line_entries(bundle: ContentBundle, *, language: str = "en") -> list[dict[st
                             "translation": translations.get(
                                 dialogue.line_id_for(node, index), ""
                             ),
-                        }
+                        },
                     )
+    for action in sorted(bundle.actions, key=lambda item: item.id):
+        for field in ("name", "description", "locked_text", "result_text"):
+            source = getattr(action, field)
+            if not source:
+                continue
+            line_id = gameplay_line_id("action", action.id, field)
+            _add_entry(
+                entries,
+                seen,
+                {
+                    "lineId": line_id,
+                    "dialogueId": None,
+                    "nodeId": None,
+                    "choiceId": None,
+                    "kind": "action",
+                    "field": field,
+                    "recordId": action.id,
+                    "speaker": None,
+                    "speakerName": None,
+                    "source": source,
+                    "language": language,
+                    "translation": translations.get(line_id, ""),
+                },
+            )
+    for clue in sorted(bundle.clues, key=lambda item: item.id):
+        for field in ("name", "description"):
+            source = getattr(clue, field)
+            if not source:
+                continue
+            line_id = gameplay_line_id("clue", clue.id, field)
+            _add_entry(
+                entries,
+                seen,
+                {
+                    "lineId": line_id,
+                    "dialogueId": None,
+                    "nodeId": None,
+                    "choiceId": None,
+                    "kind": "clue",
+                    "field": field,
+                    "recordId": clue.id,
+                    "speaker": None,
+                    "speakerName": None,
+                    "source": source,
+                    "language": language,
+                    "translation": translations.get(line_id, ""),
+                },
+            )
     return entries
 
 
@@ -74,6 +149,8 @@ def _csv_text(entries: list[dict[str, Any]]) -> str:
         "nodeId",
         "choiceId",
         "kind",
+        "field",
+        "recordId",
         "speaker",
         "speakerName",
         "source",

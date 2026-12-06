@@ -110,12 +110,15 @@ def find_sdk(explicit: str | Path | None = None) -> SDKInfo:
     return detect_sdk(value)
 
 
-def _environment() -> dict[str, str]:
+def _environment(*, enable_sound: bool = False) -> dict[str, str]:
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
     env.setdefault("SDL_AUDIODRIVER", "dummy")
-    env.setdefault("RENPY_DISABLE_SOUND", "1")
+    if enable_sound:
+        env.pop("RENPY_DISABLE_SOUND", None)
+    else:
+        env.setdefault("RENPY_DISABLE_SOUND", "1")
     return env
 
 
@@ -154,6 +157,7 @@ def _run(
     *,
     timeout: float,
     cwd: Path | None = None,
+    enable_sound: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     command = [str(sdk.python), str(sdk.renpy_py), *arguments]
     # Capture through temporary files instead of pipes. Some Ren'Py launches
@@ -165,7 +169,7 @@ def _run(
             process = subprocess.Popen(
                 command,
                 cwd=str(cwd or sdk.root),
-                env=_environment(),
+                env=_environment(enable_sound=enable_sound),
                 stdin=subprocess.DEVNULL,
                 stdout=out,
                 stderr=err,
@@ -355,6 +359,7 @@ def run_test(
     suite: str = "owvn_foundation",
     *,
     timeout: float = 120.0,
+    enable_sound: bool = False,
 ) -> ProcessResult:
     project = Path(project_root).resolve()
     try:
@@ -362,6 +367,7 @@ def run_test(
             sdk,
             [str(project), "test", suite, "--hide-header", "--hide-execution", "all"],
             timeout=timeout,
+            enable_sound=enable_sound,
         )
     except SDKError as exc:
         combined = str(exc)

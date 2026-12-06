@@ -2,7 +2,7 @@
 
 **Product version:** 0.1.0  
 **Engine target:** Ren'Py 8.5.3 (exact; the SDK is external)  
-**Status:** Stage 13 and Stage 13.1 complete. The Stage 13.1 unsigned Windows x64 build is the current release baseline; Authenticode signing is not implemented.
+**Status:** Stage 13, Stage 13.1, and Stage 14 complete. The Stage 14 unsigned Windows x64 build is the current release baseline; Authenticode signing is not implemented.
 
 This page is the support boundary for the current build. It is deliberately narrower than the long-term architecture proposal. If a behavior is not listed here, treat it as unsupported until a stage document says otherwise.
 
@@ -67,7 +67,7 @@ Every kind has a form editor in Assisted Mode. Dialogues additionally have a gra
 
 - Actions are declarative records with locations, category, order, conditions, effects, result text, and a preferred locked reason.
 - Costs support minutes, money, generic variables, and items. Cost types and references are validated before build, and costs are preflighted before any mutation.
-- Action execution is atomic: a snapshot of runtime state, variables, relationships, clock, inventory, and evidence is restored if any step fails.
+- Action execution is atomic: a snapshot of runtime state, variables, relationships, clock, inventory, evidence, and music/ambience is restored if any step fails. Sleep and daily effects use the same snapshot.
 - Usage policies support once-only, once-per-day, and completion-based cooldowns.
 - Evidence clues carry category/order, may start discovered, and record discovery day/minute. The generated Evidence screen groups found clues.
 - The day cycle is optional (disabled by default) with wake time, final day, typed sleep conditions, daily effects on midnight crossings, and sleep effects after waking. Recursive `advance_time` in daily/sleep effects is rejected.
@@ -142,9 +142,10 @@ Effects do not run scripts or call arbitrary Ren'Py labels from the structured e
 ## Localization
 
 - Every say/choice line receives a stable localization ID, with optional manual override.
-- Export writes CSV and JSON catalogs with a `lineCount` summary.
+- Action names, descriptions, locked text, and result text plus clue names and descriptions receive generated stable IDs (`owvn_action_<id>_<field>`, `owvn_clue_<id>_<field>`). Duplicate IDs across dialogue and gameplay prose are rejected at export.
+- Export writes CSV and JSON catalogs with optional `field`/`recordId` metadata and a `lineCount` summary.
 - Preview/import validates missing, extra, duplicate, changed, and invalid rows, then applies backup-first with rollback.
-- Translated dialogue and choices are injected at runtime by stable `lineId`; an incomplete catalog falls back to the source language.
+- Translated dialogue, choices, and gameplay prose are injected at runtime by stable `lineId`; an incomplete catalog falls back to the source language. Action categories and generated UI chrome are not localized.
 - Search & refactor includes localization document text in its scope.
 
 ## Search and refactor
@@ -265,13 +266,14 @@ Limits: previewed change sets are capped at 4 MB, editor files at 512 KB, search
 - Renaming stable IDs, line IDs, references, or filenames through search/refactor.
 - Refactoring hand-written `custom/` sources or AI-generated mass edits.
 - In-process untrusted plugins and content-pack import/export. The versioned extension contract exists, but the plugin host does not.
-- Authenticode signing, auto-update, a clean-VM certification, and non-Windows installers. The Stage 13.1 installer is unsigned and Windows x64 only.
+- Authenticode signing, auto-update, a clean-VM certification, and non-Windows installers. The Stage 14 installer is unsigned and Windows x64 only.
 - AI streaming, tool calling, embeddings/retrieval, automatic scene wiring, or generated choices.
 - A full visual compositor for sprite layers.
 
 ## Related documents
 
 - `docs/MANUAL.md` — hands-on usage.
+- `docs/STAGE-14.md` — gameplay-prose localization, audio rollback, verification, and current release evidence.
 - `docs/STAGE-13.1.md` — native gameplay breadth, fourteen-day loop, harness robustness, and release evidence.
 - `docs/STAGE-13.md` — gameplay kernel contract, semantics, and limits.
 - `docs/STAGE-12.md` — code workspace, diagnostics, navigation, change-set contract, and Stage 12 release evidence.

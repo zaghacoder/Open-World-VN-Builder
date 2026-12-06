@@ -29,6 +29,24 @@ init -50 python:
         variable = _owvn_variable_definition(variable_id)
         return variable.get("name", variable_id) if variable else variable_id
 
+    def _owvn_camel_field(field):
+        parts = field.split("_")
+        return parts[0] + "".join(part[:1].upper() + part[1:] for part in parts[1:])
+
+    def _owvn_gameplay_line_id(record_kind, record_id, field):
+        return "owvn_%s_%s_%s" % (record_kind, record_id, field)
+
+    def owvn_action_text(action, field, default=""):
+        value = action.get(_owvn_camel_field(field)) or default
+        return owvn_t(_owvn_gameplay_line_id("action", action["id"], field), value)
+
+    def owvn_clue(clue_id):
+        return _owvn_clue_definition(clue_id)
+
+    def owvn_clue_text(clue, field, default=""):
+        value = clue.get(_owvn_camel_field(field)) or default
+        return owvn_t(_owvn_gameplay_line_id("clue", clue["id"], field), value)
+
     def _owvn_number(value):
         if isinstance(value, float) and value.is_integer():
             return str(int(value))
@@ -52,14 +70,65 @@ init -50 python:
             return [_owvn_copy_state(item) for item in value]
         return value
 
+    def _owvn_audio_snapshot():
+        # Actions can include audio effects. Snapshot the tracks that can be
+        # restored exactly; a one-shot sound is restarted if it was playing.
+        try:
+            tracks = {}
+            for channel in ("music", "ambience"):
+                playing = renpy.music.get_playing(channel=channel)
+                loop = renpy.music.get_loop(channel=channel)
+                tracks[channel] = (playing, tuple(loop or ()))
+            tracks["sound"] = renpy.sound.get_playing()
+            return tracks
+        except Exception:
+            return {}
+
+    def _owvn_audio_restore(snapshot):
+        if not snapshot:
+            return
+        try:
+            for channel in ("music", "ambience"):
+                wanted = snapshot.get(channel)
+                playing = renpy.music.get_playing(channel=channel)
+                loop = renpy.music.get_loop(channel=channel)
+                current = (playing, tuple(loop or ()))
+                if wanted == current:
+                    continue
+                wanted_track = wanted[0] if wanted else None
+                if wanted_track:
+                    renpy.music.play(
+                        wanted_track,
+                        channel=channel,
+                        loop=True,
+                        fadeout=0,
+                        fadein=0,
+                        if_changed=False,
+                    )
+                else:
+                    renpy.music.stop(channel=channel)
+            wanted_sound = snapshot.get("sound")
+            current_sound = renpy.sound.get_playing()
+            if (wanted_sound or None) != (current_sound or None):
+                renpy.sound.stop()
+                if wanted_sound:
+                    renpy.sound.play(wanted_sound)
+        except Exception:
+            renpy.log("OWVN: could not restore audio after rollback.\n%s" % traceback.format_exc())
+
     def _owvn_snapshot():
-        return (_owvn_copy_state(owvn_state), _owvn_copy_state(owvn_variables))
+        return (
+            _owvn_copy_state(owvn_state),
+            _owvn_copy_state(owvn_variables),
+            _owvn_audio_snapshot(),
+        )
 
     def _owvn_restore(snapshot):
         owvn_state.clear()
         owvn_state.update(snapshot[0])
         owvn_variables.clear()
         owvn_variables.update(snapshot[1])
+        _owvn_audio_restore(snapshot[2])
 
     def _owvn_action_usage(action_id):
         usage = (owvn_state.get("actions") or {}).get(action_id)
@@ -136,9 +205,11 @@ init -50 python:
             return "This action is not available."
         locations = action.get("locations") or []
         if locations and owvn_state.get("location") not in locations:
-            return action.get("lockedText") or "You are not in the right place."
+            return owvn_action_text(
+                action, "locked_text", "You are not in the right place."
+            )
         if not owvn_conditions_met(action.get("conditions")):
-            return action.get("lockedText") or "Not available right now."
+            return owvn_action_text(action, "locked_text", "Not available right now.")
         usage = _owvn_action_usage(action_id)
         if action.get("once") and int(usage.get("count", 0)) >= 1:
             return "You have already done this."
@@ -221,11 +292,11 @@ init -50 python:
         names = []
         for clue_id in clue_ids:
             clue = _owvn_clue_definition(clue_id)
-            names.append(clue.get("name", clue_id) if clue else clue_id)
+            names.append(owvn_clue_text(clue, "name", clue_id) if clue else clue_id)
         return names
 
     def owvn_do_action(action_id):
-        global _OWVN_TEST_FAIL_ACTION
+        global _OWVN_TEST_FAIL_ACTION, _OWVN_TEST_FAIL_AFTER_ACTION
         reason = owvn_action_reason(action_id)
         action = _owvn_action_definition(action_id)
         if reason or action is None:
@@ -257,6 +328,9 @@ init -50 python:
                 owvn_advance_minutes(minutes)
             for effect in action.get("effects", []):
                 owvn_apply_effect(effect)
+            if _OWVN_TEST_FAIL_AFTER_ACTION == action_id:
+                _OWVN_TEST_FAIL_AFTER_ACTION = None
+                raise Exception("injected post-effect failure")
             usage = owvn_state.setdefault("actions", {}).setdefault(action_id, {})
             usage["count"] = int(usage.get("count", 0)) + 1
             usage["lastDay"] = start_day
@@ -266,8 +340,8 @@ init -50 python:
             return {
                 "ok": True,
                 "actionId": action_id,
-                "actionName": action.get("name", action_id),
-                "text": action.get("resultText") or "",
+                "actionName": owvn_action_text(action, "name", action_id),
+                "text": owvn_action_text(action, "result_text"),
                 "cost": owvn_action_cost_label(action),
                 "day": int(_owvn_clock().get("day", 1)),
                 "minute": int(_owvn_clock().get("minute", 0)),
@@ -284,12 +358,18 @@ init -50 python:
             }
 
     _OWVN_TEST_FAIL_ACTION = None
+    _OWVN_TEST_FAIL_AFTER_ACTION = None
 
     def owvn_test_fail_next_action(action_id):
         # Developer-only hook used by generated regression suites to prove that
         # a mid-action failure rolls back every cost and effect.
         global _OWVN_TEST_FAIL_ACTION
         _OWVN_TEST_FAIL_ACTION = action_id
+
+    def owvn_test_fail_after_next_action(action_id):
+        # Failure after effects proves audio and clues are restored too.
+        global _OWVN_TEST_FAIL_AFTER_ACTION
+        _OWVN_TEST_FAIL_AFTER_ACTION = action_id
 
     def owvn_test_action(action_id):
         return owvn_do_action(action_id)
@@ -463,15 +543,17 @@ screen owvn_actions():
                             text group["name"] size owvn_text_size(22) color owvn_color("accent")
                             for action in group["actions"]:
                                 $ reason = owvn_action_reason(action["id"])
+                                $ action_name = owvn_action_text(action, "name", action["id"])
+                                $ action_description = owvn_action_text(action, "description")
                                 frame:
                                     background Solid(owvn_color("surfaceAlt"))
                                     padding (18, 10)
                                     xfill True
                                     vbox:
                                         spacing 3
-                                        textbutton (action["name"] + "  ·  " + owvn_action_cost_label(action)) action Return(action["id"]) sensitive (reason is None) text_size owvn_text_size(22) text_color (owvn_color("text") if reason is None else owvn_color("muted"))
-                                        if action.get("description"):
-                                            text action["description"] size owvn_text_size(17) color owvn_color("muted")
+                                        textbutton (action_name + "  ·  " + owvn_action_cost_label(action)) action Return(action["id"]) sensitive (reason is None) text_size owvn_text_size(22) text_color (owvn_color("text") if reason is None else owvn_color("muted"))
+                                        if action_description:
+                                            text action_description size owvn_text_size(17) color owvn_color("muted")
                                         if reason is not None:
                                             text reason size owvn_text_size(16) color owvn_color("danger")
                 vbar:
@@ -560,9 +642,11 @@ screen owvn_evidence():
                             text group["name"] size owvn_text_size(22) color owvn_color("accent")
                             for clue in group["clues"]:
                                 $ found_at = owvn_clue_found_at(clue["id"]) or {}
-                                text clue["name"] size owvn_text_size(25) color owvn_color("text")
-                                if clue.get("description"):
-                                    text clue["description"] size owvn_text_size(18) color owvn_color("muted")
+                                $ clue_name = owvn_clue_text(clue, "name", clue["id"])
+                                $ clue_description = owvn_clue_text(clue, "description")
+                                text clue_name size owvn_text_size(25) color owvn_color("text")
+                                if clue_description:
+                                    text clue_description size owvn_text_size(18) color owvn_color("muted")
                                 if found_at.get("day") is not None:
                                     text ("Found Day " + str(found_at.get("day")) + " at " + "%02d:%02d" % (int(found_at.get("minute", 0)) // 60, int(found_at.get("minute", 0)) % 60)) size owvn_text_size(16) color owvn_color("success")
                 vbar:

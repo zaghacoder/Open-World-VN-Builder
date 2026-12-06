@@ -1,6 +1,6 @@
 # Open World VN Builder — user manual
 
-This manual covers the shipped Stage 13 Studio and headless CLI for Ren'Py 8.5.3. For the exact support boundary, read `docs/SUPPORTED-FEATURES.md`; for gameplay-kernel evidence read `docs/STAGE-13.md` and `docs/STAGE-13.1.md`, for Stage 12 code-workspace evidence read `docs/STAGE-12.md`, and for the install/upgrade/uninstall baseline read `docs/STAGE-10.md`.
+This manual covers the Stage 14 Studio and headless CLI for Ren'Py 8.5.3. For the exact support boundary, read `docs/SUPPORTED-FEATURES.md`; for gameplay-prose localization and audio rollback read `docs/STAGE-14.md`, for the gameplay kernel read `docs/STAGE-13.md` and `docs/STAGE-13.1.md`, for Stage 12 code-workspace evidence read `docs/STAGE-12.md`, and for the install/upgrade/uninstall baseline read `docs/STAGE-10.md`.
 
 ## 1. Requirements
 
@@ -193,9 +193,9 @@ The cost editor expects an object shaped like:
 ```
 
 Costs are checked before anything changes. If an action fails midway, costs,
-time, inventory, variables, relationships, clues, and action usage are restored.
+time, inventory, variables, relationships, clues, action usage, and the music/ambience tracks are restored. Sleep and daily-effect failures use the same rollback.
 
-Open **Evidence** to author clues. A clue marked **Starts discovered** appears
+Action names, descriptions, locked text, and result text plus clue names and descriptions are exported to localization catalogs automatically. Open **Evidence** to author clues. A clue marked **Starts discovered** appears
 in the journal immediately; otherwise it needs an action or effect with
 **Discover clue**. Evidence records the discovery day and minute.
 
@@ -269,7 +269,7 @@ The generated suites are:
 - `owvn_gameplay` (costs, usage policy, cooldowns, day cycle, clues)
 - `owvn_gameplay_ui` (action hub and Evidence screen)
 - `owvn_ui`
-- `owvn_localization` — generated only when translated dialogue/choices exist; checks a translated say, a translated choice rendered through `renpy.substitute`, and language reset.
+- `owvn_localization` — generated only when translated dialogue/choices exist; checks a translated say, a translated choice rendered through `renpy.substitute`, and language reset. A separate real-SDK Stage 14 test covers translated action/clue prose.
 
 Run one suite from the CLI:
 
@@ -321,7 +321,7 @@ The RPC `advanced.write` method is restricted to `custom/`; reads are restricted
 
 ## 9. Localization
 
-Assign stable localization IDs in the dialogue node inspector. OWVN uses them as the `lineId` keys in catalogs; keep them stable after translators start work.
+Assign stable localization IDs in the dialogue node inspector. OWVN uses them as the `lineId` keys in catalogs; keep them stable after translators start work. Action names/descriptions/locked text/results and clue names/descriptions use generated keys such as `owvn_action_mend_nets_name` and `owvn_clue_arrival_notice_description`; these stay stable as long as the record ID does.
 
 ### Export
 
@@ -329,7 +329,7 @@ Assign stable localization IDs in the dialogue node inspector. OWVN uses them as
 .\.venv\Scripts\owvn.exe localization export examples\harbor --language es
 ```
 
-This writes `localization/es.csv` and `localization/es.json` and reports the line count. Catalogs use `owvn.localization` version 1, language `xx` or `xx-YY`, and rows keyed by `lineId`.
+This writes `localization/es.csv` and `localization/es.json` and reports the line count. Catalogs use `owvn.localization` version 1, language `xx` or `xx-YY`, and rows keyed by `lineId`. Gameplay rows also carry `field` and `recordId` metadata so translators can see whether a string is an action name, locked reason, result, or clue description.
 
 ### Preview and import
 
@@ -345,7 +345,7 @@ Preview reports missing, extra, duplicate, changed, and invalid rows. Import app
 .\.venv\Scripts\owvn.exe localization import examples\harbor localization\es.csv --language es
 ```
 
-Import stores translations in `localization/<language>.json`. It never rewrites dialogue records. A missing translation falls back to the authored source text at runtime. If a catalog source changed since translation, preview reports it as `changed`; review it before treating the translation as current. Studio: **Build & test → Localization** provides the same preview/diff and an explicit **Apply** confirmation.
+Import stores translations in `localization/<language>.json`. It never rewrites dialogue or gameplay records. A missing translation falls back to the authored source text at runtime; action categories and generated screen labels remain English. If a catalog source changed since translation, preview reports it as `changed`; review it before treating the translation as current. Studio: **Build & test → Localization** provides the same preview/diff and an explicit **Apply** confirmation.
 
 ## 10. Search and refactor
 
@@ -468,7 +468,7 @@ npm run dist
 npm run smoke:packaged
 ```
 
-`npm run smoke` performs 53 checks, including keyboard skip/dialog behavior, core readiness, AI Writer navigation/failure paths, recursive conditions, localization line IDs, the unsaved-change guard, audit, backup preview/restore, grouped search results, refactor apply with a backup, one-step refactor undo, gameplay overview, and negative RPC paths. `npm run smoke:packaged` launches the frozen, packaged app and checks the window, renderer, core handshake, project create/reopen, search, refactor preview/apply/batch restore, validate, compile, audit, startup log, and frozen mode. Build the installer with `npm run dist`; see `docs/STAGE-13.1.md` for Stage 13.1 checksums and evidence and `docs/STAGE-10.md` for the install/upgrade/uninstall baseline.
+`npm run smoke` performs 53 checks, including keyboard skip/dialog behavior, core readiness, AI Writer navigation/failure paths, recursive conditions, localization line IDs, the unsaved-change guard, audit, backup preview/restore, grouped search results, refactor apply with a backup, one-step refactor undo, gameplay overview, and negative RPC paths. `npm run smoke:packaged` launches the frozen, packaged app and checks the window, renderer, core handshake, project create/reopen, search, refactor preview/apply/batch restore, validate, compile, audit, startup log, and frozen mode. Build the installer with `npm run dist`; see `docs/STAGE-14.md` for current checksums and evidence, `docs/STAGE-13.1.md` for the previous release, and `docs/STAGE-10.md` for the install/upgrade/uninstall baseline.
 
 Run lint and the SDK-independent suite with:
 

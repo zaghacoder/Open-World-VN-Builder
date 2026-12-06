@@ -237,5 +237,5 @@ The stage was checked with the real SDK, not only the Python model:
 - No crafting, combat, farming, deckbuilding, or mini-game primitives.
 - No per-clue visibility rules beyond `hidden`/`initial`; richer journal policy
   belongs in `custom/` or a later extension pack.
-- Action and clue prose is not yet exported to the localization catalog.
-- Rollback restores state and clock, not external audio playback.
+- Action and clue prose was not yet exported to the localization catalog. Stage 14 adds this; see `STAGE-14.md`.
+- Rollback restored state and clock, not external audio playback. Stage 14 restores music/ambience for gameplay failures; Ren'Py history rollback still does not rewind audio.

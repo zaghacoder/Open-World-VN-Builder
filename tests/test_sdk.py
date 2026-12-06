@@ -49,6 +49,19 @@ def test_find_sdk_requires_a_path(monkeypatch: pytest.MonkeyPatch) -> None:
         find_sdk()
 
 
+def test_environment_only_enables_sound_when_requested(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("RENPY_DISABLE_SOUND", raising=False)
+    monkeypatch.delenv("SDL_AUDIODRIVER", raising=False)
+    muted = sdk_module._environment()
+    assert muted["RENPY_DISABLE_SOUND"] == "1"
+    assert muted["SDL_AUDIODRIVER"] == "dummy"
+    audible = sdk_module._environment(enable_sound=True)
+    assert "RENPY_DISABLE_SOUND" not in audible
+    assert audible["SDL_AUDIODRIVER"] == "dummy"
+
+
 def test_lint_problems_fail_even_when_renpy_exits_zero(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
