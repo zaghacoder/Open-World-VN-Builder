@@ -2,8 +2,10 @@
   "format": "owvn.schema-index",
   "formatVersion": 1,
   "schemas": {
+    "action": "action.schema.json",
     "assets": "assets.schema.json",
     "character": "character.schema.json",
+    "clue": "clue.schema.json",
     "content-pack": "content-pack.schema.json",
     "dialogue": "dialogue.schema.json",
     "encounter": "encounter.schema.json",

@@ -31,6 +31,7 @@ CAPABILITIES = (
     "code-change-sets",
     "editor-navigation",
     "project-diagnostics",
+    "gameplay-kernel",
 )
 
 # ``params`` uses descriptive type names rather than a schema language. Each

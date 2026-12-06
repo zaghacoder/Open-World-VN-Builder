@@ -2,7 +2,7 @@
 
 **Product version:** 0.1.0  
 **Engine target:** Ren'Py 8.5.3 (exact; the SDK is external)  
-**Status:** Stage 12 complete for an unsigned Windows x64 build. Packaging is implemented; Authenticode signing is not.
+**Status:** Stage 13 complete in source. The Stage 12 unsigned Windows x64 build remains the release baseline; Authenticode signing is not implemented.
 
 This page is the support boundary for the current build. It is deliberately narrower than the long-term architecture proposal. If a behavior is not listed here, treat it as unsupported until a stage document says otherwise.
 
@@ -29,7 +29,7 @@ This page is the support boundary for the current build. It is deliberately narr
 
 ## Authoring kinds
 
-Thirteen record kinds are authored, validated, stored, and compiled:
+Fifteen record kinds are authored, validated, stored, and compiled:
 
 1. Characters
 2. Locations
@@ -43,7 +43,9 @@ Thirteen record kinds are authored, validated, stored, and compiled:
 10. Endings
 11. Schedules
 12. Encounters
-13. Sprites
+13. Actions
+14. Clues
+15. Sprites
 
 Every kind has a form editor in Assisted Mode. Dialogues additionally have a graph and node inspector. Scenes have an ordered timeline. Events, encounters, endings, scene steps, choices, and schedules use structured condition/effect rows.
 
@@ -60,6 +62,17 @@ Every kind has a form editor in Assisted Mode. Dialogues additionally have a gra
 - Scene steps run in timeline order; a step's conditions gate that step, and effects apply before its dialogue runs.
 - Scene `location` is optional; when absent the runtime keeps the current location.
 - Ending resolution is deterministic: priority descending, then ID. The first matching ending unlocks the gallery entry.
+
+### Gameplay kernel
+
+- Actions are declarative records with locations, category, order, conditions, effects, result text, and a preferred locked reason.
+- Costs support minutes, money, generic variables, and items. Cost types and references are validated before build, and costs are preflighted before any mutation.
+- Action execution is atomic: a snapshot of runtime state, variables, relationships, clock, inventory, and evidence is restored if any step fails.
+- Usage policies support once-only, once-per-day, and completion-based cooldowns.
+- Evidence clues carry category/order, may start discovered, and record discovery day/minute. The generated Evidence screen groups found clues.
+- The day cycle is optional (disabled by default) with wake time, final day, typed sleep conditions, daily effects on midnight crossings, and sleep effects after waking. Recursive `advance_time` in daily/sleep effects is rejected.
+- Actions and evidence have generated screens, generated gameplay/UI test suites, search/code-intelligence integration, and a Studio workspace.
+- There is no general plugin host, arbitrary effect code, real-time simulation, or autonomous NPC action planner.
 
 ### World simulation
 
@@ -106,13 +119,14 @@ blank (always active) or a group:
 - `any` — at least one child must pass (at least one child)
 - `not` — its single child must fail (exactly one child)
 
-Groups nest up to 16 levels and 256 total nodes. Leaves use the six existing
-types:
+Groups nest up to 16 levels and 256 total nodes. Leaves use the seven
+existing types:
 
 - variable comparison
 - quest stage
 - item count
 - relationship dimension
+- clue found / not found
 - time (weekday and/or daypart)
 - money
 
@@ -121,7 +135,7 @@ operator changes, and a readable summary. Legacy flat v1 lists migrate to a
 single `all` group; new writes use the canonical group shape. Validation and
 project audit point at the failing leaf inside the tree.
 
-Supported effects: set/add variable, set quest stage, give/remove item, change relationship, advance time, change money, play music, play sound, stop music.
+Supported effects: set/add variable, set quest stage, give/remove item, change relationship, discover clue, advance time, change money, play music, play sound, stop music.
 
 Effects do not run scripts or call arbitrary Ren'Py labels from the structured editor.
 
@@ -137,7 +151,7 @@ Effects do not run scripts or call arbitrary Ren'Py labels from the structured e
 
 | Capability | Status |
 | --- | --- |
-| Search project name, theme name, all 13 content kinds, and localization catalogs | Supported |
+| Search project name, theme name, all 15 content kinds, and localization catalogs | Supported |
 | Grouped results by document/field with counts and truncation state | Supported |
 | Case-sensitive, whole-word, and regular-expression queries | Supported |
 | Scope selection by project/theme/content kind/localization | Supported |
@@ -175,7 +189,7 @@ narrator lines with a warning. Providers are described further in
 ## Studio
 
 - Electron desktop shell with a React/TypeScript renderer.
-- Project overview, AI Writer, Search & refactor, 13 content workspaces, presentation, build/test, and a Monaco-backed Advanced code workspace.
+- Project overview, AI Writer, Search & refactor, 15 content workspaces, presentation, build/test, and a Monaco-backed Advanced code workspace.
 - All writes go through the Python core over line-delimited JSON-RPC 2.0 on stdio. No localhost HTTP listener.
 - RPC protocol version 1 exposes a catalog of methods, schema versions, and capabilities; `docs/RPC.md` and ADR 0001 define the extension boundary.
 - Mutating RPC calls and builds are serialized with a project lock. The desktop app holds a single-instance lock, but a cross-process project lease is not yet implemented.

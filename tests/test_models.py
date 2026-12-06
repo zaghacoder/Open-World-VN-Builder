@@ -4,10 +4,16 @@ import pytest
 from pydantic import ValidationError
 
 from owvn_core.models import (
+    Action,
+    ActionCost,
+    ActionItemCost,
+    ActionVariableCost,
     Character,
     Choice,
+    Clue,
     Condition,
     ConditionGroup,
+    DayCycle,
     Dialogue,
     DialogueNode,
     Effect,
@@ -364,3 +370,52 @@ def test_event_needs_an_effect_and_trigger_is_known() -> None:
         effects=[Effect(type="give_item", item="lantern")],
     )
     assert event.once is True
+
+
+def test_action_costs_are_validated_and_preflight_shaped() -> None:
+    cost = ActionCost(
+        minutes=30,
+        money=5,
+        variables=[ActionVariableCost(variable="energy", amount=2)],
+        items=[ActionItemCost(item="lantern", quantity=1)],
+    )
+    assert not cost.is_free()
+    assert ActionCost().is_free()
+    with pytest.raises(ValidationError):
+        ActionVariableCost(variable="energy", amount=0)
+    with pytest.raises(ValidationError):
+        ActionVariableCost(variable="energy", amount=True)
+    with pytest.raises(ValidationError):
+        ActionCost(variables=[
+            ActionVariableCost(variable="energy"),
+            ActionVariableCost(variable="energy"),
+        ])
+    with pytest.raises(ValidationError):
+        ActionCost(minutes=-1)
+    with pytest.raises(ValidationError):
+        ActionCost(items=[
+            ActionItemCost(item="lantern", quantity=0),
+        ])
+
+
+def test_action_usage_policies_and_clue_defaults() -> None:
+    action = Action(
+        id="explore_pier",
+        name="Explore the pier",
+        locations=["harbor"],
+        once_per_day=True,
+        cost=ActionCost(minutes=30),
+    )
+    assert action.hidden is False
+    assert action.category == "General"
+    with pytest.raises(ValidationError):
+        Action(id="again", name="Again", once=True, once_per_day=True)
+    with pytest.raises(ValidationError):
+        Action(id="again", name="Again", locations=["harbor", "harbor"])
+    clue = Clue(id="ledger", name="Ledger")
+    assert clue.initial is False and clue.hidden is False
+    cycle = DayCycle()
+    assert cycle.enabled is False
+    assert cycle.wake_minute == 420
+    assert DayCycle(enabled=True, wake_minute=0).wake_minute == 0
+

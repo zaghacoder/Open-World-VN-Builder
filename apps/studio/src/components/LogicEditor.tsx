@@ -9,6 +9,7 @@ const EFFECT_TYPES = [
   { value: "give_item", label: "Give item" },
   { value: "remove_item", label: "Remove item" },
   { value: "change_relationship", label: "Change relationship" },
+  { value: "discover_clue", label: "Discover clue" },
   { value: "advance_time", label: "Advance time" },
   { value: "change_money", label: "Change money" },
   { value: "play_music", label: "Play music" },
@@ -49,6 +50,7 @@ export default function LogicEditor({
   const variables = snapshot.entities.variables || [];
   const quests = snapshot.entities.quests || [];
   const items = snapshot.entities.items || [];
+  const clues = snapshot.entities.clues || [];
   const relationships = snapshot.entities.relationships || [];
   const rows = Array.isArray(value) ? value : [];
 
@@ -83,6 +85,8 @@ export default function LogicEditor({
         dimension: row.dimension || firstRelationship?.dimension || "",
         value: row.value ?? 1,
       });
+    } else if (type === "discover_clue") {
+      replace(index, { type, clue: row.clue || clues[0]?.id || "" });
     } else if (type === "advance_time") {
       replace(index, { type, minutes: row.minutes || 60 });
     } else if (type === "change_money") {
@@ -185,6 +189,11 @@ export default function LogicEditor({
                 </select>
                 <input type="number" value={row.value ?? 1} onChange={(event) => update(index, { value: Number(event.target.value) })} />
               </>
+            )}
+            {type === "discover_clue" && (
+              <select value={row.clue || ""} onChange={(event) => update(index, { clue: event.target.value })}>
+                {clues.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
             )}
             <button
               className="icon-button"

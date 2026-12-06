@@ -25,7 +25,7 @@ init -50 python:
                 return definition
         return None
 
-    OWVN_SAVE_SCHEMA = 1
+    OWVN_SAVE_SCHEMA = 2
     _OWVN_WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
     _OWVN_LANGUAGE_NAMES = {
         "ar": "العربية",
@@ -127,13 +127,23 @@ init -50 python:
 
     def owvn_advance_minutes(minutes):
         clock = _owvn_clock()
+        minutes = int(minutes)
+        if minutes <= 0:
+            return clock
         old_day = int(clock.get("day", 1))
-        total = old_day * 1440 + int(clock.get("minute", 0)) + int(minutes)
+        total = old_day * 1440 + int(clock.get("minute", 0)) + minutes
         day, minute = divmod(total, 1440)
         day = max(1, day)
+        if day > old_day:
+            for crossed in range(old_day + 1, day + 1):
+                clock["day"] = crossed
+                clock["minute"] = 0
+                clock["weekday"] = (int(clock.get("weekday", 0)) + 1) % 7
+                _owvn_daily_tick()
         clock["day"] = day
         clock["minute"] = minute
-        clock["weekday"] = (int(clock.get("weekday", 0)) + (day - old_day)) % 7
+        if day == old_day:
+            clock["weekday"] = int(clock.get("weekday", 0)) % 7
         return clock
 
     _OWVN_CONDITION_MAX_DEPTH = 16
@@ -178,6 +188,9 @@ init -50 python:
             return not daypart or owvn_daypart() == daypart
         if kind == "money":
             return _owvn_compare(op, owvn_state.get("money", 0), condition.get("value"))
+        if kind == "clue":
+            found = owvn_has_clue(condition.get("clue"))
+            return _owvn_compare(op, found, True)
         return False
 
     def owvn_conditions_met(conditions):
@@ -240,6 +253,9 @@ init -50 python:
             owvn_state["relationships"].setdefault(character, {})
             owvn_state["relationships"][character][relationship["dimension"]] = relationship["initial"]
         owvn_state["events"] = {}
+        owvn_state["actions"] = {}
+        owvn_state["clues"] = {}
+        _owvn_seed_clues()
         owvn_ensure_accessibility()
         owvn_enter_location(owvn_state.get("location"))
 
@@ -541,6 +557,8 @@ init -50 python:
             owvn_stop_music(effect.get("fadeSeconds"))
         elif kind == "play_sound":
             owvn_play_sound(effect.get("asset"))
+        elif kind == "discover_clue":
+            owvn_discover_clue(effect.get("clue"))
 
     def owvn_dispatch_events(trigger):
         events = [event for event in owvn_content.events if event.get("trigger") == trigger]
@@ -629,6 +647,8 @@ init -50 python:
             },
             "money": int(owvn_content.settings.get("startingMoney", 0)),
             "encounters": {},
+            "actions": {},
+            "clues": {},
         }
         for key, value in defaults.items():
             if key not in owvn_state:
@@ -641,6 +661,8 @@ init -50 python:
                 changed = True
         if not owvn_state.get("location") and owvn_content.locations:
             owvn_state["location"] = owvn_content.locations[0]["id"]
+            changed = True
+        if _owvn_seed_clues():
             changed = True
         owvn_ensure_accessibility()
         if changed:

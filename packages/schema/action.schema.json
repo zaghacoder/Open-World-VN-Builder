@@ -1,0 +1,619 @@
+{
+  "$defs": {
+    "ActionCost": {
+      "additionalProperties": false,
+      "description": "Declarative, preflighted costs for an action.",
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ActionItemCost"
+          },
+          "maxItems": 16,
+          "title": "Items",
+          "type": "array"
+        },
+        "minutes": {
+          "default": 0,
+          "maximum": 10080,
+          "minimum": 0,
+          "title": "Minutes",
+          "type": "integer"
+        },
+        "money": {
+          "default": 0,
+          "maximum": 1000000000,
+          "minimum": 0,
+          "title": "Money",
+          "type": "integer"
+        },
+        "variables": {
+          "items": {
+            "$ref": "#/$defs/ActionVariableCost"
+          },
+          "maxItems": 16,
+          "title": "Variables",
+          "type": "array"
+        }
+      },
+      "title": "ActionCost",
+      "type": "object"
+    },
+    "ActionItemCost": {
+      "additionalProperties": false,
+      "properties": {
+        "item": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Item",
+          "type": "string"
+        },
+        "quantity": {
+          "default": 1,
+          "maximum": 999,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item"
+      ],
+      "title": "ActionItemCost",
+      "type": "object"
+    },
+    "ActionVariableCost": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "default": 1,
+          "title": "Amount"
+        },
+        "variable": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Variable",
+          "type": "string"
+        }
+      },
+      "required": [
+        "variable"
+      ],
+      "title": "ActionVariableCost",
+      "type": "object"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "properties": {
+        "character": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Character"
+        },
+        "clue": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clue"
+        },
+        "daypart": {
+          "anyOf": [
+            {
+              "enum": [
+                "morning",
+                "afternoon",
+                "evening",
+                "night"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Daypart"
+        },
+        "dimension": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dimension"
+        },
+        "item": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item"
+        },
+        "op": {
+          "default": "==",
+          "enum": [
+            "==",
+            "!=",
+            ">",
+            ">=",
+            "<",
+            "<="
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "quest": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quest"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stage"
+        },
+        "type": {
+          "enum": [
+            "variable",
+            "quest",
+            "item",
+            "relationship",
+            "time",
+            "money",
+            "clue"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        },
+        "variable": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Variable"
+        },
+        "weekday": {
+          "anyOf": [
+            {
+              "enum": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weekday"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Condition",
+      "type": "object"
+    },
+    "ConditionGroup": {
+      "additionalProperties": false,
+      "description": "A recursive boolean expression over the supported condition leaves.\n\nall and any require at least one child; not requires exactly one. The root\nof every gated record is a group, so serialized conditions always have the\nsame object shape. Flat v1 lists are normalized by ConditionField and by the\nregistered record migration.",
+      "properties": {
+        "children": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/ConditionGroup",
+                "any": "#/$defs/ConditionGroup",
+                "clue": "#/$defs/Condition",
+                "item": "#/$defs/Condition",
+                "money": "#/$defs/Condition",
+                "not": "#/$defs/ConditionGroup",
+                "quest": "#/$defs/Condition",
+                "relationship": "#/$defs/Condition",
+                "time": "#/$defs/Condition",
+                "variable": "#/$defs/Condition"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Condition"
+              },
+              {
+                "$ref": "#/$defs/ConditionGroup"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Children",
+          "type": "array"
+        },
+        "type": {
+          "enum": [
+            "all",
+            "any",
+            "not"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "title": "ConditionGroup",
+      "type": "object"
+    },
+    "Effect": {
+      "additionalProperties": false,
+      "properties": {
+        "asset": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_./ -]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset"
+        },
+        "character": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Character"
+        },
+        "clue": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clue"
+        },
+        "dimension": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dimension"
+        },
+        "fadeSeconds": {
+          "anyOf": [
+            {
+              "maximum": 30.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fadeseconds"
+        },
+        "item": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item"
+        },
+        "minutes": {
+          "anyOf": [
+            {
+              "maximum": 10080,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minutes"
+        },
+        "quantity": {
+          "default": 1,
+          "maximum": 999,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "quest": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quest"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stage"
+        },
+        "type": {
+          "enum": [
+            "set_variable",
+            "add_variable",
+            "set_quest_stage",
+            "give_item",
+            "remove_item",
+            "change_relationship",
+            "advance_time",
+            "change_money",
+            "play_music",
+            "stop_music",
+            "play_sound",
+            "discover_clue"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        },
+        "variable": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Variable"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Effect",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A player-invoked verb shown by the generated action hub.",
+  "properties": {
+    "category": {
+      "default": "General",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Category",
+      "type": "string"
+    },
+    "conditions": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ConditionGroup"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "cooldownMinutes": {
+      "default": 0,
+      "maximum": 10080,
+      "minimum": 0,
+      "title": "Cooldownminutes",
+      "type": "integer"
+    },
+    "cost": {
+      "$ref": "#/$defs/ActionCost"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 8000,
+      "title": "Description",
+      "type": "string"
+    },
+    "dialogue": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Dialogue"
+    },
+    "effects": {
+      "items": {
+        "$ref": "#/$defs/Effect"
+      },
+      "title": "Effects",
+      "type": "array"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    },
+    "hidden": {
+      "default": false,
+      "title": "Hidden",
+      "type": "boolean"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9_]{1,63}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "locations": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 64,
+      "title": "Locations",
+      "type": "array"
+    },
+    "lockedText": {
+      "default": "Not available right now.",
+      "maxLength": 500,
+      "title": "Lockedtext",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "once": {
+      "default": false,
+      "title": "Once",
+      "type": "boolean"
+    },
+    "oncePerDay": {
+      "default": false,
+      "title": "Onceperday",
+      "type": "boolean"
+    },
+    "order": {
+      "default": 0,
+      "maximum": 1000,
+      "minimum": -1000,
+      "title": "Order",
+      "type": "integer"
+    },
+    "resultText": {
+      "default": "",
+      "maxLength": 8000,
+      "title": "Resulttext",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "default": 2,
+      "maximum": 2,
+      "minimum": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "title": "Action",
+  "type": "object"
+}

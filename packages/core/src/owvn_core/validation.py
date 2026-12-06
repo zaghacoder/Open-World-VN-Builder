@@ -114,6 +114,7 @@ def _condition_problem(
     items: set[str],
     characters: set[str],
     relationships: dict[tuple[str, str], Relationship],
+    clues: set[str],
 ) -> str | None:
     if condition.type == "variable":
         variable = variables.get(condition.variable or "")
@@ -138,6 +139,9 @@ def _condition_problem(
                 "Condition uses missing relationship "
                 f"{condition.character!r}/{condition.dimension!r}"
             )
+    elif condition.type == "clue":
+        if condition.clue not in clues:
+            return f"Condition uses missing clue {condition.clue!r}"
     return None
 
 
@@ -148,6 +152,7 @@ def _effect_problem(
     items: set[str],
     characters: set[str],
     relationships: dict[tuple[str, str], Relationship],
+    clues: set[str],
 ) -> str | None:
     if effect.type in {"set_variable", "add_variable"}:
         variable = variables.get(effect.variable or "")
@@ -174,6 +179,10 @@ def _effect_problem(
                 f"{effect.character!r}/{effect.dimension!r}"
             )
         return None
+    if effect.type == "discover_clue":
+        if effect.clue not in clues:
+            return f"discovers missing clue {effect.clue!r}"
+        return None
     if effect.type in {
         "advance_time",
         "change_money",
@@ -195,6 +204,7 @@ def _check_effects(
         set[str],
         set[str],
         dict[tuple[str, str], Relationship],
+        set[str],
     ],
     issues: list[Issue],
 ) -> None:
@@ -221,6 +231,7 @@ def _check_conditions(
         set[str],
         set[str],
         dict[tuple[str, str], Relationship],
+        set[str],
     ],
     issues: list[Issue],
 ) -> None:
@@ -239,6 +250,7 @@ def _check_condition_node(
         set[str],
         set[str],
         dict[tuple[str, str], Relationship],
+        set[str],
     ],
     issues: list[Issue],
     pointer: str,
@@ -351,6 +363,9 @@ def asset_references(project: Project, bundle: ContentBundle, theme: Theme) -> l
     for encounter in bundle.encounters:
         for effect in encounter.effects:
             add(effect.asset, "sound effect", f"encounters/{encounter.id}.json")
+    for action in bundle.actions:
+        for effect in action.effects:
+            add(effect.asset, "sound effect", f"actions/{action.id}.json")
     return references
 
 
@@ -410,6 +425,8 @@ def validate_bundle(
     _check_unique(bundle.endings, "endings", issues)
     _check_unique(bundle.schedules, "schedules", issues)
     _check_unique(bundle.encounters, "encounters", issues)
+    _check_unique(bundle.actions, "actions", issues)
+    _check_unique(bundle.clues, "clues", issues)
     _check_unique(bundle.sprites, "sprites", issues)
 
     characters = {item.id for item in bundle.characters}
@@ -423,7 +440,8 @@ def validate_bundle(
         (item.character, item.dimension): item for item in bundle.relationships
     }
     sprites = {item.id: item for item in bundle.sprites}
-    context = (variables, quests, items, characters, relationships)
+    clues = {item.id for item in bundle.clues}
+    context = (variables, quests, items, characters, relationships, clues)
 
     if not bundle.characters:
         issues.append(Issue("error", "content.no_characters", "At least one character is required"))
@@ -646,6 +664,153 @@ def validate_bundle(
             context,
             issues,
         )
+
+    for action in bundle.actions:
+        path = f"actions/{action.id}.json"
+        if action.dialogue is not None and action.dialogue not in dialogues:
+            issues.append(
+                Issue(
+                    "error",
+                    "action.missing_dialogue",
+                    f"Action {action.id!r} uses missing dialogue {action.dialogue!r}",
+                    path,
+                )
+            )
+        for location in action.locations:
+            if location not in locations:
+                issues.append(
+                    Issue(
+                        "error",
+                        "action.missing_location",
+                        f"Action {action.id!r} uses missing location {location!r}",
+                        path,
+                    )
+                )
+        for cost in action.cost.variables:
+            variable = variables.get(cost.variable)
+            if variable is None:
+                issues.append(
+                    Issue(
+                        "error",
+                        "action.missing_cost_variable",
+                        f"Action {action.id!r} costs missing variable {cost.variable!r}",
+                        path,
+                    )
+                )
+            elif variable.var_type not in {"int", "float"}:
+                issues.append(
+                    Issue(
+                        "error",
+                        "action.cost_variable_type",
+                        f"Action {action.id!r} cannot subtract from {variable.var_type} "
+                        f"variable {variable.id!r}",
+                        path,
+                    )
+                )
+            elif variable.var_type == "int" and (
+                not isinstance(cost.amount, int) or isinstance(cost.amount, bool)
+            ):
+                issues.append(
+                    Issue(
+                        "error",
+                        "action.cost_variable_type",
+                        f"Action {action.id!r} needs an integer cost for variable "
+                        f"{variable.id!r}",
+                        path,
+                    )
+                )
+        for cost in action.cost.items:
+            if cost.item not in items:
+                issues.append(
+                    Issue(
+                        "error",
+                        "action.missing_cost_item",
+                        f"Action {action.id!r} costs missing item {cost.item!r}",
+                        path,
+                    )
+                )
+        _check_conditions(
+            action.conditions,
+            path,
+            f"Action {action.id!r}",
+            context,
+            issues,
+        )
+        _check_effects(
+            action.effects,
+            path,
+            f"Action {action.id!r}",
+            context,
+            issues,
+        )
+
+    for clue in bundle.clues:
+        if clue.hidden and clue.initial:
+            issues.append(
+                Issue(
+                    "warning",
+                    "clue.hidden_initial",
+                    f"Clue {clue.id!r} starts discovered but is hidden from the journal",
+                    f"clues/{clue.id}.json",
+                )
+            )
+
+    day_cycle = project.settings.day_cycle
+    day_path = "project.json.settings.dayCycle"
+    if day_cycle.max_day is not None and day_cycle.max_day < project.settings.clock.start_day:
+        issues.append(
+            Issue(
+                "error",
+                "day_cycle.max_day_before_start",
+                f"Day-cycle max day {day_cycle.max_day} is before start day "
+                f"{project.settings.clock.start_day}",
+                day_path,
+            )
+        )
+    if day_cycle.enabled and day_cycle.max_day == project.settings.clock.start_day:
+        issues.append(
+            Issue(
+                "warning",
+                "day_cycle.already_final_day",
+                "The day cycle starts on its final day; sleeping will always be unavailable",
+                day_path,
+            )
+        )
+    if not day_cycle.enabled and (
+        day_cycle.conditions is not None
+        or day_cycle.daily_effects
+        or day_cycle.sleep_effects
+        or day_cycle.max_day is not None
+    ):
+        issues.append(
+            Issue(
+                "warning",
+                "day_cycle.disabled_config",
+                "Day-cycle options are configured but the day cycle is disabled",
+                day_path,
+            )
+        )
+    _check_conditions(
+        day_cycle.conditions,
+        day_path,
+        "Day cycle",
+        context,
+        issues,
+    )
+    for label, effects in (
+        ("Daily effects", day_cycle.daily_effects),
+        ("Sleep effects", day_cycle.sleep_effects),
+    ):
+        if any(effect.type == "advance_time" for effect in effects):
+            issues.append(
+                Issue(
+                    "error",
+                    "day_cycle.recursive_time",
+                    f"{label} may not advance the clock",
+                    day_path,
+                )
+            )
+        _check_effects(effects, day_path, label, context, issues)
 
     if project.start_location is not None:
         reachable = _reachable_locations(bundle, project.start_location)

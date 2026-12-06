@@ -1,0 +1,42 @@
+{
+  "id": "walk_the_pier",
+  "schemaVersion": 2,
+  "name": "Walk the Pier",
+  "description": "Take a slow turn along the water and listen to the fog.",
+  "tags": [
+    "starter",
+    "action"
+  ],
+  "extensions": {},
+  "locations": [
+    "harbor"
+  ],
+  "category": "Explore",
+  "order": 10,
+  "hidden": false,
+  "effects": [
+    {
+      "type": "change_relationship",
+      "value": 1,
+      "quantity": 1,
+      "character": "mara",
+      "dimension": "trust"
+    },
+    {
+      "type": "discover_clue",
+      "clue": "harbor_ledger",
+      "quantity": 1
+    }
+  ],
+  "cost": {
+    "minutes": 30,
+    "money": 0,
+    "variables": [],
+    "items": []
+  },
+  "resultText": "The fog thins for a moment. Mara's ledger is open on the rail.",
+  "lockedText": "Not available right now.",
+  "once": false,
+  "oncePerDay": true,
+  "cooldownMinutes": 0
+}

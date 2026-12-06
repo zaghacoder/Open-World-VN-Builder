@@ -8,8 +8,10 @@ export type EntityKind =
   | "endings"
   | "schedules"
   | "encounters"
+  | "actions"
   | "quests"
   | "items"
+  | "clues"
   | "relationships"
   | "sprites";
 
@@ -434,8 +436,10 @@ export const KIND_LABELS: Record<EntityKind, string> = {
   endings: "Endings",
   schedules: "Schedules",
   encounters: "Encounters",
+  actions: "Actions",
   quests: "Quests",
   items: "Items",
+  clues: "Evidence",
   relationships: "Relationships",
   sprites: "Sprites",
 };
@@ -450,8 +454,10 @@ export const KIND_SINGULAR: Record<EntityKind, string> = {
   endings: "Ending",
   schedules: "Schedule",
   encounters: "Encounter",
+  actions: "Action",
   quests: "Quest",
   items: "Item",
+  clues: "Clue",
   relationships: "Relationship",
   sprites: "Sprite",
 };
@@ -466,8 +472,10 @@ export const KIND_ORDER: EntityKind[] = [
   "endings",
   "schedules",
   "encounters",
+  "actions",
   "quests",
   "items",
+  "clues",
   "relationships",
   "sprites",
 ];

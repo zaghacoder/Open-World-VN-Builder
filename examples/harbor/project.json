@@ -16,6 +16,11 @@
       "startMinute": 480,
       "startWeekday": "monday"
     },
+    "dayCycle": {
+      "enabled": true,
+      "wakeMinute": 420,
+      "maxDay": null
+    },
     "defaultLanguage": "en",
     "developer": true,
     "historyLength": 100,

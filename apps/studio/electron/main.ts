@@ -431,6 +431,7 @@ async function createWindow(): Promise<void> {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      backgroundThrottling: false,
     },
   });
 
@@ -443,6 +444,12 @@ async function createWindow(): Promise<void> {
   });
   window.webContents.on("did-fail-load", (_event, code, description, url) => {
     console.error("[studio] load failed", code, description, url);
+  });
+  window.webContents.on("render-process-gone", (_event, details) => {
+    console.error("[studio] renderer process gone", JSON.stringify(details));
+  });
+  window.on("unresponsive", () => {
+    console.error("[studio] window unresponsive");
   });
 
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));

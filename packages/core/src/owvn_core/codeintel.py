@@ -1053,6 +1053,8 @@ GENERATED_FOR_KIND = {
     "events": "20_state.rpy",
     "endings": "20_state.rpy",
     "schedules": "20_state.rpy",
+    "actions": "20_state.rpy",
+    "clues": "20_state.rpy",
 }
 
 
@@ -1071,6 +1073,8 @@ def relationship_map(store: ProjectStore) -> dict[str, Any]:
         ("endings", store.bundle.endings),
         ("schedules", store.bundle.schedules),
         ("encounters", store.bundle.encounters),
+        ("actions", store.bundle.actions),
+        ("clues", store.bundle.clues),
         ("quests", store.bundle.quests),
         ("items", store.bundle.items),
         ("relationships", store.bundle.relationships),

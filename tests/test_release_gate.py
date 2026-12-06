@@ -13,7 +13,7 @@ SAMPLE = ROOT / "examples" / "harbor"
 
 def test_sample_is_source_only() -> None:
     files = [path for path in SAMPLE.rglob("*") if path.is_file()]
-    assert len(files) == 34
+    assert len(files) == 36
     assert not (SAMPLE / "build").exists()
     assert not (SAMPLE / ".owvn").exists()
     assert (SAMPLE / "project.json").is_file()

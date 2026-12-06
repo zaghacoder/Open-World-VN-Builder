@@ -1,5 +1,230 @@
 {
   "$defs": {
+    "Action": {
+      "additionalProperties": false,
+      "description": "A player-invoked verb shown by the generated action hub.",
+      "properties": {
+        "category": {
+          "default": "General",
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Category",
+          "type": "string"
+        },
+        "conditions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cooldownMinutes": {
+          "default": 0,
+          "maximum": 10080,
+          "minimum": 0,
+          "title": "Cooldownminutes",
+          "type": "integer"
+        },
+        "cost": {
+          "$ref": "#/$defs/ActionCost"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 8000,
+          "title": "Description",
+          "type": "string"
+        },
+        "dialogue": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dialogue"
+        },
+        "effects": {
+          "items": {
+            "$ref": "#/$defs/Effect"
+          },
+          "title": "Effects",
+          "type": "array"
+        },
+        "extensions": {
+          "additionalProperties": true,
+          "title": "Extensions",
+          "type": "object"
+        },
+        "hidden": {
+          "default": false,
+          "title": "Hidden",
+          "type": "boolean"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "locations": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Locations",
+          "type": "array"
+        },
+        "lockedText": {
+          "default": "Not available right now.",
+          "maxLength": 500,
+          "title": "Lockedtext",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "once": {
+          "default": false,
+          "title": "Once",
+          "type": "boolean"
+        },
+        "oncePerDay": {
+          "default": false,
+          "title": "Onceperday",
+          "type": "boolean"
+        },
+        "order": {
+          "default": 0,
+          "maximum": 1000,
+          "minimum": -1000,
+          "title": "Order",
+          "type": "integer"
+        },
+        "resultText": {
+          "default": "",
+          "maxLength": 8000,
+          "title": "Resulttext",
+          "type": "string"
+        },
+        "schemaVersion": {
+          "default": 2,
+          "maximum": 2,
+          "minimum": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Action",
+      "type": "object"
+    },
+    "ActionCost": {
+      "additionalProperties": false,
+      "description": "Declarative, preflighted costs for an action.",
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ActionItemCost"
+          },
+          "maxItems": 16,
+          "title": "Items",
+          "type": "array"
+        },
+        "minutes": {
+          "default": 0,
+          "maximum": 10080,
+          "minimum": 0,
+          "title": "Minutes",
+          "type": "integer"
+        },
+        "money": {
+          "default": 0,
+          "maximum": 1000000000,
+          "minimum": 0,
+          "title": "Money",
+          "type": "integer"
+        },
+        "variables": {
+          "items": {
+            "$ref": "#/$defs/ActionVariableCost"
+          },
+          "maxItems": 16,
+          "title": "Variables",
+          "type": "array"
+        }
+      },
+      "title": "ActionCost",
+      "type": "object"
+    },
+    "ActionItemCost": {
+      "additionalProperties": false,
+      "properties": {
+        "item": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Item",
+          "type": "string"
+        },
+        "quantity": {
+          "default": 1,
+          "maximum": 999,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item"
+      ],
+      "title": "ActionItemCost",
+      "type": "object"
+    },
+    "ActionVariableCost": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "default": 1,
+          "title": "Amount"
+        },
+        "variable": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Variable",
+          "type": "string"
+        }
+      },
+      "required": [
+        "variable"
+      ],
+      "title": "ActionVariableCost",
+      "type": "object"
+    },
     "Asset": {
       "additionalProperties": false,
       "properties": {
@@ -330,6 +555,78 @@
       "title": "ClockSettings",
       "type": "object"
     },
+    "Clue": {
+      "additionalProperties": false,
+      "description": "A discoverable evidence record tracked in saved state.",
+      "properties": {
+        "category": {
+          "default": "Evidence",
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Category",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 8000,
+          "title": "Description",
+          "type": "string"
+        },
+        "extensions": {
+          "additionalProperties": true,
+          "title": "Extensions",
+          "type": "object"
+        },
+        "hidden": {
+          "default": false,
+          "title": "Hidden",
+          "type": "boolean"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{1,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "initial": {
+          "default": false,
+          "title": "Initial",
+          "type": "boolean"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "order": {
+          "default": 0,
+          "maximum": 1000,
+          "minimum": -1000,
+          "title": "Order",
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "default": 2,
+          "maximum": 2,
+          "minimum": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Clue",
+      "type": "object"
+    },
     "Condition": {
       "additionalProperties": false,
       "properties": {
@@ -345,6 +642,19 @@
           ],
           "default": null,
           "title": "Character"
+        },
+        "clue": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clue"
         },
         "daypart": {
           "anyOf": [
@@ -436,7 +746,8 @@
             "item",
             "relationship",
             "time",
-            "money"
+            "money",
+            "clue"
           ],
           "title": "Type",
           "type": "string"
@@ -488,7 +799,7 @@
     },
     "ConditionGroup": {
       "additionalProperties": false,
-      "description": "A recursive boolean expression over the six condition leaves.\n\nall and any require at least one child; not requires exactly one. The root\nof every gated record is a group, so serialized conditions always have the\nsame object shape. Flat v1 lists are normalized by ConditionField and by the\nregistered record migration.",
+      "description": "A recursive boolean expression over the supported condition leaves.\n\nall and any require at least one child; not requires exactly one. The root\nof every gated record is a group, so serialized conditions always have the\nsame object shape. Flat v1 lists are normalized by ConditionField and by the\nregistered record migration.",
       "properties": {
         "children": {
           "items": {
@@ -496,6 +807,7 @@
               "mapping": {
                 "all": "#/$defs/ConditionGroup",
                 "any": "#/$defs/ConditionGroup",
+                "clue": "#/$defs/Condition",
                 "item": "#/$defs/Condition",
                 "money": "#/$defs/Condition",
                 "not": "#/$defs/ConditionGroup",
@@ -534,6 +846,67 @@
         "children"
       ],
       "title": "ConditionGroup",
+      "type": "object"
+    },
+    "DayCycle": {
+      "additionalProperties": false,
+      "description": "Optional native sleep/day boundary controlled by generated runtime.",
+      "properties": {
+        "conditions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "dailyEffects": {
+          "items": {
+            "$ref": "#/$defs/Effect"
+          },
+          "maxItems": 64,
+          "title": "Dailyeffects",
+          "type": "array"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "maxDay": {
+          "anyOf": [
+            {
+              "maximum": 9999,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxday"
+        },
+        "sleepEffects": {
+          "items": {
+            "$ref": "#/$defs/Effect"
+          },
+          "maxItems": 64,
+          "title": "Sleepeffects",
+          "type": "array"
+        },
+        "wakeMinute": {
+          "default": 420,
+          "maximum": 1439,
+          "minimum": 0,
+          "title": "Wakeminute",
+          "type": "integer"
+        }
+      },
+      "title": "DayCycle",
       "type": "object"
     },
     "Dialogue": {
@@ -757,6 +1130,19 @@
           "default": null,
           "title": "Character"
         },
+        "clue": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clue"
+        },
         "dimension": {
           "anyOf": [
             {
@@ -856,7 +1242,8 @@
             "change_money",
             "play_music",
             "stop_music",
-            "play_sound"
+            "play_sound",
+            "discover_clue"
           ],
           "title": "Type",
           "type": "string"
@@ -1419,6 +1806,9 @@
       "properties": {
         "clock": {
           "$ref": "#/$defs/ClockSettings"
+        },
+        "dayCycle": {
+          "$ref": "#/$defs/DayCycle"
         },
         "defaultLanguage": {
           "default": "en",
@@ -2679,6 +3069,13 @@
   },
   "additionalProperties": false,
   "properties": {
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/Action"
+      },
+      "title": "Actions",
+      "type": "array"
+    },
     "assets": {
       "$ref": "#/$defs/AssetRegistry"
     },
@@ -2687,6 +3084,13 @@
         "$ref": "#/$defs/Character"
       },
       "title": "Characters",
+      "type": "array"
+    },
+    "clues": {
+      "items": {
+        "$ref": "#/$defs/Clue"
+      },
+      "title": "Clues",
       "type": "array"
     },
     "contentHash": {

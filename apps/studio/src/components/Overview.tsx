@@ -30,6 +30,17 @@ export default function Overview({
     const minute = Number(snapshot.project.settings?.clock?.startMinute ?? 480);
     return String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
   });
+  const [dayCycleEnabled, setDayCycleEnabled] = useState(Boolean(snapshot.project.settings?.dayCycle?.enabled));
+  const [wakeTime, setWakeTime] = useState(() => {
+    const minute = Number(snapshot.project.settings?.dayCycle?.wakeMinute ?? 420);
+    return String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
+  });
+  const [maxDay, setMaxDay] = useState(
+    snapshot.project.settings?.dayCycle?.maxDay === null ||
+      snapshot.project.settings?.dayCycle?.maxDay === undefined
+      ? ""
+      : String(snapshot.project.settings.dayCycle.maxDay)
+  );
   const [developer, setDeveloper] = useState(Boolean(snapshot.project.settings?.developer));
   const [width, setWidth] = useState(Number(snapshot.project.settings?.resolution?.width || 1920));
   const [height, setHeight] = useState(Number(snapshot.project.settings?.resolution?.height || 1080));
@@ -48,6 +59,17 @@ export default function Overview({
     setClockTime(
       String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0")
     );
+    setDayCycleEnabled(Boolean(snapshot.project.settings?.dayCycle?.enabled));
+    const wakeMinute = Number(snapshot.project.settings?.dayCycle?.wakeMinute ?? 420);
+    setWakeTime(
+      String(Math.floor(wakeMinute / 60)).padStart(2, "0") + ":" + String(wakeMinute % 60).padStart(2, "0")
+    );
+    setMaxDay(
+      snapshot.project.settings?.dayCycle?.maxDay === null ||
+        snapshot.project.settings?.dayCycle?.maxDay === undefined
+        ? ""
+        : String(snapshot.project.settings.dayCycle.maxDay)
+    );
     setDeveloper(Boolean(snapshot.project.settings?.developer));
     setWidth(Number(snapshot.project.settings?.resolution?.width || 1920));
     setHeight(Number(snapshot.project.settings?.resolution?.height || 1080));
@@ -60,6 +82,14 @@ export default function Overview({
       const [hours, minutes] = clockTime.split(":").map(Number);
       if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
         throw new Error("Clock start must be HH:MM.");
+      }
+      const [wakeHours, wakeMinutes] = wakeTime.split(":").map(Number);
+      if (!Number.isFinite(wakeHours) || !Number.isFinite(wakeMinutes)) {
+        throw new Error("Wake time must be HH:MM.");
+      }
+      const parsedMaxDay = maxDay.trim() === "" ? null : Number(maxDay);
+      if (parsedMaxDay !== null && (!Number.isFinite(parsedMaxDay) || parsedMaxDay < 1)) {
+        throw new Error("Max day must be a positive whole number, or blank for no limit.");
       }
       const next = await invoke<ProjectSnapshot>("project.update", {
         project: {
@@ -76,6 +106,12 @@ export default function Overview({
               startMinute: hours * 60 + minutes,
             },
             startingMoney,
+            dayCycle: {
+              ...(snapshot.project.settings?.dayCycle || {}),
+              enabled: dayCycleEnabled,
+              wakeMinute: wakeHours * 60 + wakeMinutes,
+              maxDay: parsedMaxDay === null ? null : Math.floor(parsedMaxDay),
+            },
             developer,
             resolution: { width, height },
           },
@@ -166,6 +202,26 @@ export default function Overview({
         <section className="panel">
           <div className="panel-head">
             <div>
+              <h2>Stage 13 gameplay kernel</h2>
+              <span className="muted">Actions, costs, day cycle and evidence</span>
+            </div>
+            <span className="pill">{snapshot.entities.actions?.length || 0} actions</span>
+          </div>
+          <div className="checklist">
+            <div><span className="check">✓</span> {snapshot.entities.actions?.length || 0} declarative actions with costs, conditions and effects</div>
+            <div><span className="check">✓</span> {snapshot.entities.clues?.length || 0} evidence clues · {snapshot.entities.clues?.filter((clue) => clue.initial).length || 0} start discovered</div>
+            <div><span className="check">✓</span> Day cycle {snapshot.project.settings?.dayCycle?.enabled ? "enabled" : "disabled"} · wake {String(Math.floor(Number(snapshot.project.settings?.dayCycle?.wakeMinute ?? 420) / 60)).padStart(2, "0")}:{String(Number(snapshot.project.settings?.dayCycle?.wakeMinute ?? 420) % 60).padStart(2, "0")}</div>
+            <div><span className="check">✓</span> Atomic action rollback, once/per-day/cooldown policies and generated tests</div>
+          </div>
+          <div className="button-row">
+            <button className="button primary" onClick={() => go("actions")}>Open actions</button>
+            <button className="button" onClick={() => go("clues")}>Open evidence</button>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-head">
+            <div>
               <h2>Diagnostics</h2>
               <span className="muted">Refs, bounds, graph and reachability</span>
             </div>
@@ -225,6 +281,24 @@ export default function Overview({
             </label>
             <label>Starting money
               <input type="number" min="0" value={startingMoney} onChange={(event) => setStartingMoney(Number(event.target.value))} />
+            </label>
+            <label className="check-row">
+              <input type="checkbox" checked={dayCycleEnabled} onChange={(event) => setDayCycleEnabled(event.target.checked)} />
+              <span>Enable day cycle</span>
+            </label>
+            <label>Wake time
+              <input type="time" value={wakeTime} onChange={(event) => setWakeTime(event.target.value)} />
+              <small>Sleeping advances to this time on the next day.</small>
+            </label>
+            <label>Final day
+              <input
+                type="number"
+                min="1"
+                placeholder="No limit"
+                value={maxDay}
+                onChange={(event) => setMaxDay(event.target.value)}
+              />
+              <small>Blank means unlimited; sleeping past it is refused.</small>
             </label>
             <label>Clock start day
               <input type="number" min="1" value={clockDay} onChange={(event) => setClockDay(Number(event.target.value))} />

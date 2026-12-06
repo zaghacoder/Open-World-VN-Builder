@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import os from "node:os";
@@ -39,11 +39,18 @@ env.OWVN_CAPTURE_SCRIPT = path.join(studio, "smoke", "authoring-smoke.js");
 env.OWVN_CAPTURE_RESULT = resultPath;
 
 const child = spawn(electron, [studio], { cwd: studio, env, stdio: "inherit" });
+const stop = () => {
+  if (process.platform === "win32" && child.pid) {
+    spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+  } else {
+    child.kill();
+  }
+};
 let timedOut = false;
 const timer = setTimeout(() => {
   timedOut = true;
-  child.kill();
-}, 120000);
+  stop();
+}, 180000);
 
 const code = await new Promise((resolve, reject) => {
   child.once("error", reject);

@@ -68,6 +68,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
             f"{counts['dialogues']} dialogues, {counts['events']} events, "
             f"{counts['scenes']} scenes, {counts['endings']} endings, "
             f"{counts['schedules']} schedules, {counts['encounters']} encounters, "
+            f"{counts['actions']} actions, {counts['clues']} clues, "
             f"{counts['quests']} quests, {counts['items']} items, "
             f"{counts['relationships']} relationships, {counts['sprites']} sprites | "
             f"theme {summary['themeName']} | {summary['assets']['total']} assets"

@@ -22,6 +22,8 @@ init -100 python in owvn_content:
     endings = _load("endings.json")
     schedules = _load("schedules.json")
     encounters = _load("encounters.json")
+    actions = _load("actions.json")
+    clues = _load("clues.json")
     quests = _load("quests.json")
     items = _load("items.json")
     relationships = _load("relationships.json")
@@ -45,6 +47,8 @@ init -100 python in owvn_content:
         "endings": endings,
         "schedules": schedules,
         "encounters": encounters,
+        "actions": actions,
+        "clues": clues,
         "quests": quests,
         "items": items,
         "relationships": relationships,
@@ -73,6 +77,8 @@ init -100 python in owvn_content:
         "endings": endings,
         "schedules": schedules,
         "encounters": encounters,
+        "actions": actions,
+        "clues": clues,
         "quests": quests,
         "items": items,
         "relationships": relationships,

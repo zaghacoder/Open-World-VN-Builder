@@ -1,0 +1,15 @@
+{
+  "id": "harbor_ledger",
+  "schemaVersion": 2,
+  "name": "The Harbor Ledger",
+  "description": "Mara's notes on every ship that left the harbor after dark.",
+  "tags": [
+    "starter",
+    "clue"
+  ],
+  "extensions": {},
+  "category": "Evidence",
+  "order": 0,
+  "hidden": false,
+  "initial": false
+}

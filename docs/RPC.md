@@ -56,11 +56,13 @@ The current list is `projects`, `structured-authoring`, `compile`, `lint`,
 `renpy-tests`, `localization-export`, `localization-import`, `backup-restore`,
 `advanced-custom-edit`, `project-audit`, `ai-assisted-authoring`,
 `project-search-refactor`, `recursive-logic`, `code-intelligence`,
-`code-change-sets`, `editor-navigation`, and `project-diagnostics`
-(17 capabilities). Capabilities are additive; clients must
+`code-change-sets`, `editor-navigation`, `project-diagnostics`, and
+`gameplay-kernel` (18 capabilities). Capabilities are additive; clients must
 check the ones they need rather than assuming a fixed count. `recursive-logic`
 indicates that project/record format 2 and nested `all`/`any`/`not` conditions
-are available.
+are available. `gameplay-kernel` indicates that `actions` and `clues` are
+supported record kinds and that generated projects include the native action
+hub, evidence journal, and optional day cycle.
 
 ## Method groups
 

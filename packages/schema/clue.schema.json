@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "description": "A discoverable evidence record tracked in saved state.",
+  "properties": {
+    "category": {
+      "default": "Evidence",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Category",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 8000,
+      "title": "Description",
+      "type": "string"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    },
+    "hidden": {
+      "default": false,
+      "title": "Hidden",
+      "type": "boolean"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9_]{1,63}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "initial": {
+      "default": false,
+      "title": "Initial",
+      "type": "boolean"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "order": {
+      "default": 0,
+      "maximum": 1000,
+      "minimum": -1000,
+      "title": "Order",
+      "type": "integer"
+    },
+    "schemaVersion": {
+      "default": 2,
+      "maximum": 2,
+      "minimum": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "title": "Clue",
+  "type": "object"
+}

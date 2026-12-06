@@ -132,10 +132,52 @@ const FIELDS: Record<EntityKind, Field[]> = {
     { key: "tags", label: "Tags", type: "csv" },
     { key: "description", label: "Description", type: "textarea" },
   ],
+  actions: [
+    { key: "name", label: "Name" },
+    { key: "category", label: "Category", help: "Groups actions in the native hub." },
+    { key: "order", label: "Order", type: "number" },
+    {
+      key: "locations",
+      label: "Locations",
+      type: "csv",
+      help: "Location IDs, comma separated. Empty means the action is available everywhere.",
+    },
+    {
+      key: "dialogue",
+      label: "Dialogue",
+      type: "select",
+      dynamic: "dialogues",
+      allowEmpty: true,
+      help: "Optional dialogue played after the action result.",
+    },
+    {
+      key: "cost",
+      label: "Cost (JSON)",
+      type: "json",
+      help: "minutes, money, variables [{variable, amount}], items [{item, quantity}].",
+    },
+    { key: "resultText", label: "Result text", type: "textarea" },
+    { key: "lockedText", label: "Locked reason" },
+    { key: "once", label: "Once only", type: "checkbox" },
+    { key: "oncePerDay", label: "Once per day", type: "checkbox" },
+    { key: "cooldownMinutes", label: "Cooldown minutes", type: "number" },
+    { key: "hidden", label: "Hidden", type: "checkbox" },
+    { key: "tags", label: "Tags", type: "csv" },
+    { key: "description", label: "Description", type: "textarea" },
+  ],
   quests: [
     { key: "name", label: "Name" },
     { key: "initialStage", label: "Initial stage", type: "text" },
     { key: "stages", label: "Stages (JSON)", type: "json", help: "Each stage may set outcome: active, complete, or failed." },
+    { key: "tags", label: "Tags", type: "csv" },
+    { key: "description", label: "Description", type: "textarea" },
+  ],
+  clues: [
+    { key: "name", label: "Name" },
+    { key: "category", label: "Category" },
+    { key: "order", label: "Order", type: "number" },
+    { key: "initial", label: "Starts discovered", type: "checkbox" },
+    { key: "hidden", label: "Hidden from the starting journal", type: "checkbox" },
     { key: "tags", label: "Tags", type: "csv" },
     { key: "description", label: "Description", type: "textarea" },
   ],
@@ -327,6 +369,39 @@ function blankRecord(kind: EntityKind, snapshot: ProjectSnapshot): ProjectRecord
       cooldownMinutes: 0,
       conditions: null,
       effects: [],
+    };
+  }
+  if (kind === "actions") {
+    return {
+      id,
+      name: "New Action",
+      description: "",
+      tags: [],
+      locations: [],
+      category: "General",
+      order: 0,
+      hidden: false,
+      conditions: null,
+      effects: [],
+      cost: { minutes: 0, money: 0, variables: [], items: [] },
+      resultText: "",
+      lockedText: "Not available right now.",
+      dialogue: null,
+      once: false,
+      oncePerDay: false,
+      cooldownMinutes: 0,
+    };
+  }
+  if (kind === "clues") {
+    return {
+      id,
+      name: "New Clue",
+      description: "",
+      tags: [],
+      category: "Evidence",
+      order: 0,
+      hidden: false,
+      initial: false,
     };
   }
   if (kind === "sprites") {
@@ -1314,7 +1389,7 @@ export default function EntityWorkspace({
                 />
               </div>
             )}
-            {(kind === "events" || kind === "encounters") && (
+            {(kind === "events" || kind === "encounters" || kind === "actions") && (
               <div className="form-section">
                 <LogicEditor
                   mode="conditions"

@@ -2,7 +2,7 @@
 
 **Status:** approved; Stage 7 AI-assisted authoring, Stage 8 unsigned Windows x64 release engineering, Stage 9.1 recursive logic, and Stage 10 branching/localization/recovery implemented. **Target engine:** Ren'Py 8.5.3. **YOLO:** reference only.
 
-> **Implementation note (Stage 12):** the sections below preserve the approved design rationale and long-term direction. The shipped Studio uses React + TypeScript + Vite, React Flow, Monaco 0.52, plain CSS, and no Tailwind, Radix, or Zustand. Stage 7 adds a local-first AI dialogue client with staged, approval-gated proposals. Pre-Stage-8 hardening added unsaved-change guards, Electron/IPC restrictions, a production CSP, Git history, and CI scaffolding. Stage 8 adds a frozen Python sidecar, a per-user NSIS installer, release checksums, compatibility/performance gates, and the custom-code trust boundary; the build remains unsigned and Windows-only. There is still no plugin host. Stage 12 upgrades Advanced Mode to a Monaco code workspace with offline diagnostics, navigation, previewed multi-file change sets, backups, and undo; generated output stays read-only, and only `custom/` is writable. Section 14 records the implemented boundaries and is authoritative where the proposal differs.
+> **Implementation note (Stage 12):** the sections below preserve the approved design rationale and long-term direction. The shipped Studio uses React + TypeScript + Vite, React Flow, Monaco 0.52, plain CSS, and no Tailwind, Radix, or Zustand. Stage 7 adds a local-first AI dialogue client with staged, approval-gated proposals. Pre-Stage-8 hardening added unsaved-change guards, Electron/IPC restrictions, a production CSP, Git history, and CI scaffolding. Stage 8 adds a frozen Python sidecar, a per-user NSIS installer, release checksums, compatibility/performance gates, and the custom-code trust boundary; the build remains unsigned and Windows-only. There is still no plugin host. Stage 12 upgrades Advanced Mode to a Monaco code workspace with offline diagnostics, navigation, previewed multi-file change sets, backups, and undo; generated output stays read-only, and only `custom/` is writable. Stage 13 adds a native gameplay kernel: declarative actions, costs, evidence clues, and an optional day cycle, with a generated hub and Evidence screen. It deliberately remains a native kernel plus the trusted `custom/` escape hatch rather than a plugin host. Section 14 records the implemented boundaries and is authoritative where the proposal differs.
 
 Labels used throughout: **[Verified]** inspected in the SDK/project; **[Recommendation]** proposed design; **[Assumption]** to confirm.
 
@@ -414,7 +414,7 @@ Each stage expands only after the previous loop is verified end to end. A broad 
 
 Approval of these six items is the Stage 0 exit criterion.
 
-## 14. Implemented Stage 6–10 boundaries
+## 14. Implemented Stage 6–13 boundaries
 
 ### Runtime components
 
@@ -450,11 +450,20 @@ packages/core/owvn_core (Python 3.12)
 
 ### Authoring and compilation
 
-- Thirteen content kinds are normalised into one bundle and validated before compile.
+- Fifteen content kinds are normalised into one bundle and validated before compile.
 - Stable IDs and per-record schema versions are preserved; migrations run through the core store.
 - The compiler never reads editor state. It consumes a validated snapshot and copies the external runtime.
 - Generated files are overwritten only when their ownership hash matches the prior generated content; otherwise the build stops unless force is explicit.
 - Generated tests are derived from authored content and are not a general-purpose Ren'Py test framework.
+
+### Gameplay kernel
+
+- Actions and clues are ordinary authored records under `content/actions/` and `content/clues/`, loaded by the bundle, schema exporter, search, validation, and compiler like every other kind.
+- The runtime kernel lives in `framework/runtime/25_actions.rpy`. It exposes query helpers, an atomic `owvn_do_action`, idempotent clue discovery, and an atomic `owvn_sleep`. `cost.minutes` advances the clock before effects so evidence timestamps describe completion.
+- Action usage is stored under `owvn_state["actions"]` as `count`, `lastDay` (start day), and `lastTotal` (completion clock total). Clues store `found`, `day`, and `minute` under `owvn_state["clues"]`.
+- The day cycle is opt-in in `project.settings.dayCycle`. Daily effects run per midnight crossing; sleep effects run after waking. Both are typed effects and reject `advance_time` to avoid recursion.
+- Generated UI is native Ren'Py: `owvn_actions`, `owvn_action_result`, `owvn_action_notice`, and `owvn_evidence`, with the hub entered through `renpy.call_in_new_context`. No browser, RPC, or plugin runtime is involved.
+- Generated tests cover gameplay semantics and the action/evidence UI; a real-SDK integration suite also proves rollback, usage policy, costs, day limits, clue timestamps, and schema-1 save migration.
 
 ### Diagnostics
 
@@ -512,7 +521,7 @@ packages/core/owvn_core (Python 3.12)
 
 ### Deliberately absent
 
-- Plugin host, content-pack import/export, Monaco fork workflow, build-profile editor, embedded terminal, debugger, live reload, and remote collaboration.
+- Plugin host, content-pack import/export, Monaco fork workflow, build-profile editor, embedded terminal, debugger, live reload, and remote collaboration. Genre systems (combat, farming, deckbuilding, crafting, mini-games) are also absent by design; the kernel covers only cross-cutting actions, time, evidence, and endings.
 - Cascading stable-ID/`lineId`/reference rename; the code workspace reports those references as protected.
 - Streaming AI responses, model tool calls, embeddings/retrieval, prompt logging, and automatic scene wiring.
 - Arbitrary `.rpy` import into structured records, or editing generated `build/` output through the Studio.

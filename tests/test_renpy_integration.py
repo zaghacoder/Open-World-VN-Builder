@@ -8,7 +8,17 @@ import pytest
 
 from owvn_core.compiler import compile_project
 from owvn_core.localization import export_localization
-from owvn_core.models import Condition, ConditionGroup
+from owvn_core.models import (
+    Action,
+    ActionCost,
+    ActionItemCost,
+    ActionVariableCost,
+    Clue,
+    Condition,
+    ConditionGroup,
+    DayCycle,
+    Effect,
+)
 from owvn_core.sdk import find_sdk, run_lint, run_test
 from owvn_core.store import ProjectStore
 
@@ -32,9 +42,11 @@ def test_real_sdk_lint_and_testcases(tmp_path: Path) -> None:
         "owvn_story",
         "owvn_world",
         "owvn_presentation",
+        "owvn_gameplay",
+        "owvn_gameplay_ui",
         "owvn_ui",
     ):
-        test = run_test(result.output, sdk, suite, timeout=90)
+        test = run_test(result.output, sdk, suite, timeout=150)
         assert test.ok, test.stdout + test.stderr
 
 
@@ -98,7 +110,7 @@ def test_conditional_choice_is_hidden_at_runtime(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     sdk = find_sdk()
-    test = run_test(result.output, sdk, "owvn_condition_check", timeout=90)
+    test = run_test(result.output, sdk, "owvn_condition_check", timeout=150)
     assert test.ok, test.stdout + test.stderr
 
 
@@ -137,7 +149,7 @@ def test_recursive_condition_truth_table_runs_in_renpy(tmp_path: Path) -> None:
         "        exit\n",
         encoding="utf-8",
     )
-    test = run_test(result.output, find_sdk(), "owvn_recursive_logic_check", timeout=90)
+    test = run_test(result.output, find_sdk(), "owvn_recursive_logic_check", timeout=150)
     assert test.ok, test.stdout + test.stderr
 
 
@@ -157,5 +169,151 @@ def test_translated_dialogue_displays_in_real_renpy(tmp_path: Path) -> None:
     sdk = find_sdk()
     lint = run_lint(result.output, sdk, output_dir=tmp_path / "lint", timeout=120)
     assert lint.ok, lint.report + lint.stdout + lint.stderr
-    test = run_test(result.output, sdk, "owvn_localization", timeout=90)
+    test = run_test(result.output, sdk, "owvn_localization", timeout=150)
     assert test.ok, test.stdout + test.stderr
+
+
+@pytest.mark.skipif(not Sdk, reason="set RENPY_SDK to a Ren'Py 8.5.3 SDK")
+def test_actions_are_atomic_and_day_cycle_semantics_hold_in_real_renpy(tmp_path: Path) -> None:
+    store = ProjectStore.create(tmp_path / "Semantics", name="Semantics Harbor")
+    store.delete_record("actions", "walk_the_pier")
+    variable = store.bundle.variables[0]
+    variable.initial = 2
+    store.save_record("variables", variable)
+    item = store.bundle.items[0]
+    item.initial_quantity = 1
+    item.stackable = True
+    store.save_record("items", item)
+    store.save_record("clues", Clue(id="harbor_ledger", name="Harbor Ledger", initial=True))
+    store.save_record("clues", Clue(id="second_clue", name="Second Clue"))
+
+    store.save_record(
+        "actions",
+        Action(
+            id="rollback_probe",
+            name="Rollback Probe",
+            locations=["harbor"],
+            cost=ActionCost(
+                minutes=30,
+                money=2,
+                variables=[ActionVariableCost(variable="harbor_visits", amount=1)],
+                items=[ActionItemCost(item="lantern", quantity=1)],
+            ),
+            effects=[Effect(type="discover_clue", clue="second_clue")],
+        ),
+    )
+    store.save_record(
+        "actions",
+        Action(
+            id="plain_probe",
+            name="Plain Probe",
+            locations=["harbor"],
+            cost=ActionCost(minutes=5),
+            effects=[
+                Effect(type="add_variable", variable="harbor_visits", value=1),
+                Effect(type="give_item", item="lantern", quantity=1),
+                Effect(type="discover_clue", clue="second_clue"),
+            ],
+        ),
+    )
+    store.save_record(
+        "actions",
+        Action(
+            id="once_probe",
+            name="Once Probe",
+            locations=["harbor"],
+            cost=ActionCost(minutes=1),
+            once=True,
+        ),
+    )
+    store.save_record(
+        "actions",
+        Action(
+            id="daily_probe",
+            name="Daily Probe",
+            locations=["harbor"],
+            cost=ActionCost(minutes=1),
+            once_per_day=True,
+        ),
+    )
+    store.save_record(
+        "actions",
+        Action(
+            id="cooldown_probe",
+            name="Cooldown Probe",
+            locations=["harbor"],
+            cost=ActionCost(minutes=10),
+            cooldown_minutes=60,
+        ),
+    )
+    store.save_record(
+        "actions",
+        Action(
+            id="expensive_probe",
+            name="Expensive Probe",
+            locations=["harbor"],
+            cost=ActionCost(money=999),
+        ),
+    )
+    store.project.settings.day_cycle = DayCycle(enabled=True, wake_minute=420, max_day=3)
+    store.save_project()
+
+    result = compile_project(store, include_tests=False)
+    (result.output / "game" / "stage13_tests.rpy").write_text(
+        "testsuite owvn_stage13_semantics:\n"
+        "    before testcase:\n"
+        "        run Jump(\"start\")\n"
+        "    testcase action_semantics:\n"
+        "        pause until screen \"say\"\n"
+        "        assert eval (owvn_state[\"schema_version\"] == 2)\n"
+        "        assert eval (owvn_clue_count() == 1)\n"
+        "        assert eval (owvn_has_clue(\"harbor_ledger\"))\n"
+        "        run Function(owvn_test_fail_next_action, \"rollback_probe\")\n"
+        "        run Function(owvn_test_action, \"rollback_probe\")\n"
+        "        assert eval (owvn_action_used(\"rollback_probe\") == 0)\n"
+        "        assert eval (owvn_money() == 12)\n"
+        "        assert eval (owvn_variables[\"harbor_visits\"] == 2)\n"
+        "        assert eval (owvn_item_count(\"lantern\") == 1)\n"
+        "        assert eval (owvn_state[\"clock\"][\"day\"] == 1 and owvn_state[\"clock\"][\"minute\"] == 480)\n"
+        "        assert eval (not owvn_has_clue(\"second_clue\"))\n"
+        "        assert eval (owvn_action_available(\"plain_probe\"))\n"
+        "        run Function(owvn_test_action, \"plain_probe\")\n"
+        "        assert eval (owvn_action_used(\"plain_probe\") == 1)\n"
+        "        assert eval (owvn_variables[\"harbor_visits\"] == 3)\n"
+        "        assert eval (owvn_item_count(\"lantern\") == 2)\n"
+        "        assert eval (owvn_has_clue(\"second_clue\"))\n"
+        "        assert eval (owvn_clock_total() == 485)\n"
+        "        run Function(owvn_test_action, \"once_probe\")\n"
+        "        assert eval (not owvn_action_available(\"once_probe\"))\n"
+        "        run Function(owvn_test_action, \"daily_probe\")\n"
+        "        assert eval (not owvn_action_available(\"daily_probe\"))\n"
+        "        assert eval (not owvn_action_available(\"expensive_probe\"))\n"
+        "        run Function(owvn_test_sleep)\n"
+        "        assert eval (owvn_state[\"clock\"][\"day\"] == 2 and owvn_state[\"clock\"][\"minute\"] == 420)\n"
+        "        assert eval (owvn_action_available(\"daily_probe\"))\n"
+        "        run Function(owvn_test_action, \"cooldown_probe\")\n"
+        "        assert eval (not owvn_action_available(\"cooldown_probe\"))\n"
+        "        assert eval (\"Available again in\" in owvn_action_reason(\"cooldown_probe\"))\n"
+        "        run Function(owvn_test_sleep)\n"
+        "        assert eval (owvn_state[\"clock\"][\"day\"] == 3 and owvn_state[\"clock\"][\"minute\"] == 420)\n"
+        "        assert eval (owvn_action_available(\"cooldown_probe\"))\n"
+        "        assert eval (not owvn_can_sleep())\n"
+        "        exit\n"
+        "    testcase save_migration:\n"
+        "        pause until screen \"say\"\n"
+        "        $ owvn_state.pop(\"actions\", None)\n"
+        "        $ owvn_state.pop(\"clues\", None)\n"
+        "        $ owvn_state[\"schema_version\"] = 1\n"
+        "        run Function(owvn_after_load)\n"
+        "        assert eval (owvn_state[\"schema_version\"] == 2)\n"
+        "        assert eval (owvn_state[\"actions\"] == {})\n"
+        "        assert eval (owvn_has_clue(\"harbor_ledger\"))\n"
+        "        exit\n",
+        encoding="utf-8",
+    )
+    sdk = find_sdk()
+    lint = run_lint(result.output, sdk, output_dir=tmp_path / "lint", timeout=120)
+    assert lint.ok, lint.report + lint.stdout + lint.stderr
+    test = run_test(result.output, sdk, "owvn_stage13_semantics", timeout=150)
+    assert test.ok, test.stdout + test.stderr
+

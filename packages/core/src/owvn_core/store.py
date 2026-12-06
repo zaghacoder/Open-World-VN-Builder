@@ -28,12 +28,16 @@ from .migrations import (
     record_migrations,
 )
 from .models import (
+    Action,
+    ActionCost,
     Asset,
     AssetRegistry,
     Character,
+    Clue,
     Choice,
     ClockSettings,
     Condition,
+    DayCycle,
     Dialogue,
     DialogueNode,
     Effect,
@@ -71,6 +75,8 @@ Record = (
     | Ending
     | Schedule
     | Encounter
+    | Action
+    | Clue
     | Quest
     | Item
     | Relationship
@@ -87,6 +93,8 @@ RecordType = TypeVar(
     Ending,
     Schedule,
     Encounter,
+    Action,
+    Clue,
     Quest,
     Item,
     Relationship,
@@ -103,6 +111,8 @@ CONTENT_KINDS: dict[str, type[Record]] = {
     "endings": Ending,
     "schedules": Schedule,
     "encounters": Encounter,
+    "actions": Action,
+    "clues": Clue,
     "quests": Quest,
     "items": Item,
     "relationships": Relationship,
@@ -111,7 +121,15 @@ CONTENT_KINDS: dict[str, type[Record]] = {
 
 # Earlier projects predate these collections. Their absence is not corruption;
 # opening one creates empty folders so newer workspaces are usable.
-LEGACY_EMPTY_KINDS = {"scenes", "endings", "schedules", "encounters", "sprites"}
+LEGACY_EMPTY_KINDS = {
+    "scenes",
+    "endings",
+    "schedules",
+    "encounters",
+    "sprites",
+    "actions",
+    "clues",
+}
 
 # Hand-authored scripts and notes. Only these file types cross the Advanced
 # Mode editing boundary; generated build files remain read-only.
@@ -447,6 +465,30 @@ def _starter_bundle() -> ContentBundle:
         priority=5,
         once=True,
     )
+    clue = Clue(
+        id="harbor_ledger",
+        name="The Harbor Ledger",
+        description="Mara's notes on every ship that left the harbor after dark.",
+        tags=["starter", "clue"],
+        category="Evidence",
+        initial=False,
+    )
+    action = Action(
+        id="walk_the_pier",
+        name="Walk the Pier",
+        description="Take a slow turn along the water and listen to the fog.",
+        tags=["starter", "action"],
+        locations=["harbor"],
+        category="Explore",
+        order=10,
+        cost=ActionCost(minutes=30),
+        once_per_day=True,
+        effects=[
+            Effect(type="change_relationship", character="mara", dimension="trust", value=1),
+            Effect(type="discover_clue", clue="harbor_ledger"),
+        ],
+        result_text="The fog thins for a moment. Mara's ledger is open on the rail.",
+    )
     return ContentBundle(
         characters=[mara],
         locations=[harbor, lighthouse],
@@ -457,6 +499,8 @@ def _starter_bundle() -> ContentBundle:
         endings=[ending],
         schedules=[schedule],
         encounters=[encounter],
+        actions=[action],
+        clues=[clue],
         quests=[quest],
         items=[lantern],
         relationships=[trust],
@@ -504,6 +548,7 @@ class ProjectStore:
                 developer=True,
                 starting_money=12,
                 clock=ClockSettings(start_day=1, start_weekday="monday", start_minute=480),
+                day_cycle=DayCycle(enabled=True, wake_minute=420),
             ),
         )
         issues = validate_bundle(project, bundle)
@@ -525,6 +570,8 @@ class ProjectStore:
             ("endings", bundle.endings),
             ("schedules", bundle.schedules),
             ("encounters", bundle.encounters),
+            ("actions", bundle.actions),
+            ("clues", bundle.clues),
             ("quests", bundle.quests),
             ("items", bundle.items),
             ("relationships", bundle.relationships),
@@ -1174,6 +1221,8 @@ class ProjectStore:
             endings=list(self.bundle.endings),
             schedules=list(self.bundle.schedules),
             encounters=list(self.bundle.encounters),
+            actions=list(self.bundle.actions),
+            clues=list(self.bundle.clues),
             sprites=list(self.bundle.sprites),
         )
 

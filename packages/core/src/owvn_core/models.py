@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Annotated, Any, Literal, Union
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
@@ -81,6 +82,23 @@ class ClockSettings(OWModel):
     start_minute: int = Field(default=480, ge=0, le=1439)
 
 
+class DayCycle(OWModel):
+    """Optional native sleep/day boundary controlled by generated runtime."""
+
+    enabled: bool = False
+    wake_minute: int = Field(default=420, ge=0, le=1439)
+    max_day: int | None = Field(default=None, ge=1, le=9999)
+    conditions: "ConditionField" = None
+    daily_effects: "list[Effect]" = Field(default_factory=list, max_length=64)
+    sleep_effects: "list[Effect]" = Field(default_factory=list, max_length=64)
+
+    @model_validator(mode="after")
+    def _wake_before_night(self) -> DayCycle:
+        if self.wake_minute >= 24 * 60:
+            raise ValueError("Day-cycle wake minute must be before midnight")
+        return self
+
+
 class ProjectSettings(OWModel):
     resolution: Resolution = Field(default_factory=Resolution)
     default_language: str = Field(default="en", pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
@@ -89,6 +107,7 @@ class ProjectSettings(OWModel):
     history_length: int = Field(default=100, ge=0, le=1000)
     starting_money: int = Field(default=0, ge=0, le=1_000_000_000)
     clock: ClockSettings = Field(default_factory=ClockSettings)
+    day_cycle: DayCycle = Field(default_factory=DayCycle)
 
 
 class ThemeColors(OWModel):
@@ -419,12 +438,13 @@ class Variable(ContentRecord):
 
 
 class Condition(OWModel):
-    type: Literal["variable", "quest", "item", "relationship", "time", "money"]
+    type: Literal["variable", "quest", "item", "relationship", "time", "money", "clue"]
     op: Literal["==", "!=", ">", ">=", "<", "<="] = "=="
     variable: str | None = Field(default=None, pattern=ID_PATTERN)
     quest: str | None = Field(default=None, pattern=ID_PATTERN)
     stage: str | None = Field(default=None, pattern=ID_PATTERN)
     item: str | None = Field(default=None, pattern=ID_PATTERN)
+    clue: str | None = Field(default=None, pattern=ID_PATTERN)
     character: str | None = Field(default=None, pattern=ID_PATTERN)
     dimension: str | None = Field(default=None, pattern=ID_PATTERN)
     value: Any = None
@@ -459,11 +479,16 @@ class Condition(OWModel):
         elif self.type == "money":
             if not isinstance(self.value, int) or isinstance(self.value, bool) or self.value < 0:
                 raise ValueError("A money condition needs a non-negative amount")
+        elif self.type == "clue":
+            if not self.clue:
+                raise ValueError("A clue condition needs a clue")
+            if self.op not in {"==", "!="}:
+                raise ValueError("Clue conditions only support == and !=")
         return self
 
 
 class ConditionGroup(OWModel):
-    """A recursive boolean expression over the six condition leaves.
+    """A recursive boolean expression over the supported condition leaves.
 
     all and any require at least one child; not requires exactly one. The root
     of every gated record is a group, so serialized conditions always have the
@@ -553,12 +578,14 @@ class Effect(OWModel):
         "play_music",
         "stop_music",
         "play_sound",
+        "discover_clue",
     ]
     variable: str | None = Field(default=None, pattern=ID_PATTERN)
     value: Any = None
     quest: str | None = Field(default=None, pattern=ID_PATTERN)
     stage: str | None = Field(default=None, pattern=ID_PATTERN)
     item: str | None = Field(default=None, pattern=ID_PATTERN)
+    clue: str | None = Field(default=None, pattern=ID_PATTERN)
     quantity: int = Field(default=1, ge=1, le=999)
     character: str | None = Field(default=None, pattern=ID_PATTERN)
     dimension: str | None = Field(default=None, pattern=ID_PATTERN)
@@ -598,6 +625,9 @@ class Effect(OWModel):
         elif self.type in {"play_music", "play_sound"}:
             if not self.asset:
                 raise ValueError(f"A {self.type} effect needs an asset")
+        elif self.type == "discover_clue":
+            if not self.clue:
+                raise ValueError("A discover_clue effect needs a clue")
         elif self.type == "stop_music":
             if self.asset:
                 raise ValueError("A stop_music effect does not take an asset")
@@ -825,6 +855,99 @@ class Schedule(ContentRecord):
         return self
 
 
+class ActionVariableCost(OWModel):
+    variable: str = Field(pattern=ID_PATTERN)
+    amount: int | float = 1
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def _not_boolean(cls, value: object) -> object:
+        if isinstance(value, bool):
+            raise ValueError("A variable cost needs a number, not a boolean")
+        return value
+
+    @model_validator(mode="after")
+    def _positive(self) -> ActionVariableCost:
+        if self.amount <= 0:
+            raise ValueError("A variable cost needs a positive amount")
+        return self
+
+
+class ActionItemCost(OWModel):
+    item: str = Field(pattern=ID_PATTERN)
+    quantity: int = Field(default=1, ge=1, le=999)
+
+
+class ActionCost(OWModel):
+    """Declarative, preflighted costs for an action."""
+
+    minutes: int = Field(default=0, ge=0, le=10080)
+    money: int = Field(default=0, ge=0, le=1_000_000_000)
+    variables: list[ActionVariableCost] = Field(default_factory=list, max_length=16)
+    items: list[ActionItemCost] = Field(default_factory=list, max_length=16)
+
+    @model_validator(mode="after")
+    def _unique_costs(self) -> ActionCost:
+        variables = [cost.variable for cost in self.variables]
+        items = [cost.item for cost in self.items]
+        if len(variables) != len(set(variables)):
+            raise ValueError("Action variable costs must be unique")
+        if len(items) != len(set(items)):
+            raise ValueError("Action item costs must be unique")
+        return self
+
+    def is_free(self) -> bool:
+        return not (
+            self.minutes
+            or self.money
+            or self.variables
+            or self.items
+        )
+
+
+class Action(ContentRecord):
+    """A player-invoked verb shown by the generated action hub."""
+
+    locations: list[str] = Field(default_factory=list, max_length=64)
+    category: str = Field(default="General", min_length=1, max_length=80)
+    order: int = Field(default=0, ge=-1000, le=1000)
+    hidden: bool = False
+    conditions: ConditionField = None
+    effects: list[Effect] = Field(default_factory=list)
+    cost: ActionCost = Field(default_factory=ActionCost)
+    result_text: str = Field(default="", max_length=8000)
+    locked_text: str = Field(default="Not available right now.", max_length=500)
+    dialogue: str | None = Field(default=None, pattern=ID_PATTERN)
+    once: bool = False
+    once_per_day: bool = False
+    cooldown_minutes: int = Field(default=0, ge=0, le=10080)
+
+    @field_validator("locations")
+    @classmethod
+    def _unique_locations(cls, value: list[str]) -> list[str]:
+        if len(value) != len(set(value)):
+            raise ValueError("Action locations must be unique")
+        for location in value:
+            if not re.fullmatch(ID_PATTERN, location):
+                raise ValueError(f"Invalid location id {location!r}")
+        return value
+
+    @model_validator(mode="after")
+    def _usage_policy(self) -> Action:
+        if self.once and self.once_per_day:
+            raise ValueError("An action cannot be both once and once_per_day")
+        return self
+
+
+class Clue(ContentRecord):
+    """A discoverable evidence record tracked in saved state."""
+
+    category: str = Field(default="Evidence", min_length=1, max_length=80)
+    order: int = Field(default=0, ge=-1000, le=1000)
+    hidden: bool = False
+    initial: bool = False
+
+
 class Encounter(ContentRecord):
     location: str = Field(pattern=ID_PATTERN)
     character: str | None = Field(default=None, pattern=ID_PATTERN)
@@ -998,8 +1121,14 @@ class ContentPack(OWModel):
     endings: list[Ending]
     schedules: list[Schedule]
     encounters: list[Encounter]
+    actions: list[Action] = Field(default_factory=list)
+    clues: list[Clue] = Field(default_factory=list)
     sprites: list[Sprite] = Field(default_factory=list)
     translations: dict[str, TranslationCatalog] = Field(default_factory=dict)
+
+
+for _model in (DayCycle, ProjectSettings, ContentPack):
+    _model.model_rebuild()
 
 
 def dump(model: BaseModel, *, exclude_none: bool = True) -> dict[str, Any]:

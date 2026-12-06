@@ -15,6 +15,7 @@ from .bundle import ContentBundle
 from .errors import CompileError
 from .models import (
     WEEKDAYS,
+    Action,
     AssetRegistry,
     ConditionGroup,
     Dialogue,
@@ -95,6 +96,12 @@ def _content_payload(
         ],
         "encounters": [
             dump(item) for item in sorted(bundle.encounters, key=lambda item: item.id)
+        ],
+        "actions": [
+            dump(item) for item in sorted(bundle.actions, key=lambda item: item.id)
+        ],
+        "clues": [
+            dump(item) for item in sorted(bundle.clues, key=lambda item: item.id)
         ],
         "sprites": [
             dump(item) for item in sorted(bundle.sprites, key=lambda item: item.id)
@@ -199,7 +206,7 @@ def render_state(project: Project, bundle: ContentBundle) -> str:
         "default owvn_state = {",
         "    \"started\": False,",
         f"    \"content_version\": {project.content_version},",
-        "    \"schema_version\": 1,",
+        "    \"schema_version\": 2,",
         "    \"last_node\": None,",
         "    \"last_line\": None,",
         "    \"choices\": [],",
@@ -219,6 +226,8 @@ def render_state(project: Project, bundle: ContentBundle) -> str:
         "    },",
         f"    \"money\": {project.settings.starting_money},",
         "    \"encounters\": {},",
+        "    \"actions\": {},",
+        "    \"clues\": {},",
         "}",
         "",
         "default owvn_variables = {",
@@ -1288,6 +1297,154 @@ def _localization_test_lines(project: Project, bundle: ContentBundle) -> list[st
     return []
 
 
+def _total_action_minutes(action: Action) -> int:
+    return action.cost.minutes + sum(
+        effect.minutes or 0
+        for effect in action.effects
+        if effect.type == "advance_time"
+    )
+
+
+def _testable_action(project: Project, bundle: ContentBundle) -> Action | None:
+    start_id = _starting_location(project, bundle)
+    scene = bundle.scene(project.start_scene) if project.start_scene else None
+    if scene is not None and scene.location:
+        start_id = scene.location
+    cycle = project.settings.day_cycle
+    start_total = (project.settings.clock.start_day - 1) * 1440 + project.settings.clock.start_minute
+    for action in sorted(bundle.actions, key=lambda item: item.id):
+        if action.hidden or action.conditions:
+            continue
+        if action.locations and start_id not in action.locations:
+            continue
+        if action.cost.variables or action.cost.items:
+            continue
+        if action.cost.money > project.settings.starting_money:
+            continue
+        if any(
+            effect.type in {"play_music", "stop_music", "play_sound"}
+            for effect in action.effects
+        ):
+            continue
+        if cycle.enabled and cycle.max_day is not None:
+            if (start_total + _total_action_minutes(action)) // 1440 + 1 > cycle.max_day:
+                continue
+        return action
+    return None
+
+
+def _gameplay_test_lines(project: Project, bundle: ContentBundle) -> list[str]:
+    if not bundle.actions and not bundle.clues and not project.settings.day_cycle.enabled:
+        return []
+    lines = [
+        "testsuite owvn_gameplay:",
+        "    testcase actions_clues_and_sleep:",
+        '        pause until screen "main_menu"',
+        '        click "Start"',
+        '        pause until screen "say"',
+    ]
+    initial = sorted(clue.id for clue in bundle.clues if clue.initial)
+    for clue_id in initial:
+        lines.append(f'        assert eval (owvn_has_clue({json.dumps(clue_id)}))')
+    lines.append(f'        assert eval (owvn_clue_count() == {len(initial)})')
+    action = _testable_action(project, bundle)
+    start_total = (
+        (project.settings.clock.start_day - 1) * 1440
+        + project.settings.clock.start_minute
+    )
+    after_action_total = start_total
+    if action is not None:
+        lines.extend([
+            f'        assert eval (owvn_action_available({json.dumps(action.id)}))',
+            f'        run Function(owvn_test_action, {json.dumps(action.id)})',
+            f'        assert eval (owvn_action_used({json.dumps(action.id)}) == 1)',
+        ])
+        after_action_total += _total_action_minutes(action)
+        if action.once:
+            lines.append(f'        assert eval (not owvn_action_available({json.dumps(action.id)}))')
+        discovered = [
+            effect.clue
+            for effect in action.effects
+            if effect.type == "discover_clue"
+            and effect.clue
+            and effect.clue not in initial
+        ]
+        for clue_id in sorted(set(discovered)):
+            lines.append(f'        assert eval (owvn_has_clue({json.dumps(clue_id)}))')
+    else:
+        lines.append("        assert eval (isinstance(owvn_action_ids(), list))")
+    cycle = project.settings.day_cycle
+    if cycle.enabled and not cycle.conditions:
+        after_minute = after_action_total % 1440
+        sleep_minutes = (
+            cycle.wake_minute - after_minute
+            if after_minute < cycle.wake_minute
+            else (1440 - after_minute) + cycle.wake_minute
+        )
+        projected = (after_action_total + sleep_minutes) // 1440 + 1
+        if cycle.max_day is None or projected <= cycle.max_day:
+            expected_day = projected
+            lines.extend([
+                '        assert eval (owvn_can_sleep())',
+                '        run Function(owvn_test_sleep)',
+                f'        assert eval (owvn_state["clock"]["day"] == {expected_day})',
+                f'        assert eval (owvn_state["clock"]["minute"] == {cycle.wake_minute})',
+            ])
+    lines.extend(["        exit", ""])
+    return lines
+
+
+def _gameplay_ui_test_lines(project: Project, bundle: ContentBundle) -> list[str]:
+    if not bundle.actions and not bundle.clues:
+        return []
+    lines = [
+        "testsuite owvn_gameplay_ui:",
+        "    testcase actions_and_evidence:",
+        '        pause until screen "main_menu"',
+        '        click "Start"',
+        '        pause until screen "say"',
+    ]
+    initial = sorted(clue.id for clue in bundle.clues if clue.initial)
+    discovered: list[str] = []
+    if bundle.actions:
+        lines.extend([
+            '        click "Actions"',
+            '        pause until screen "owvn_actions"',
+        ])
+        action = _testable_action(project, bundle)
+        if action is not None and action.dialogue is None:
+            lines.extend([
+                f'        assert eval (owvn_action_available({json.dumps(action.id)}))',
+                f'        assert eval (owvn_action_reason({json.dumps(action.id)}) is None)',
+                '        assert eval (len(owvn_actions_here()) > 0)',
+            ])
+            lines.extend([
+                f"        click {json.dumps(action.name, ensure_ascii=False)}",
+                '        pause until screen "owvn_action_result"',
+                '        click "Continue"',
+                '        pause until screen "owvn_actions"',
+                f'        assert eval (owvn_action_used({json.dumps(action.id)}) == 1)',
+            ])
+            discovered = [
+                effect.clue
+                for effect in action.effects
+                if effect.type == "discover_clue" and effect.clue
+            ]
+        lines.extend([
+            '        click "Close"',
+            '        pause until screen "say"',
+        ])
+    if initial or discovered:
+        lines.extend([
+            '        click "Evidence"',
+            '        pause until screen "owvn_evidence"',
+            '        click "Close"',
+            '        pause until screen "say"',
+        ])
+    lines.extend(["        exit", ""])
+    return lines
+
+
 def render_testcases(
     project: Project, bundle: ContentBundle, assets: AssetRegistry
 ) -> str:
@@ -1298,6 +1455,8 @@ def render_testcases(
         *_world_test_lines(project, bundle),
         *_presentation_test_lines(project, bundle, assets),
         *_localization_test_lines(project, bundle),
+        *_gameplay_test_lines(project, bundle),
+        *_gameplay_ui_test_lines(project, bundle),
         *UI_TEST_LINES,
     ])
 
@@ -1439,6 +1598,8 @@ def compile_project(
             "endings",
             "schedules",
             "encounters",
+            "actions",
+            "clues",
             "quests",
             "items",
             "relationships",

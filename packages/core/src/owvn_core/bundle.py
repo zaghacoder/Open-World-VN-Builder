@@ -3,7 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .models import (
+    Action,
     Character,
+    Clue,
     Dialogue,
     Encounter,
     Ending,
@@ -34,6 +36,8 @@ class ContentBundle:
     endings: list[Ending] = field(default_factory=list)
     schedules: list[Schedule] = field(default_factory=list)
     encounters: list[Encounter] = field(default_factory=list)
+    actions: list[Action] = field(default_factory=list)
+    clues: list[Clue] = field(default_factory=list)
     sprites: list[Sprite] = field(default_factory=list)
     translations: dict[str, TranslationCatalog] = field(default_factory=dict)
 
@@ -73,6 +77,12 @@ class ContentBundle:
     def encounter(self, record_id: str) -> Encounter | None:
         return next((item for item in self.encounters if item.id == record_id), None)
 
+    def action(self, record_id: str) -> Action | None:
+        return next((item for item in self.actions if item.id == record_id), None)
+
+    def clue(self, record_id: str) -> Clue | None:
+        return next((item for item in self.clues if item.id == record_id), None)
+
     def sprite(self, record_id: str) -> Sprite | None:
         return next((item for item in self.sprites if item.id == record_id), None)
 
@@ -103,5 +113,7 @@ class ContentBundle:
             "endings": len(self.endings),
             "schedules": len(self.schedules),
             "encounters": len(self.encounters),
+            "actions": len(self.actions),
+            "clues": len(self.clues),
             "sprites": len(self.sprites),
         }

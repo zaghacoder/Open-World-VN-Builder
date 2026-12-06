@@ -16,6 +16,19 @@
           "default": null,
           "title": "Character"
         },
+        "clue": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clue"
+        },
         "daypart": {
           "anyOf": [
             {
@@ -106,7 +119,8 @@
             "item",
             "relationship",
             "time",
-            "money"
+            "money",
+            "clue"
           ],
           "title": "Type",
           "type": "string"
@@ -158,7 +172,7 @@
     },
     "ConditionGroup": {
       "additionalProperties": false,
-      "description": "A recursive boolean expression over the six condition leaves.\n\nall and any require at least one child; not requires exactly one. The root\nof every gated record is a group, so serialized conditions always have the\nsame object shape. Flat v1 lists are normalized by ConditionField and by the\nregistered record migration.",
+      "description": "A recursive boolean expression over the supported condition leaves.\n\nall and any require at least one child; not requires exactly one. The root\nof every gated record is a group, so serialized conditions always have the\nsame object shape. Flat v1 lists are normalized by ConditionField and by the\nregistered record migration.",
       "properties": {
         "children": {
           "items": {
@@ -166,6 +180,7 @@
               "mapping": {
                 "all": "#/$defs/ConditionGroup",
                 "any": "#/$defs/ConditionGroup",
+                "clue": "#/$defs/Condition",
                 "item": "#/$defs/Condition",
                 "money": "#/$defs/Condition",
                 "not": "#/$defs/ConditionGroup",
@@ -234,6 +249,19 @@
           ],
           "default": null,
           "title": "Character"
+        },
+        "clue": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clue"
         },
         "dimension": {
           "anyOf": [
@@ -334,7 +362,8 @@
             "change_money",
             "play_music",
             "stop_music",
-            "play_sound"
+            "play_sound",
+            "discover_clue"
           ],
           "title": "Type",
           "type": "string"

@@ -6,8 +6,10 @@ from typing import Any
 from pydantic import BaseModel
 
 from .models import (
+    Action,
     AssetRegistry,
     Character,
+    Clue,
     ContentPack,
     Dialogue,
     Encounter,
@@ -38,6 +40,8 @@ EXPORTS: dict[str, type[BaseModel]] = {
     "ending": Ending,
     "schedule": Schedule,
     "encounter": Encounter,
+    "action": Action,
+    "clue": Clue,
     "quest": Quest,
     "item": Item,
     "relationship": Relationship,

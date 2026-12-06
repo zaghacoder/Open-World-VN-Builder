@@ -48,6 +48,8 @@ def test_compile_writes_playable_layout(store) -> None:
         "owvn_story",
         "owvn_world",
         "owvn_presentation",
+        "owvn_gameplay",
+        "owvn_gameplay_ui",
         "owvn_ui",
     ]
 
@@ -126,6 +128,8 @@ def test_no_choice_dialogue_still_gets_ui_tests(store) -> None:
         "owvn_foundation",
         "owvn_world",
         "owvn_presentation",
+        "owvn_gameplay",
+        "owvn_gameplay_ui",
         "owvn_ui",
     ]
 
@@ -146,6 +150,8 @@ def test_compile_writes_every_content_collection(store) -> None:
         "owvn_content/endings.json",
         "owvn_content/schedules.json",
         "owvn_content/encounters.json",
+        "owvn_content/actions.json",
+        "owvn_content/clues.json",
     ]:
         assert (game / relative).is_file(), relative
     manifest = json.loads((game / "owvn_content" / "manifest.json").read_text(encoding="utf-8"))
@@ -155,6 +161,8 @@ def test_compile_writes_every_content_collection(store) -> None:
     assert manifest["counts"]["relationships"] == 1
     assert manifest["counts"]["scenes"] == 1
     assert manifest["counts"]["endings"] == 1
+    assert manifest["counts"]["actions"] == 1
+    assert manifest["counts"]["clues"] == 1
     scenes = (game / "owvn_generated" / "35_scenes.rpy").read_text(encoding="utf-8")
     assert "label owvn_scene_harbor_night:" in scenes
     assert 'owvn_scene_step("harbor_night", "morning")' in scenes

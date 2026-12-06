@@ -5,6 +5,7 @@ const CONDITION_TYPES = [
   { value: "quest", label: "Quest stage" },
   { value: "item", label: "Item count" },
   { value: "relationship", label: "Relationship" },
+  { value: "clue", label: "Clue found" },
   { value: "time", label: "Time" },
   { value: "money", label: "Money" },
 ];
@@ -68,6 +69,8 @@ function summary(node: ConditionNode): string {
       return (node.item || "item") + " " + (node.op || ">=") + " " + scalarText(node.value ?? 0);
     case "relationship":
       return (node.character || "character") + "." + (node.dimension || "dimension") + " " + (node.op || ">=") + " " + scalarText(node.value ?? 0);
+    case "clue":
+      return (node.clue || "clue") + (node.op === "!=" ? " is not found" : " is found");
     case "time":
       return [node.weekday || "any day", node.daypart || "any time"].join(" / ");
     case "money":
@@ -139,6 +142,7 @@ export default function ConditionEditor({
   const variables = snapshot.entities.variables || [];
   const quests = snapshot.entities.quests || [];
   const items = snapshot.entities.items || [];
+  const clues = snapshot.entities.clues || [];
   const relationships = snapshot.entities.relationships || [];
   const root = normalizeCondition(value);
 
@@ -176,6 +180,9 @@ export default function ConditionEditor({
         op: ">=",
         value: 1,
       };
+    }
+    if (type === "clue") {
+      return { type, clue: clues[0]?.id || "", op: "==" };
     }
     return {
       type: "variable",
@@ -320,6 +327,17 @@ export default function ConditionEditor({
               {OPS.map((op) => <option key={op} value={op}>{op}</option>)}
             </select>
             <input aria-label="Relationship value" type="number" value={node.value ?? 0} onChange={(event) => updateNode(path, { ...node, value: Number(event.target.value) })} />
+          </>
+        )}
+        {type === "clue" && (
+          <>
+            <select aria-label="Clue" value={node.clue || ""} onChange={(event) => updateNode(path, { ...node, clue: event.target.value })}>
+              {clues.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            <select aria-label="Clue comparison" value={node.op || "=="} onChange={(event) => updateNode(path, { ...node, op: event.target.value })}>
+              <option value="==">is found</option>
+              <option value="!=">is not found</option>
+            </select>
           </>
         )}
         <button

@@ -323,8 +323,10 @@ const ICONS: Record<EntityKind, string> = {
   endings: "◉",
   schedules: "◷",
   encounters: "✦",
+  actions: "⚒",
   quests: "◆",
   items: "◫",
+  clues: "⌕",
   relationships: "∞",
   sprites: "☖",
 };

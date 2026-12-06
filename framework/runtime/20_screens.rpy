@@ -36,8 +36,12 @@ screen quick_menu():
             xalign 0.5
             yalign 0.98
             spacing 10
+            if owvn_action_hub_available():
+                textbutton "Actions" action Function(owvn_open_actions) text_size owvn_text_size(17)
             textbutton "Map" action Call("owvn_world_map") text_size owvn_text_size(17)
             textbutton "Journal" action Show("owvn_journal") text_size owvn_text_size(17)
+            if owvn_content.clues:
+                textbutton "Evidence" action Show("owvn_evidence") text_size owvn_text_size(17)
             textbutton "Bag" action Show("owvn_inventory") text_size owvn_text_size(17)
             textbutton "Bonds" action Show("owvn_bonds") text_size owvn_text_size(17)
             textbutton "History" action ShowMenu("history") text_size owvn_text_size(17)

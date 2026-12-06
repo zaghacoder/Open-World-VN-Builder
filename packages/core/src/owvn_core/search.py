@@ -34,6 +34,8 @@ DOCUMENT_LABELS = {
     "endings": "Ending",
     "schedules": "Schedule",
     "encounters": "Encounter",
+    "actions": "Action",
+    "clues": "Clue",
     "sprites": "Sprite",
 }
 
@@ -53,6 +55,8 @@ TEXT_KEYS = frozenset({
     "source",
     "translation",
     "contentNotes",
+    "resultText",
+    "lockedText",
 })
 
 IDENTIFIER_KEYS = frozenset({"id", "lineId", "line_id"})

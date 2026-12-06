@@ -56,34 +56,50 @@ const setTextarea = (input, value) => {
 };
 
 const checks = [];
+const mark = (label) => {
+  checks.push(label);
+  console.log("SMOKE " + label);
+};
 await waitFor(() => window.owvn && document.querySelector(".project-name"), "project shell", 30000);
 const coreStatus = await window.owvn.coreStatus();
 if (coreStatus.state !== "ready") throw new Error("core is not ready: " + JSON.stringify(coreStatus));
-checks.push("core status ready");
+mark("core status ready");
 const before = await window.owvn.invoke("project.snapshot");
 const originalLineId = before.entities.dialogues.find((item) => item.id === "arrival")
   .nodes.find((item) => item.id === "n1").lineId || "";
-checks.push("project opened: " + before.project.name);
+mark("project opened: " + before.project.name);
 
 const skip = await waitFor(() => document.querySelector(".skip-link"), "skip link");
 skip.focus();
 if (document.activeElement !== skip) throw new Error("skip link is not keyboard focusable");
 if (!document.querySelector("#studio-main")) throw new Error("main workspace target is missing");
-checks.push("keyboard skip link");
+mark("keyboard skip link");
 
 await clickText(".topbar-actions button", "New project");
 const dialog = await waitFor(() => document.querySelector('[role="dialog"]'), "new project dialog");
 if (dialog.getAttribute("aria-modal") !== "true") throw new Error("new project dialog is not modal");
 window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 await waitFor(() => !document.querySelector('[role="dialog"]'), "new project dialog to close on Escape");
-checks.push("dialog keyboard semantics");
+mark("dialog keyboard semantics");
 
 for (const label of ["Overview", "Presentation", "Build & test", "Advanced"]) {
   await clickText(".nav-item", label);
   if (document.querySelector(".alert.error")) {
     throw new Error(label + " view reported an error: " + document.querySelector(".alert.error").textContent);
   }
-  checks.push("view " + label);
+  if (label === "Overview") {
+    const dayCycle = [...document.querySelectorAll("label")].find((item) =>
+      (item.textContent || "").includes("Enable day cycle")
+    );
+    if (!dayCycle?.querySelector("input")?.checked) {
+      throw new Error("the enabled day cycle is not reflected in Overview");
+    }
+    if (!(document.body.textContent || "").includes("Stage 13 gameplay kernel")) {
+      throw new Error("the gameplay kernel summary is missing from Overview");
+    }
+    mark("gameplay overview");
+  }
+  mark("view " + label);
 }
 
 const setMonaco = async (value, label) => {
@@ -123,7 +139,7 @@ const savedReadme = await window.owvn.invoke("advanced.read", { path: "custom/RE
 if (savedReadme.text !== "# Custom scripts\n\nStage 6 smoke note.\n") {
   throw new Error("custom file edit did not persist");
 }
-checks.push("advanced custom file save");
+mark("advanced custom file save");
 
 await setMonaco("# Custom scripts\n\nStage 12 change-set note.\n", "README change set edit");
 await clickEnabled(".page-head button", "Review changes");
@@ -131,7 +147,7 @@ const diffModal = await waitFor(() => document.querySelector(".diff-modal"), "ch
 if (!(diffModal.textContent || "").includes("Stage 12 change-set note")) {
   throw new Error("change preview did not include the edited text");
 }
-checks.push("advanced diff preview");
+mark("advanced diff preview");
 await clickEnabled(".diff-modal button", "Apply change set");
 await waitFor(
   () => (document.querySelector(".alert.ok")?.textContent || "").includes("Applied"),
@@ -141,7 +157,7 @@ const appliedReadme = await window.owvn.invoke("advanced.read", { path: "custom/
 if (!appliedReadme.text.includes("Stage 12 change-set note")) {
   throw new Error("change set did not persist the edited text");
 }
-checks.push("advanced change set apply");
+mark("advanced change set apply");
 
 await clickEnabled(".page-head button", "Change history");
 await waitFor(() => document.querySelector(".history-modal"), "change history modal");
@@ -162,7 +178,7 @@ const revertedReadme = await window.owvn.invoke("advanced.read", { path: "custom
 if (revertedReadme.text !== "# Custom scripts\n\nStage 6 smoke note.\n") {
   throw new Error("change set revert did not restore the previous text");
 }
-checks.push("advanced change set revert");
+mark("advanced change set revert");
 
 await waitFor(
   () => {
@@ -194,7 +210,7 @@ const savedCustom = await window.owvn.invoke("advanced.read", { path: "custom/st
 if (!savedCustom.text.includes("label stage6_smoke:")) {
   throw new Error("new custom file save did not persist its text");
 }
-checks.push("advanced custom file create and save");
+mark("advanced custom file create and save");
 
 await clickEnabled(".editor-tools button", "Rename");
 const renameInput = await waitFor(() => document.querySelector(".prompt-modal input"), "rename input");
@@ -205,7 +221,7 @@ if (!document.querySelector('[aria-label="Editing custom/stage6_smoke_renamed.rp
   throw new Error("rename failed: alert=" + (document.querySelector(".alert.error")?.textContent || "no error") + " modal=" + !!document.querySelector(".prompt-modal") + " label=" + (document.querySelector(".code-editor")?.getAttribute("aria-label") || "") + " files=" + [...document.querySelectorAll(".file-item")].map((item) => item.textContent).join("|"));
 }
 await waitForEditor("custom/stage6_smoke_renamed.rpy", "renamed custom script");
-checks.push("advanced custom file rename");
+mark("advanced custom file rename");
 
 await clickText(".editor-tools button", "Code search");
 const codeSearch = await waitFor(() => document.querySelector(".search-side input"), "code search input");
@@ -215,13 +231,13 @@ const codeHits = await waitFor(() => document.querySelector(".search-hit"), "cod
 if (!(codeHits.textContent || "").includes("stage6_smoke")) {
   throw new Error("code search hit does not show the match");
 }
-checks.push("advanced code search");
+mark("advanced code search");
 
 await clickText(".editor-tools button", "Quick open");
 await waitFor(() => document.querySelector(".quick-modal"), "quick open modal");
 await clickText(".quick-modal button", "custom/README.md");
 await waitForEditor("custom/README.md", "quick open target");
-checks.push("advanced quick open");
+mark("advanced quick open");
 
 await clickText(".editor-tools button", "Diagnostics");
 await waitFor(() => document.querySelector(".diagnostics-panel"), "diagnostics panel", 30000);
@@ -237,7 +253,7 @@ await waitFor(
 if (document.querySelector(".alert.error")) {
   throw new Error("Advanced lint failed: " + document.querySelector(".alert.error").textContent);
 }
-checks.push("advanced diagnostics and lint");
+mark("advanced diagnostics and lint");
 
 await clickText(".side-tab", "files");
 await clickText(".file-item", "custom/stage6_smoke_renamed.rpy");
@@ -256,14 +272,14 @@ while (afterDelete.files.some((item) => item.path === "custom/stage6_smoke_renam
 if (afterDelete.files.some((item) => item.path === "custom/stage6_smoke_renamed.rpy")) {
  throw new Error("deleted custom file is still listed: disabled=" + deleteButton?.disabled + " before=" + JSON.stringify(beforeDelete) + " alert=" + (document.querySelector(".alert.error")?.textContent || "no error"));
 }
-checks.push("advanced custom file delete");
+mark("advanced custom file delete");
 
 await clickText(".nav-item", "AI Writer");
 const aiPage = await waitFor(() => document.querySelector(".ai-page"), "AI Writer view");
 if (!aiPage.querySelector(".ai-grid") || !aiPage.querySelector(".ai-empty")) {
   throw new Error("AI Writer is missing its compose or review pane");
 }
-checks.push("view AI Writer");
+mark("view AI Writer");
 
 const endpointInput = aiPage.querySelector(".ai-panel input");
 if (!endpointInput) throw new Error("AI endpoint field is missing");
@@ -274,7 +290,7 @@ await waitFor(
   "AI endpoint failure",
   15000
 );
-checks.push("AI endpoint failure surfaced");
+mark("AI endpoint failure surfaced");
 
 const missingToken = await window.owvn
   .invoke("ai.apply", { token: "ai_missing" })
@@ -283,15 +299,15 @@ const missingToken = await window.owvn
 if (!missingToken || !String(missingToken).includes("unknown or expired")) {
   throw new Error("AI apply did not reject an unknown token: " + String(missingToken));
 }
-checks.push("AI apply rejects unknown token");
-const entityLabels = ["Characters", "Locations", "Variables", "Dialogues", "Scenes", "Events", "Endings", "Schedules", "Encounters", "Quests", "Items", "Relationships", "Sprites"];
+mark("AI apply rejects unknown token");
+const entityLabels = ["Characters", "Locations", "Variables", "Dialogues", "Scenes", "Events", "Endings", "Schedules", "Encounters", "Actions", "Quests", "Items", "Evidence", "Relationships", "Sprites"];
 for (const label of entityLabels) {
   await clickText(".nav-item", label);
   await waitFor(() => document.querySelector(".editor-panel"), label + " editor");
   if (document.querySelector(".alert.error")) {
     throw new Error(label + " view reported an error: " + document.querySelector(".alert.error").textContent);
   }
-  checks.push("entity view " + label);
+  mark("entity view " + label);
 }
 
 await clickText(".nav-item", "Events");
@@ -324,7 +340,7 @@ const savedEvent = (await window.owvn.invoke("project.snapshot")).entities.event
 if (savedEvent.conditions.type !== "any" || savedEvent.conditions.children.length < 2) {
   throw new Error("recursive conditions did not persist: " + JSON.stringify(savedEvent.conditions));
 }
-checks.push("recursive condition editor and save");
+mark("recursive condition editor and save");
 
 await clickText(".nav-item", "Dialogues");
 const graphNode = await waitFor(() => document.querySelector(".react-flow__node"), "dialogue graph");
@@ -344,7 +360,7 @@ const arrival = saved.entities.dialogues.find((item) => item.id === "arrival");
 const node = arrival.nodes.find((item) => item.id === "n1");
 if (node.lineId !== lineId) throw new Error("lineId did not persist: " + JSON.stringify(node));
 if ("line_id" in node) throw new Error("snake_case line_id leaked into the UI record");
-checks.push("localization lineId round trip");
+mark("localization lineId round trip");
 
 const guardLabel = [...document.querySelectorAll(".node-inspector label")].find((label) =>
   (label.textContent || "").includes("Localization ID")
@@ -364,7 +380,7 @@ if (!document.querySelector(".node-inspector")) {
 if (guardPrompts !== 1) {
   throw new Error("expected one discard prompt, saw " + guardPrompts);
 }
-checks.push("unsaved changes guard");
+mark("unsaved changes guard");
 setInput(guardInput, lineId);
 window.confirm = () => true;
 
@@ -373,7 +389,7 @@ const reopenedArrival = reopened.entities.dialogues.find((item) => item.id === "
 if (reopenedArrival.nodes.find((item) => item.id === "n1").lineId !== lineId) {
   throw new Error("lineId did not survive reopening the project");
 }
-checks.push("project reopen");
+mark("project reopen");
 
 await clickText(".nav-item", "Build & test");
 await clickText(".button-row button", "Audit project");
@@ -381,7 +397,7 @@ const auditBox = await waitFor(() => document.querySelector(".audit-box"), "proj
 if (!(auditBox.textContent || "").includes("Audit OK")) {
   throw new Error("project audit did not pass: " + (auditBox.textContent || ""));
 }
-checks.push("project audit");
+mark("project audit");
 const backupItem = await waitFor(
   () => [...document.querySelectorAll(".backup-item")].find((item) =>
     (item.textContent || "").includes("content/dialogues/arrival.json")),
@@ -403,7 +419,7 @@ const previewResult = await waitFor(
 if (!(previewResult.textContent || "").includes("update")) {
   throw new Error("backup preview did not report a change: " + (previewResult.textContent || ""));
 }
-checks.push("backup preview");
+mark("backup preview");
 window.confirm = () => true;
 const restoreButton = backupItem.querySelector("summary button");
 if (!restoreButton) throw new Error("Backup restore button is missing");
@@ -417,7 +433,7 @@ const restoredArrival = afterRestore.entities.dialogues.find((item) => item.id =
 if ((restoredArrival.nodes.find((item) => item.id === "n1").lineId || "") !== originalLineId) {
   throw new Error("backup restore did not revert the dialogue lineId");
 }
-checks.push("backup restore round trip");
+mark("backup restore round trip");
 
 await clickText(".nav-item", "Search & refactor");
 const searchForm = await waitFor(() => document.querySelector(".search-form"), "search form");
@@ -431,7 +447,7 @@ if (!counts.textContent.includes("match(es)")) {
 }
 await waitFor(() => document.querySelector(".match-group"), "grouped search results");
 if (!document.querySelector(".match-text mark")) throw new Error("search results have no highlighted match");
-checks.push("search results grouped");
+mark("search results grouped");
 
 setInput(searchInputs[0], "Harbor");
 setInput(searchInputs[1], "Cove");
@@ -462,7 +478,7 @@ if (!refactored.project.name.includes("Cove")) {
 if (refactored.entities.scenes.find((item) => item.id === "harbor_night") === undefined) {
   throw new Error("refactor rewrote a stable scene ID");
 }
-checks.push("refactor apply with backup");
+mark("refactor apply with backup");
 
 await clickText(".batch-strip button", "Undo last refactor");
 await waitFor(
@@ -475,13 +491,13 @@ if (!undone.project.name.includes("Harbor")) {
   throw new Error("undo did not restore the project name: " + undone.project.name);
 }
 await waitFor(() => !document.querySelector(".batch-strip"), "empty batch strip");
-checks.push("refactor undo restores the batch");
+mark("refactor undo restores the batch");
 
 const catalog = await window.owvn.invoke("rpc.catalog");
 if (catalog.protocolVersion !== 1 || !catalog.methods.some((item) => item.name === "project.audit")) {
   throw new Error("RPC catalog is missing the expected contract");
 }
-checks.push("rpc catalog");
+mark("rpc catalog");
 
 for (const [label, method, params] of [
   ["outside advanced path", "advanced.read", { path: "project.json" }],
@@ -495,11 +511,11 @@ for (const [label, method, params] of [
   } catch (error) {
     if (String(error).includes("unexpectedly succeeded")) throw error;
   }
-  checks.push("rejects " + label);
+  mark("rejects " + label);
 }
 
 const build = await window.owvn.invoke("project.compile", { includeTests: false });
 if (!build.files || !build.output) throw new Error("compile returned no output");
-checks.push("compile: " + build.files + " files");
+mark("compile: " + build.files + " files");
 
 return { ok: true, checks, lineId, output: build.output };

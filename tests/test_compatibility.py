@@ -103,6 +103,6 @@ def test_generated_state_declares_save_schema(store: ProjectStore) -> None:
     build = compile_project(store, include_tests=False)
     state = (build.output / "game" / "owvn_generated" / "20_state.rpy").read_text(encoding="utf-8")
     runtime = (build.output / "game" / "owvn_runtime" / "10_core.rpy").read_text(encoding="utf-8")
-    assert '"schema_version": 1' in state
-    assert "OWVN_SAVE_SCHEMA = 1" in runtime
+    assert '"schema_version": 2' in state
+    assert "OWVN_SAVE_SCHEMA = 2" in runtime
     assert "save schema %r is newer" in runtime

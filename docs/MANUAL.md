@@ -73,7 +73,7 @@ Use **Open** to choose an existing OWVN folder. A folder is an OWVN project when
 | --- | --- |
 | Overview | Project name, start dialogue/scene/location, money, clock, resolution, developer mode, validation summary |
 | AI Writer | Local-first dialogue drafting, connection/model check, preview, Apply/Discard |
-| 13 content workspaces | Record list + structured form (and graph/timeline where relevant) |
+| 15 content workspaces | Record list + structured form (and graph/timeline where relevant) |
 | Presentation | Theme tokens, typography, motion, audio defaults, accessibility, asset library |
 | Search & refactor | Project-wide prose search, scoped preview, backup-first batch replacement, batch undo |
 | Build & test | SDK path, compile, lint, generated Ren'Py suites, launch, backups |
@@ -170,6 +170,44 @@ operator selector to switch between **All must pass**, **Any may pass**, and
 16 levels and 256 nodes. For time conditions, choose a weekday and/or daypart;
 an empty field means any.
 
+### Actions, evidence, and the day cycle
+
+Open **Actions** in the entity navigation. Each action can declare:
+
+- one or more **location IDs** (empty means available everywhere);
+- a **category** and **order** for the generated hub;
+- **cost JSON** with `minutes`, `money`, `variables`, and `items`;
+- typed **conditions** and **effects** using the same editors as events;
+- **result text**, a preferred locked reason, and an optional follow-up dialogue;
+- **once only**, **once per day**, or a **cooldown in minutes**.
+
+The cost editor expects an object shaped like:
+
+```json
+{
+  "minutes": 30,
+  "money": 2,
+  "variables": [{"variable": "energy", "amount": 1}],
+  "items": [{"item": "lantern", "quantity": 1}]
+}
+```
+
+Costs are checked before anything changes. If an action fails midway, costs,
+time, inventory, variables, relationships, clues, and action usage are restored.
+
+Open **Evidence** to author clues. A clue marked **Starts discovered** appears
+in the journal immediately; otherwise it needs an action or effect with
+**Discover clue**. Evidence records the discovery day and minute.
+
+Open **Overview** to enable the day cycle, set the wake time, and optionally set
+a final day. Daily effects run at each midnight; sleep effects run after waking.
+The generated hub shows a **Sleep** button when the cycle is enabled and gives a
+reason when sleeping is blocked.
+
+The generated tests `owvn_gameplay` and `owvn_gameplay_ui` exercise these
+systems automatically. `owvn_gameplay_ui` drives the real action and Evidence
+screens, so it is slower than the pure suites.
+
 ## 5. Presentation
 
 ### Theme
@@ -211,7 +249,7 @@ Enter the SDK path in **Build & test** and press **Detect SDK**. Then use:
 
 - **Compile** to produce `build/dev`.
 - **Lint** to compile and run Ren'Py lint.
-- **Run all tests** for the six always-generated suites (plus `owvn_localization` when translations are present).
+- **Run all tests** for the eight always-generated suites (plus `owvn_localization` when translations are present).
 - **Audit project** to check validation plus asset hygiene without building.
 - **Play** to launch the built game.
 
@@ -228,6 +266,8 @@ The generated suites are:
 - `owvn_story` (dialogue, choices, endings)
 - `owvn_world` (state, travel, clock, encounters)
 - `owvn_presentation`
+- `owvn_gameplay` (costs, usage policy, cooldowns, day cycle, clues)
+- `owvn_gameplay_ui` (action hub and Evidence screen)
 - `owvn_ui`
 - `owvn_localization` — generated only when translated dialogue/choices exist; checks a translated say, a translated choice rendered through `renpy.substitute`, and language reset.
 
@@ -309,7 +349,7 @@ Import stores translations in `localization/<language>.json`. It never rewrites 
 
 ## 10. Search and refactor
 
-**Search & refactor** in the sidebar finds authored prose across the whole project: the project name, theme name, all 13 content kinds, and localization translation text. It is a safe find-and-replace, not a general identifier rename.
+**Search & refactor** in the sidebar finds authored prose across the whole project: the project name, theme name, all 15 content kinds, and localization translation text. It is a safe find-and-replace, not a general identifier rename.
 
 ### Search
 

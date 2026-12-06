@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from owvn_core.models import (
+    ActionCost,
+    ActionItemCost,
+    ActionVariableCost,
     Character,
     Condition,
     ConditionGroup,
@@ -8,6 +11,7 @@ from owvn_core.models import (
     Effect,
     Ending,
     Scene,
+    Variable,
     SceneOutcome,
     SceneStep,
 )
@@ -185,3 +189,57 @@ def test_duplicate_scene_and_ending_ids_are_errors(store) -> None:
     issues = validate_bundle(store.project, store.bundle)
     assert "scenes.duplicate_id" in _codes(issues)
     assert "endings.duplicate_id" in _codes(issues)
+
+
+def test_action_references_costs_and_clues_are_validated(store) -> None:
+    action = store.bundle.actions[0]
+    action.dialogue = "missing"
+    action.locations = ["nowhere"]
+    action.cost = ActionCost(
+        variables=[ActionVariableCost(variable="missing", amount=1)],
+        items=[ActionItemCost(item="missing", quantity=1)],
+    )
+    issues = validate_bundle(store.project, store.bundle)
+    codes = _codes(issues)
+    assert "action.missing_dialogue" in codes
+    assert "action.missing_location" in codes
+    assert "action.missing_cost_variable" in codes
+    assert "action.missing_cost_item" in codes
+
+
+def test_action_cost_variable_types_are_checked(store) -> None:
+    store.bundle.variables.append(
+        Variable(id="awake", name="Awake", var_type="bool", initial=False)
+    )
+    action = store.bundle.actions[0]
+    action.cost = ActionCost(
+        variables=[ActionVariableCost(variable="awake", amount=1)]
+    )
+    issues = validate_bundle(store.project, store.bundle)
+    assert "action.cost_variable_type" in _codes(issues)
+    action.cost = ActionCost(
+        variables=[ActionVariableCost(variable="harbor_visits", amount=1.5)]
+    )
+    issues = validate_bundle(store.project, store.bundle)
+    assert "action.cost_variable_type" in _codes(issues)
+
+
+def test_day_cycle_limits_and_recursive_time_are_checked(store) -> None:
+    store.project.settings.clock.start_day = 2
+    store.project.settings.day_cycle.max_day = 1
+    store.project.settings.day_cycle.daily_effects = [
+        Effect(type="advance_time", minutes=10)
+    ]
+    issues = validate_bundle(store.project, store.bundle)
+    codes = _codes(issues)
+    assert "day_cycle.max_day_before_start" in codes
+    assert "day_cycle.recursive_time" in codes
+
+
+def test_initial_hidden_clue_warns(store) -> None:
+    clue = store.bundle.clues[0]
+    clue.initial = True
+    clue.hidden = True
+    issues = validate_bundle(store.project, store.bundle)
+    assert "clue.hidden_initial" in _codes(issues)
+
