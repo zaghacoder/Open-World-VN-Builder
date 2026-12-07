@@ -20,6 +20,7 @@ from owvn_core.models import (
     DayCycle,
     Effect,
 )
+from owvn_core.scenario import load_scenario, run_scenario
 from owvn_core.sdk import find_sdk, run_lint, run_test
 from owvn_core.store import ProjectStore
 
@@ -29,6 +30,7 @@ pytestmark = pytest.mark.integration
 
 Sdk = os.environ.get("RENPY_SDK")
 SAMPLE = Path(__file__).resolve().parents[1] / "examples" / "harbor"
+SCENARIO = SAMPLE / "scenarios" / "fourteen-days.json"
 
 
 @pytest.mark.skipif(not Sdk, reason="set RENPY_SDK to a Ren'Py 8.5.3 SDK")
@@ -411,68 +413,16 @@ def test_action_audio_rollback_in_real_renpy(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(not Sdk, reason="set RENPY_SDK to a Ren'Py 8.5.3 SDK")
-def test_sample_native_gameplay_loop_survives_fourteen_days(tmp_path: Path) -> None:
+@pytest.mark.skipif(not Sdk, reason="set RENPY_SDK to a Ren'Py 8.5.3 SDK")
+def test_sample_fourteen_day_loop_is_a_checked_in_scenario(tmp_path: Path) -> None:
+    # The loop itself lives in examples/harbor/scenarios/fourteen-days.json so it
+    # can be replayed and compared; this test only proves that it still runs.
     project = tmp_path / "Harbor"
     shutil.copytree(SAMPLE, project)
     store = ProjectStore.open(project)
-    result = compile_project(store, include_tests=False)
-    suite = """testsuite owvn_stage131_harbor:
-    before testcase:
-        run Jump("start")
-    testcase harbor_loop:
-        pause until screen "say"
-        assert eval (owvn_has_clue("arrival_notice"))
-        assert eval (owvn_variables["energy"] == 6)
-        assert eval (owvn_variables["lantern_fixed"] is False)
-        assert eval (owvn_money() == 12)
-        assert eval (owvn_action_available("walk_the_pier"))
-        run Function(owvn_test_action, "walk_the_pier")
-        assert eval (owvn_has_clue("harbor_ledger"))
-        assert eval (owvn_action_reason("share_a_meal") is None)
-        run Function(owvn_test_action, "mend_nets")
-        assert eval (owvn_variables["energy"] == 4)
-        assert eval (owvn_money() == 20)
-        assert eval (owvn_action_reason("mend_nets") is not None)
-        run Function(owvn_travel, "lighthouse")
-        assert eval (owvn_state["location"] == "lighthouse")
-        run Function(owvn_test_action, "search_the_tidepools")
-        assert eval (owvn_has_clue("tidepool_token"))
-        assert eval (owvn_variables["energy"] == 3)
-        assert eval ("Available again in" in owvn_action_reason("search_the_tidepools"))
-        run Function(owvn_travel, "harbor")
-        assert eval (owvn_action_available("mend_the_lantern"))
-        run Function(owvn_test_action, "mend_the_lantern")
-        assert eval (owvn_variables["lantern_fixed"] is True)
-        assert eval (owvn_has_clue("keeper_note"))
-        assert eval (not owvn_action_available("mend_the_lantern"))
-        run Function(owvn_test_action, "share_a_meal")
-        assert eval (owvn_money() == 18)
-        assert eval (owvn_relationship("mara", "trust") == 3)
-        run Function(owvn_test_sleep)
-        assert eval (owvn_state["clock"]["day"] == 2 and owvn_state["clock"]["minute"] == 420)
-        assert eval (owvn_variables["energy"] == 10)
-        assert eval (owvn_can_sleep())
-        run Function(owvn_test_sleep)
-        run Function(owvn_test_sleep)
-        run Function(owvn_test_sleep)
-        run Function(owvn_test_sleep)
-        run Function(owvn_test_sleep)
-        run Function(owvn_test_sleep)
-        run Function(owvn_test_sleep)
-        run Function(owvn_test_sleep)
-        run Function(owvn_test_sleep)
-        run Function(owvn_test_sleep)
-        run Function(owvn_test_sleep)
-        run Function(owvn_test_sleep)
-        assert eval (owvn_state["clock"]["day"] == 14 and owvn_state["clock"]["minute"] == 420)
-        assert eval (owvn_action_available("walk_the_pier"))
-        assert eval (not owvn_can_sleep())
-        exit
-"""
-    (result.output / "game" / "stage131_tests.rpy").write_text(suite, encoding="utf-8")
-    sdk = find_sdk()
-    lint = run_lint(result.output, sdk, output_dir=tmp_path / "lint", timeout=120)
-    assert lint.ok, lint.report + lint.stdout + lint.stderr
-    test = run_test(result.output, sdk, "owvn_stage131_harbor", timeout=150)
-    assert test.ok, test.stdout + test.stderr
-
+    run = run_scenario(store, find_sdk(), load_scenario(SCENARIO), timeout=300)
+    assert run.lint.ok, run.lint.report
+    assert run.ok, run.errors
+    assert run.trace is not None
+    assert run.trace["final"]["day"] == 14
+    assert run.trace["final"]["variables"]["lantern_fixed"] is True

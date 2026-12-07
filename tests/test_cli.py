@@ -96,6 +96,7 @@ def test_ai_status_rejects_remote_http_without_a_key(tmp_path: Path) -> None:
     assert "Remote AI endpoints must use HTTPS" in missing.stderr
     assert "apiKey" not in missing.stderr
 
+
 def test_protocol_catalog_is_machine_readable(tmp_path: Path) -> None:
     result = run_cli("protocol", "--json", cwd=tmp_path)
     assert result.returncode == 0, result.stderr
@@ -159,9 +160,7 @@ def test_lint_requires_custom_code_trust(tmp_path: Path) -> None:
     project = tmp_path / "Custom"
     assert run_cli("init", str(project), cwd=tmp_path).returncode == 0
     (project / "custom" / "probe.py").write_text("VALUE = 1\n", encoding="utf-8")
-    blocked = run_cli(
-        "lint", str(project), "--sdk", str(tmp_path / "missing-sdk"), cwd=tmp_path
-    )
+    blocked = run_cli("lint", str(project), "--sdk", str(tmp_path / "missing-sdk"), cwd=tmp_path)
     assert blocked.returncode == 1
     assert "custom executable code" in blocked.stderr
     assert "custom/probe.py" in blocked.stderr
@@ -202,6 +201,8 @@ def test_serve_exposes_json_rpc_over_stdio(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert '"version"' in result.stdout
     assert '"methods"' in result.stdout
+
+
 def test_code_editor_cli_round_trip(tmp_path: Path) -> None:
     project = tmp_path / "Code World"
     assert run_cli("init", str(project), cwd=tmp_path).returncode == 0
@@ -243,8 +244,80 @@ def test_code_editor_cli_round_trip(tmp_path: Path) -> None:
     assert shown.returncode == 0, shown.stderr
     assert json.loads(shown.stdout)["name"] == name
     undo = run_cli(
-        "code", "changes", "undo", name, str(project), "--file", "custom/README.md", "--apply", "--json", cwd=tmp_path
+        "code",
+        "changes",
+        "undo",
+        name,
+        str(project),
+        "--file",
+        "custom/README.md",
+        "--apply",
+        "--json",
+        cwd=tmp_path,
     )
     assert undo.returncode == 0, undo.stderr
     assert json.loads(undo.stdout)["reverted"]
-    assert not (project / "custom" / "README.md").read_text(encoding="utf-8").endswith("CLI note.\n")
+    assert (
+        not (project / "custom" / "README.md").read_text(encoding="utf-8").endswith("CLI note.\n")
+    )
+
+
+def test_scenario_validate_and_compare_cli(tmp_path: Path) -> None:
+    scenario = tmp_path / "scenario.json"
+    scenario.write_text(
+        json.dumps(
+            {
+                "format": "owvn.scenario",
+                "formatVersion": 1,
+                "name": "CLI probe",
+                "steps": [{"type": "sleep", "label": "night"}],
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    valid = run_cli("scenario", "validate", str(scenario), "--json", cwd=tmp_path)
+    assert valid.returncode == 0, valid.stderr
+    payload = json.loads(valid.stdout)
+    assert payload["name"] == "CLI probe"
+    assert payload["steps"] == 1
+    assert Path(payload["path"]) == scenario.resolve()
+
+    scenario.write_text(json.dumps({"format": "owvn.scenario"}), encoding="utf-8")
+    broken = run_cli("scenario", "validate", str(scenario), "--json", cwd=tmp_path)
+    assert broken.returncode != 0
+    assert "formatVersion" in broken.stderr
+
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(
+        json.dumps(
+            {
+                "format": "owvn.trace",
+                "formatVersion": 1,
+                "steps": [],
+                "failures": [],
+                "final": {"day": 3, "money": 12},
+            }
+        ),
+        encoding="utf-8",
+    )
+    candidate = tmp_path / "candidate.json"
+    candidate.write_text(
+        json.dumps(
+            {
+                "format": "owvn.trace",
+                "formatVersion": 1,
+                "steps": [],
+                "failures": [],
+                "final": {"day": 3, "money": 7},
+            }
+        ),
+        encoding="utf-8",
+    )
+    matching = run_cli("scenario", "compare", str(baseline), str(baseline), "--json", cwd=tmp_path)
+    assert matching.returncode == 0, matching.stderr
+    assert json.loads(matching.stdout)["equal"] is True
+    drifted = run_cli("scenario", "compare", str(baseline), str(candidate), "--json", cwd=tmp_path)
+    assert drifted.returncode != 0
+    differences = json.loads(drifted.stdout)["differences"]
+    assert differences == [{"path": "money", "expected": 12, "actual": 7}]

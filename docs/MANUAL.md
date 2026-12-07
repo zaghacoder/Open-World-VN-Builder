@@ -279,6 +279,22 @@ Run one suite from the CLI:
 
 Generated testcases describe the authored content. They are not a replacement for gameplay QA and do not claim full Ren'Py coverage.
 
+### Scenario traces
+
+A scenario is a versioned JSON playthrough. It drives native actions, travel, sleep, clock advances, assertions, and checkpoints, then writes a stable trace. Use it when you need to prove that two builds behave the same, not merely that both launch.
+
+```powershell
+.\.venv\Scripts\owvn.exe scenario validate examples\harbor\scenarios\fourteen-days.json
+.\.venv\Scripts\owvn.exe scenario run examples\harbor examples\harbor\scenarios\fourteen-days.json --trace .\.owvn\harbor-trace.json
+.\.venv\Scripts\owvn.exe scenario compare baseline.json .\.owvn\harbor-trace.json
+```
+
+`scenario run` compiles with tests, lints the real build, and executes the generated `owvn_scenario` suite. A lint error, failed assertion, unexpected step outcome, or missing trace returns non-zero. `--json` returns the whole trace and diagnostics in one object.
+
+The trace records day, minute, weekday, location, money, variables, inventory, clues, action usage, relationships, quests, ending, language, sleep availability, and every action's availability and reason. Assertions use dotted paths such as `variables.energy`, `clues.harbor_ledger.day`, or `actionReasons.mend_nets`. State comparison reports field-level expected and actual values.
+
+Scenario steps and limits are defined in `docs/STAGE-15.md`. The harness does not click screens, choose dialogue options, capture screenshots, or load saves; generated suites still cover those contracts.
+
 ## 7. Backups, autosave, and recovery
 
 Every authored write, every refactor batch, and every custom-file overwrite/delete keeps the previous version in `.owvn/backups/`. The backup panel is in **Build & test → Backups & recovery**.

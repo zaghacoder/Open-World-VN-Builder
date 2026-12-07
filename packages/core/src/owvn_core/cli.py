@@ -7,7 +7,14 @@ import sys
 from pathlib import Path
 from typing import Any, Sequence
 
-from . import __version__, ai as ai_support, codeintel as code_support, paths, search as search_support
+from . import (
+    __version__,
+    ai as ai_support,
+    codeintel as code_support,
+    paths,
+    scenario as scenario_support,
+    search as search_support,
+)
 from .compiler import build_summary, compile_project, generated_suites
 from .doctor import run_doctor
 from .errors import OWVNError, ValidationFailure
@@ -577,6 +584,75 @@ def cmd_lint(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_scenario_validate(args: argparse.Namespace) -> int:
+    scenario = scenario_support.load_scenario(args.scenario_file)
+    if args.json:
+        _print_json(scenario.summary())
+    else:
+        print(f"Scenario: {scenario.name}")
+        print(f"Steps: {len(scenario.steps)}")
+        print(f"File: {scenario.path}")
+    return 0
+
+
+def cmd_scenario_run(args: argparse.Namespace) -> int:
+    store = ProjectStore.open(args.project)
+    _require_custom_code_trust(store, args)
+    scenario = scenario_support.load_scenario(args.scenario_file)
+    sdk = find_sdk(args.sdk)
+    run = scenario_support.run_scenario(
+        store,
+        sdk,
+        scenario,
+        output=args.output,
+        trace_path=args.trace,
+        timeout=args.timeout,
+    )
+    if args.json:
+        _print_json(run.summary())
+    else:
+        print(f"Ren'Py {sdk.version}")
+        print(f"Scenario: {scenario.name} ({len(scenario.steps)} steps)")
+        print(f"Lint: {'PASS' if run.lint.ok else 'FAIL'}")
+        print(f"Trace: {'PASS' if run.ok else 'FAIL'} ({run.trace_path})")
+        if run.trace:
+            trace = run.trace
+            print(
+                f"Steps: {len(trace.get('steps') or [])} "
+                f"Assertions: {len(trace.get('assertions') or [])} "
+                f"Checkpoints: {len(trace.get('checkpoints') or [])} "
+                f"(planned {len(scenario.steps)})"
+            )
+        for error in run.errors:
+            print("  " + error)
+        if not run.ok and run.test.stdout.strip():
+            print(run.test.stdout.rstrip(), file=sys.stderr)
+        if not run.ok and run.test.stderr.strip():
+            print(run.test.stderr.rstrip(), file=sys.stderr)
+    return 0 if run.ok else 1
+
+
+def cmd_scenario_compare(args: argparse.Namespace) -> int:
+    expected = scenario_support.load_trace(args.expected)
+    actual = scenario_support.load_trace(args.actual)
+    comparison = scenario_support.compare_traces(expected, actual)
+    if args.json:
+        _print_json(
+            {
+                "expected": str(Path(args.expected).resolve()),
+                "actual": str(Path(args.actual).resolve()),
+                **comparison,
+            }
+        )
+    elif comparison["equal"]:
+        print("Traces match")
+    else:
+        print(f"Traces differ in {len(comparison['differences'])} field(s)")
+        for item in comparison["differences"]:
+            print(f"  {item['path']}: expected {item['expected']!r}, actual {item['actual']!r}")
+    return 0 if comparison["equal"] else 1
+
+
 def cmd_test(args: argparse.Namespace) -> int:
     store = ProjectStore.open(args.project)
     _require_custom_code_trust(store, args)
@@ -846,6 +922,37 @@ def build_parser() -> argparse.ArgumentParser:
     test.add_argument("--json", action="store_true")
     test.set_defaults(func=cmd_test)
 
+
+    scenario_parser = subparsers.add_parser(
+        "scenario", help="Validate, run, or compare reproducible scenario traces"
+    )
+    scenario_sub = scenario_parser.add_subparsers(dest="scenario_command", required=True)
+
+    scenario_validate = scenario_sub.add_parser("validate", help="Validate a scenario file")
+    scenario_validate.add_argument("scenario_file")
+    scenario_validate.add_argument("--json", action="store_true")
+    scenario_validate.set_defaults(func=cmd_scenario_validate)
+
+    scenario_run = scenario_sub.add_parser("run", help="Run a scenario against the real SDK")
+    scenario_run.add_argument("project", nargs="?", default=".")
+    scenario_run.add_argument("scenario_file")
+    scenario_run.add_argument("--output")
+    scenario_run.add_argument("--sdk")
+    scenario_run.add_argument("--trace")
+    scenario_run.add_argument("--timeout", type=float, default=180.0)
+    scenario_run.add_argument(
+        "--trust-custom-code",
+        action="store_true",
+        help="Allow the scenario to execute .py/.rpy files under custom/",
+    )
+    scenario_run.add_argument("--json", action="store_true")
+    scenario_run.set_defaults(func=cmd_scenario_run)
+
+    scenario_compare = scenario_sub.add_parser("compare", help="Compare two trace files")
+    scenario_compare.add_argument("expected")
+    scenario_compare.add_argument("actual")
+    scenario_compare.add_argument("--json", action="store_true")
+    scenario_compare.set_defaults(func=cmd_scenario_compare)
     protocol_parser = subparsers.add_parser("protocol", help="Print the stable JSON-RPC catalog")
     protocol_parser.add_argument("--json", action="store_true")
     protocol_parser.set_defaults(func=cmd_protocol)

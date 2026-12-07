@@ -187,6 +187,23 @@ Generated dialogues are linear say chains plus an `end` node. The model may
 not invent characters, assets, effects, or targets. Unknown speakers become
 narrator lines with a warning. Providers are described further in
 `docs/STAGE-7.md` and `docs/RPC.md`.
+
+## Reproducible scenarios
+
+| Capability | Status |
+| --- | --- |
+| Versioned `owvn.scenario` JSON (setup, action, travel, sleep, advance, assert, checkpoint) | Supported |
+| Strict validation: unknown fields, duplicate labels, invalid IDs, bad comparisons | Supported |
+| Generated scenario testsuite plus a stable JSON trace per step and checkpoint | Supported |
+| Real-SDK run: compile, lint, and execute in one command | Supported |
+| Trace comparison with field-level expected/actual differences | Supported |
+| CLI `scenario validate`, `scenario run`, and `scenario compare` | Supported |
+| Studio UI for scenarios | Not yet |
+| Studio/RPC methods for scenarios | Not yet |
+| Grid or cellular-automaton simulation primitives | Not supported by design (use `custom/`) |
+
+Traces record day, minute, weekday, location, money, variables, inventory, clues, action usage, relationships, quests, ending, language, sleep availability, and the availability and reason of every action. Two runs of the same scenario produce byte-identical traces, so an external recreation can be compared against a recovered baseline instead of being declared verified by assertion.
+
 ## Studio
 
 - Electron desktop shell with a React/TypeScript renderer.

@@ -1,0 +1,279 @@
+{
+  "format": "owvn.scenario",
+  "formatVersion": 1,
+  "name": "Harbor fourteen-day loop",
+  "description": "The checked-in Harbor gameplay loop, driven end to end through a reproducible scenario trace.",
+  "steps": [
+    {
+      "type": "assert",
+      "label": "arrival notice",
+      "path": "clues.arrival_notice.day",
+      "equals": 1
+    },
+    {
+      "type": "assert",
+      "label": "starting energy",
+      "path": "variables.energy",
+      "equals": 6
+    },
+    {
+      "type": "assert",
+      "label": "lantern starts broken",
+      "path": "variables.lantern_fixed",
+      "equals": false
+    },
+    {
+      "type": "assert",
+      "label": "starting money",
+      "path": "money",
+      "equals": 12
+    },
+    {
+      "type": "assert",
+      "label": "pier is available",
+      "path": "actionsAvailable.walk_the_pier",
+      "equals": true
+    },
+    {
+      "type": "action",
+      "label": "walk the pier",
+      "id": "walk_the_pier"
+    },
+    {
+      "type": "assert",
+      "label": "ledger found",
+      "path": "clues.harbor_ledger.day",
+      "equals": 1
+    },
+    {
+      "type": "assert",
+      "label": "meal is unlocked",
+      "path": "actionReasons.share_a_meal",
+      "equals": null
+    },
+    {
+      "type": "checkpoint",
+      "label": "after-walk"
+    },
+    {
+      "type": "action",
+      "label": "mend nets",
+      "id": "mend_nets"
+    },
+    {
+      "type": "assert",
+      "label": "net energy",
+      "path": "variables.energy",
+      "equals": 4
+    },
+    {
+      "type": "assert",
+      "label": "net pay",
+      "path": "money",
+      "equals": 20
+    },
+    {
+      "type": "assert",
+      "label": "nets used today",
+      "path": "actionReasons.mend_nets",
+      "notEquals": null
+    },
+    {
+      "type": "checkpoint",
+      "label": "after-work"
+    },
+    {
+      "type": "travel",
+      "label": "to lighthouse",
+      "destination": "lighthouse"
+    },
+    {
+      "type": "assert",
+      "label": "at lighthouse",
+      "path": "location",
+      "equals": "lighthouse"
+    },
+    {
+      "type": "action",
+      "label": "search tidepools",
+      "id": "search_the_tidepools"
+    },
+    {
+      "type": "assert",
+      "label": "token found",
+      "path": "clues.tidepool_token.day",
+      "equals": 1
+    },
+    {
+      "type": "assert",
+      "label": "search energy",
+      "path": "variables.energy",
+      "equals": 3
+    },
+    {
+      "type": "assert",
+      "label": "search cooldown",
+      "path": "actionReasons.search_the_tidepools",
+      "contains": "Available again"
+    },
+    {
+      "type": "travel",
+      "label": "back to harbor",
+      "destination": "harbor"
+    },
+    {
+      "type": "assert",
+      "label": "lantern repair unlocked",
+      "path": "actionsAvailable.mend_the_lantern",
+      "equals": true
+    },
+    {
+      "type": "action",
+      "label": "mend the lantern",
+      "id": "mend_the_lantern"
+    },
+    {
+      "type": "assert",
+      "label": "lantern fixed",
+      "path": "variables.lantern_fixed",
+      "equals": true
+    },
+    {
+      "type": "assert",
+      "label": "keeper note found",
+      "path": "clues.keeper_note.day",
+      "equals": 1
+    },
+    {
+      "type": "assert",
+      "label": "lantern is once only",
+      "path": "actionsAvailable.mend_the_lantern",
+      "equals": false
+    },
+    {
+      "type": "action",
+      "label": "share a meal",
+      "id": "share_a_meal"
+    },
+    {
+      "type": "assert",
+      "label": "meal cost",
+      "path": "money",
+      "equals": 18
+    },
+    {
+      "type": "assert",
+      "label": "mara trust",
+      "path": "relationships.mara.trust",
+      "equals": 3
+    },
+    {
+      "type": "checkpoint",
+      "label": "after-repair"
+    },
+    {
+      "type": "sleep",
+      "label": "first night"
+    },
+    {
+      "type": "assert",
+      "label": "day two",
+      "path": "day",
+      "equals": 2
+    },
+    {
+      "type": "assert",
+      "label": "wake at seven",
+      "path": "minute",
+      "equals": 420
+    },
+    {
+      "type": "assert",
+      "label": "rested",
+      "path": "variables.energy",
+      "equals": 10
+    },
+    {
+      "type": "assert",
+      "label": "can sleep",
+      "path": "canSleep",
+      "equals": true
+    },
+    {
+      "type": "sleep",
+      "label": "night 2"
+    },
+    {
+      "type": "sleep",
+      "label": "night 3"
+    },
+    {
+      "type": "sleep",
+      "label": "night 4"
+    },
+    {
+      "type": "sleep",
+      "label": "night 5"
+    },
+    {
+      "type": "sleep",
+      "label": "night 6"
+    },
+    {
+      "type": "sleep",
+      "label": "night 7"
+    },
+    {
+      "type": "sleep",
+      "label": "night 8"
+    },
+    {
+      "type": "sleep",
+      "label": "night 9"
+    },
+    {
+      "type": "sleep",
+      "label": "night 10"
+    },
+    {
+      "type": "sleep",
+      "label": "night 11"
+    },
+    {
+      "type": "sleep",
+      "label": "night 12"
+    },
+    {
+      "type": "sleep",
+      "label": "night 13"
+    },
+    {
+      "type": "assert",
+      "label": "day fourteen",
+      "path": "day",
+      "equals": 14
+    },
+    {
+      "type": "assert",
+      "label": "final wake",
+      "path": "minute",
+      "equals": 420
+    },
+    {
+      "type": "assert",
+      "label": "pier still open",
+      "path": "actionsAvailable.walk_the_pier",
+      "equals": true
+    },
+    {
+      "type": "assert",
+      "label": "run is over",
+      "path": "canSleep",
+      "equals": false
+    },
+    {
+      "type": "checkpoint",
+      "label": "final"
+    }
+  ]
+}
