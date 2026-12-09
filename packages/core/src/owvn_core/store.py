@@ -675,6 +675,26 @@ class ProjectStore:
             checked.append(target)
         return self._backup_paths(checked, reason)
 
+    def backup_authored_file(self, path: Path, *, reason: str) -> Path | None:
+        """Copy one authored scenario file into the shared recovery store.
+
+        Scenarios are structured authoring content but live under scenarios/
+        rather than custom/, so the custom-file guard cannot be reused. The
+        caller must already have resolved *path*; this method re-checks that it
+        is a plain JSON file inside the project's scenarios folder.
+        """
+
+        target = path.resolve()
+        try:
+            parts = target.relative_to(self.root.resolve()).parts
+        except ValueError as exc:
+            raise ProjectError("Scenario file is outside the project") from exc
+        if len(parts) != 2 or parts[0] != "scenarios" or target.suffix.lower() != ".json":
+            raise ProjectError("Only scenario files can be backed up this way")
+        if not target.is_file():
+            return None
+        return self._backup(target, reason)
+
     def list_backups(self) -> list[dict[str, Any]]:
         """List recoverable file backups, newest first."""
 

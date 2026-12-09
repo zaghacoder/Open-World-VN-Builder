@@ -201,7 +201,10 @@ narrator lines with a warning. Providers are described further in
 | Saved baseline per scenario with automatic comparison on the next run | Supported |
 | RPC `scenario.list`, `scenario.validate`, `scenario.run`, `scenario.compare` | Supported |
 | Studio Scenarios panel: select, validate, run, save baseline, compare, inspect failures | Supported |
-| Editing scenarios inside the Studio | Not yet |
+| RPC `scenario.source`, `scenario.preview`, `scenario.save`, `scenario.create` | Supported |
+| Editing scenarios in the Studio: live validation, change count, backup on save, rename warning | Supported |
+| CLI `scenario preview` and `scenario save` (file or stdin), starter template | Supported |
+| Visual step builder, drag-and-drop reordering, or a non-JSON authoring form | Not yet |
 | Grid or cellular-automaton simulation primitives | Not supported by design (use `custom/`) |
 
 Traces record day, minute, weekday, location, money, variables, inventory, clues, action usage, relationships, quests, ending, language, sleep availability, and the availability and reason of every action. Two runs of the same scenario produce byte-identical traces, so an external recreation can be compared against a recovered baseline instead of being declared verified by assertion.

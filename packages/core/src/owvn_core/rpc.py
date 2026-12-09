@@ -612,6 +612,99 @@ class RpcServer:
                 )
             self._ai_proposals.clear()
             return {**result, "snapshot": self._snapshot()}
+        if method == "scenario.source":
+            store = self._require_store()
+            scenario = self._scenario(store, params)
+            try:
+                text = scenario.path.read_text(encoding="utf-8-sig")
+            except OSError as exc:
+                raise _rpc_error(-32004, f"Scenario cannot be read: {scenario.path.name}") from exc
+            return {
+                "path": scenario.path.relative_to(store.root).as_posix(),
+                "text": text,
+                "revision": scenario_support.scenario_revision(text),
+                "name": scenario.name,
+                "description": scenario.description,
+                "steps": len(scenario.steps),
+                "texture": scenario.document(),
+            }
+        if method == "scenario.preview":
+            store = self._require_store()
+            text = params.get("text")
+            if text is None:
+                raise _rpc_error(-32602, "scenario.preview needs text")
+            reference = params.get("name")
+            try:
+                preview = scenario_support.preview_scenario(
+                    store.root,
+                    text,
+                    reference=self._scenario(store, params).path.relative_to(store.root).as_posix()
+                    if isinstance(reference, str) and reference.strip()
+                    else None,
+                )
+            except ProjectError as exc:
+                raise _rpc_error(-32014, str(exc)) from exc
+            return preview.payload()
+        if method == "scenario.save":
+            store = self._require_store()
+            text = params.get("text")
+            if text is None:
+                raise _rpc_error(-32602, "scenario.save needs text")
+            reference = params.get("name")
+            new_name = params.get("newName")
+            if new_name is not None and not isinstance(new_name, str):
+                raise _rpc_error(-32602, "scenario.save newName must be a string")
+            base_hash = params.get("baseHash")
+            if base_hash is not None and not isinstance(base_hash, str):
+                raise _rpc_error(-32602, "scenario.save baseHash must be a string")
+            if not (isinstance(reference, str) and reference.strip()) and not new_name:
+                raise _rpc_error(-32602, "scenario.save needs a name or newName")
+            try:
+                saved = scenario_support.save_scenario(
+                    store,
+                    text,
+                    reference=reference.strip() if isinstance(reference, str) and reference.strip() else None,
+                    new_name=new_name,
+                    base_hash=base_hash,
+                )
+            except ProjectError as exc:
+                message = str(exc)
+                if "changed on disk" in message:
+                    raise _rpc_error(
+                        -32013,
+                        "The scenario changed on disk after it was opened; reload before saving",
+                    ) from exc
+                if "already exists" in message:
+                    raise _rpc_error(-32013, message) from exc
+                if message.startswith("Invalid scenario"):
+                    raise _rpc_error(-32602, message) from exc
+                raise _rpc_error(-32014, message) from exc
+            return {
+                **saved.payload(),
+                "path": saved.path.relative_to(store.root).as_posix(),
+                "report": self._scenario_report(store, saved.scenario),
+            }
+        if method == "scenario.create":
+            store = self._require_store()
+            new_name = params.get("name")
+            if not isinstance(new_name, str) or not new_name.strip():
+                raise _rpc_error(-32602, "scenario.create needs a name")
+            try:
+                saved = scenario_support.save_scenario(
+                    store,
+                    scenario_support.starter_document(new_name.strip()),
+                    new_name=new_name.strip(),
+                )
+            except ProjectError as exc:
+                if "already exists" in str(exc):
+                    raise _rpc_error(-32013, str(exc)) from exc
+                raise _rpc_error(-32014, str(exc)) from exc
+            return {
+                **saved.payload(),
+                "path": saved.path.relative_to(store.root).as_posix(),
+                "text": saved.path.read_text(encoding="utf-8-sig"),
+                "report": self._scenario_report(store, saved.scenario),
+            }
         if method == "scenario.list":
             store = self._require_store()
             return {"scenarios": scenario_support.list_scenarios(store.root)}

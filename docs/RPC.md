@@ -293,3 +293,31 @@ second form uses `scenarios/traces/<name>.json` as the expected side and raises
 `-32014` when no baseline has been saved. A missing trace file is also `-32014`.
 Results carry `mode`, the resolved paths, `equal`, `differences`, and `groups`
 (per-family difference counts).
+`scenario.source` takes `{name}` and returns `{path, text, revision, name,
+description, steps, texture}`. `revision` is the SHA-256 of the file's text with
+LF line endings, so a client can prove the file did not change underneath it.
+
+`scenario.preview` takes `{text, name?, baseHash?}` — `text` may be JSON text or a
+structured object — and validates it without writing. It returns `{valid, error,
+steps, kinds, baseline, changed, changes, rename, name}`. `changes` is one boolean
+per step in the new document, `true` where a step was added or replaced; it is
+empty without a `name` to compare against. `rename` names the previous display
+name when saving would move a saved baseline. Invalid JSON and schema errors are
+reported in `valid`/`error`, not thrown, so an editor can poll it as the author
+types; only a missing reference or an oversized document is `-32014`/`-32005`.
+
+`scenario.save` takes `{text, name?, newName?, baseHash?}` and validates, backs
+up, and writes under the project lock. With `name` it overwrites that file; with
+`newName` it creates `scenarios/<slug>.json`. It returns `{path, name, steps,
+created, renamedFrom, baseline, backup, revision, report}`. A `baseHash` that no
+longer matches is `-32013` (the file changed on disk), a duplicate `newName` is
+`-32013`, invalid content is `-32602` with the validator's message, and an unknown
+`name` is `-32014`. Renaming a scenario moves its saved baseline; the backup is
+written to `.owvn/backups/` like any other authored file.
+
+`scenario.create` takes `{name}` and writes a two-step starter scenario
+(a `start` checkpoint and one `sleep`), returning the same result as `save` plus
+`text`. An existing name is `-32013`.
+
+Authoring methods never need the SDK and never execute `custom/` code, so they
+work without `--trust-custom-code`.

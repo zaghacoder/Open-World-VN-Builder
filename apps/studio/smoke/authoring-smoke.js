@@ -446,20 +446,65 @@ const scenarioChip = await waitFor(
 );
 scenarioChip.click();
 await sleep(200);
-if (!(document.querySelector(".scenario-panel .small-note")?.textContent || "").includes("scenarios/")) {
-  throw new Error("scenario path was not shown for the selected chip");
-}
 await clickEnabled(".scenario-panel button", "Validate");
 await waitFor(
   () => (document.querySelector(".scenario-panel .alert.ok")?.textContent || "").includes("52 steps"),
   "scenario validation notice",
   20000
 );
-const pathNote = document.querySelector(".scenario-panel .small-note")?.textContent || "";
-if (!pathNote.includes("fourteen-days.json")) {
-  throw new Error("scenario panel did not keep the selected path: " + pathNote);
-}
+const pathNote = await waitFor(
+  () => {
+    const shown = document.querySelector(".scenario-panel .editor-head strong")?.textContent || "";
+    return shown.includes("fourteen-days.json") ? shown : null;
+  },
+  "selected scenario path",
+  20000
+);
+mark("scenario editor loaded " + pathNote);
 mark("scenario list and validation");
+
+await waitFor(() => document.querySelector(".scenario-panel .scenario-text"), "scenario editor", 20000);
+const editor = document.querySelector(".scenario-panel .scenario-text");
+const originalText = editor.value;
+if (!originalText.includes("\"steps\"")) {
+  throw new Error("scenario editor did not load the selected file");
+}
+await waitFor(
+  () => /\d+ step\(s\)/.test(document.querySelector(".scenario-panel .editor-head .small-note")?.textContent || ""),
+  "scenario preview summary",
+  20000
+);
+const stepDoc = JSON.parse(originalText);
+const targetStep = stepDoc.steps.findIndex((step) => step.type === "sleep");
+stepDoc.steps[targetStep].label = (stepDoc.steps[targetStep].label || "night") + " (smoke)";
+setTextarea(editor, JSON.stringify(stepDoc, null, 2));
+await waitFor(
+  () => (document.querySelector(".scenario-panel .editor-head .small-note")?.textContent || "").includes("1 step(s) changed"),
+  "scenario change count",
+  20000
+);
+await clickEnabled(".scenario-panel .editor-head button", "Save scenario");
+await waitFor(
+  () => (document.querySelector(".alert.ok")?.textContent || "").includes("Saved scenarios/"),
+  "scenario save notice",
+  30000
+);
+const savedDoc = await window.owvn.invoke("scenario.source", { name: "fourteen-days" });
+if (!savedDoc.text.includes("(smoke)")) {
+  throw new Error("scenario save did not reach disk");
+}
+setTextarea(document.querySelector(".scenario-panel .scenario-text"), originalText);
+await clickEnabled(".scenario-panel .editor-head button", "Save scenario");
+await waitFor(
+  () => (document.querySelector(".alert.ok")?.textContent || "").includes("Saved scenarios/"),
+  "scenario revert notice",
+  30000
+);
+const restored = await window.owvn.invoke("scenario.source", { name: "fourteen-days" });
+if (restored.text !== originalText) {
+  throw new Error("scenario edit did not revert cleanly");
+}
+mark("scenario editor save and revert");
 
 await clickText(".nav-item", "Search & refactor");
 const searchForm = await waitFor(() => document.querySelector(".search-form"), "search form");

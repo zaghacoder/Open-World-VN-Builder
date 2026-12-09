@@ -43,6 +43,211 @@ function show(value: unknown): string {
   return value === undefined ? "undefined" : JSON.stringify(value);
 }
 
+type Source = {
+  path: string;
+  text: string;
+  revision: string;
+  name: string;
+  description: string;
+  steps: number;
+};
+
+type Preview = {
+  valid: boolean;
+  error: string | null;
+  steps: number;
+  kinds: Record<string, number>;
+  baseline: string | null;
+  changed: boolean;
+  changes: boolean[];
+  rename: string | null;
+  name: string | null;
+};
+
+type Save = {
+  path: string;
+  name: string;
+  steps: number;
+  created: boolean;
+  renamedFrom: string | null;
+  baseline: string | null;
+  backup: string | null;
+  revision: string;
+  text?: string;
+};
+
+function Editor({
+  selected,
+  scenarios,
+  onSaved,
+  onError,
+  onMessage,
+}: {
+  selected: string;
+  scenarios: Scenario[];
+  onSaved: (path: string) => Promise<void>;
+  onError: (message: string | null) => void;
+  onMessage: (message: string | null) => void;
+}) {
+  const [text, setText] = useState("");
+  const [base, setBase] = useState<Source | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+  const chosen = scenarios.find((item) => item.name === selected) || null;
+
+  useEffect(() => {
+    let live = true;
+    setPreview(null);
+    if (!chosen) {
+      setBase(null);
+      setText("");
+      return;
+    }
+    void (async () => {
+      try {
+        const source = await invoke<Source>("scenario.source", { name: chosen.path });
+        if (!live) return;
+        setBase(source);
+        setText(source.text);
+      } catch (caught) {
+        if (live) onError((caught as Error).message);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chosen?.path]);
+
+  useEffect(() => {
+    if (!base) return;
+    const timer = window.setTimeout(() => {
+      void invoke<Preview>("scenario.preview", { name: base.path, text })
+        .then((result) => setPreview(result))
+        .catch(() => setPreview(null));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [text, base]);
+
+  const dirty = Boolean(base) && text !== base?.text;
+  const canSave = dirty && Boolean(preview?.valid);
+
+  const save = async () => {
+    if (!base || !preview?.valid) return;
+    if (preview.rename && !window.confirm(`Renaming to "${preview.name}" moves the saved baseline. Continue?`)) {
+      return;
+    }
+    setBusy("save");
+    onError(null);
+    onMessage(null);
+    try {
+      const saved = await invoke<Save>("scenario.save", {
+        name: base.path,
+        text,
+        baseHash: base.revision,
+      });
+      const source = await invoke<Source>("scenario.source", { name: saved.path });
+      setBase(source);
+      setText(source.text);
+      onMessage(`Saved ${saved.path}: ${saved.steps} step(s)${saved.backup ? " · backup created" : ""}`);
+      await onSaved(saved.path);
+    } catch (caught) {
+      onError((caught as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const create = async () => {
+    const name = newName.trim();
+    if (!name) {
+      onError("Type a name for the new scenario first.");
+      return;
+    }
+    setBusy("create");
+    onError(null);
+    onMessage(null);
+    try {
+      const saved = await invoke<Save>("scenario.create", { name });
+      setNewName("");
+      onMessage(`Created ${saved.path}`);
+      await onSaved(saved.path);
+    } catch (caught) {
+      onError((caught as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const kinds = preview && Object.entries(preview.kinds);
+  const edited = preview ? preview.changes.filter(Boolean).length : 0;
+
+  return (
+    <div className="scenario-editor">
+      <div className="sdk-row">
+        <input
+          value={newName}
+          onChange={(event) => setNewName(event.target.value)}
+          placeholder="New scenario name"
+          spellCheck={false}
+        />
+        <button className="button" onClick={() => void create()} disabled={Boolean(busy)}>
+          {busy === "create" ? "Creating…" : "New scenario"}
+        </button>
+      </div>
+      {base ? (
+        <>
+          <div className="editor-head">
+            <div>
+              <strong className="mono">{base.path}</strong>
+              <p className="muted small-note">
+                {preview?.valid
+                  ? `${preview.steps} step(s)` + (kinds && kinds.length ? ` · ${kinds.map(([kind, count]) => `${kind} ${count}`).join(" · ")}` : "")
+                  : "Waiting for valid JSON…"}
+                {dirty ? ` · ${edited} step(s) changed` : " · unchanged"}
+              </p>
+            </div>
+            <div className="actions">
+              <button className="button" onClick={() => setText(base.text)} disabled={!dirty || Boolean(busy)}>
+                Revert
+              </button>
+              <button
+                className="button primary"
+                onClick={() => void save()}
+                disabled={!canSave || Boolean(busy)}
+                title="Validate, back up, and write the scenario"
+              >
+                {busy === "save" ? "Saving…" : "Save scenario"}
+              </button>
+            </div>
+          </div>
+          <textarea
+            className="scenario-text mono"
+            aria-label="Scenario JSON"
+            value={text}
+            spellCheck={false}
+            onChange={(event) => setText(event.target.value)}
+          />
+          {preview && !preview.valid && (
+            <p className="alert error">{preview.error}</p>
+          )}
+          {preview?.valid && preview.rename && (
+            <p className="preview-warning">
+              Renaming to “{preview.name}” moves {preview.rename}'s saved baseline with it.
+            </p>
+          )}
+
+        </>
+      ) : (
+        <p className="muted small-note">
+          Select a scenario above to edit its JSON, or create a starter scenario.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function ScenarioPanel({
   snapshot,
   sdkPath,
@@ -57,7 +262,7 @@ export default function ScenarioPanel({
   confirmCustomCode: (action: string, files?: string[]) => boolean;
 }) {
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
-  const [selected, setSelected] = useState<string>("");
+  const [selectedPath, setSelectedPath] = useState<string>("");
   const [path, setPath] = useState<string>("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +275,10 @@ export default function ScenarioPanel({
     try {
       const result = await invoke<{ scenarios: Scenario[] }>("scenario.list");
       setScenarios(result.scenarios);
-      setSelected((current) => current || result.scenarios[0]?.name || "");
+      setSelectedPath(
+        (current) =>
+          (result.scenarios.find((item) => item.path === current) || result.scenarios[0])?.path || ""
+      );
     } catch (caught) {
       setError((caught as Error).message);
     }
@@ -84,7 +292,8 @@ export default function ScenarioPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshot.root]);
 
-  const chosen = scenarios.find((item) => item.name === selected) || null;
+  const chosen = scenarios.find((item) => item.path === selectedPath) || null;
+  const selected = chosen?.name || "";
 
   const validate = async () => {
     if (!selected && !path) {
@@ -176,11 +385,11 @@ export default function ScenarioPanel({
           {scenarios.map((item) => (
             <button
               type="button"
-              className={"catalog-chip " + (item.name === selected ? "active" : "")}
+              className={"catalog-chip " + (item.path === selectedPath ? "active" : "")}
               key={item.path}
               title={item.valid ? item.path : item.error || item.path}
               onClick={() => {
-                setSelected(item.name);
+                setSelectedPath(item.path);
                 setPath("");
                 setRun(null);
                 setComparison(null);
@@ -203,7 +412,6 @@ export default function ScenarioPanel({
           value={path}
           onChange={(event) => {
             setPath(event.target.value);
-            if (event.target.value) setSelected("");
           }}
           placeholder="scenarios/fourteen-days.json"
           spellCheck={false}
@@ -234,8 +442,17 @@ export default function ScenarioPanel({
           {busy === "compare" ? "Comparing…" : "Compare to baseline"}
         </button>
       </div>
-      {selected && chosen && <p className="muted mono small-note">{chosen.path}</p>}
       {!canUseSdk && <p className="muted small-note">Set a Ren'Py SDK path above to run scenarios.</p>}
+      <Editor
+        selected={selected}
+        scenarios={scenarios}
+        onError={setError}
+        onMessage={setMessage}
+        onSaved={async (savedPath) => {
+          await load();
+          setSelectedPath(savedPath);
+        }}
+      />
       {outcome && (
         <div className="scenario-result">
           <div className="audit-head">

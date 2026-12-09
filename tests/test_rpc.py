@@ -8,6 +8,7 @@ import pytest
 
 from owvn_core.errors import ValidationFailure
 from owvn_core.rpc import RpcError, RpcServer, serve
+from owvn_core.scenario import scenario_revision
 
 
 def call(server: RpcServer, method: str, params: dict | None = None):
@@ -385,3 +386,90 @@ def test_scenario_compare_reports_field_differences(tmp_path: Path) -> None:
             "scenario.compare",
             {"expected": "scenarios/traces/Loop.json", "actual": "scenarios/traces/absent.json"},
         )
+
+
+def test_scenario_source_preview_and_save_round_trip(tmp_path: Path) -> None:
+    import shutil
+
+    sample = Path(__file__).resolve().parents[1] / "examples" / "harbor"
+    server = RpcServer()
+    root = tmp_path / "harbor"
+    call(server, "project.create", {"path": str(root), "name": "Harbor"})
+    (root / "scenarios").mkdir()
+    shutil.copy(sample / "scenarios" / "fourteen-days.json", root / "scenarios" / "loop.json")
+
+    source = call(server, "scenario.source", {"name": "loop"})
+    assert source["path"] == "scenarios/loop.json"
+    assert source["steps"] == 52
+    assert source["revision"] == scenario_revision(source["text"])
+
+    unchanged = call(server, "scenario.preview", {"name": "loop", "text": source["text"]})
+    assert unchanged["valid"] is True and unchanged["changed"] is False
+
+    document = json.loads(source["text"])
+    first_assert = next(step for step in document["steps"] if "equals" in step)
+    first_assert["equals"] = 4242
+    edited = call(server, "scenario.preview", {"name": "loop", "text": document})
+    assert edited["valid"] is True
+    assert edited["changed"] is True
+    assert sum(edited["changes"]) == 1
+
+    broken = call(server, "scenario.preview", {"name": "loop", "text": "{ nope"})
+    assert broken["valid"] is False
+    assert broken["error"].startswith("Invalid JSON")
+
+    with pytest.raises(RpcError) as stale:
+        call(server, "scenario.save", {"name": "loop", "text": document, "baseHash": "0" * 64})
+    assert stale.value.code == -32013
+
+    saved = call(
+        server,
+        "scenario.save",
+        {"name": "loop", "text": document, "baseHash": source["revision"]},
+    )
+    assert saved["path"] == "scenarios/loop.json"
+    assert saved["created"] is False
+    assert saved["backup"] and Path(saved["backup"]).is_file()
+    assert saved["report"]["kinds"]["assert"] == 28
+    reopened = call(server, "scenario.source", {"name": "loop"})
+    assert first_assert in json.loads(reopened["text"])["steps"]
+
+    for params in ({"name": "loop"}, {"text": "{}"}, {"name": "loop", "text": "{}", "baseHash": 5}):
+        with pytest.raises(RpcError) as invalid:
+            call(server, "scenario.save", params)
+        assert invalid.value.code == -32602
+    with pytest.raises(RpcError) as missing:
+        call(server, "scenario.source", {"name": "absent"})
+    assert missing.value.code == -32014
+
+
+def test_scenario_create_builds_a_starter_and_refuses_duplicates(tmp_path: Path) -> None:
+    server = RpcServer()
+    root = tmp_path / "harbor"
+    call(server, "project.create", {"path": str(root), "name": "Harbor"})
+    created = call(server, "scenario.create", {"name": "Opening night"})
+    assert created["path"] == "scenarios/Opening_night.json"
+    assert created["created"] is True
+    assert created["steps"] == 2
+    assert '"format": "owvn.scenario"' in created["text"]
+    listed = call(server, "scenario.list")["scenarios"]
+    assert [(item["path"], item["valid"]) for item in listed] == [("scenarios/Opening_night.json", True)]
+
+    with pytest.raises(RpcError) as duplicate:
+        call(server, "scenario.create", {"name": "Opening night"})
+    assert duplicate.value.code == -32013
+    with pytest.raises(RpcError) as unnamed:
+        call(server, "scenario.create", {"name": "  "})
+    assert unnamed.value.code == -32602
+
+
+def test_scenario_editing_needs_no_sdk_or_custom_code_trust(tmp_path: Path) -> None:
+    server = RpcServer()
+    root = tmp_path / "harbor"
+    call(server, "project.create", {"path": str(root), "name": "Harbor"})
+    (root / "custom" / "probe.py").write_text("VALUE = 1\n", encoding="utf-8")
+    created = call(server, "scenario.create", {"name": "Trusted"})
+    source = call(server, "scenario.source", {"name": "Trusted"})
+    assert created["path"] == "scenarios/Trusted.json"
+    assert source["steps"] == 2
+    assert call(server, "scenario.preview", {"name": "Trusted", "text": source["text"]})["valid"]

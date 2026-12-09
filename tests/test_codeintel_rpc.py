@@ -185,8 +185,17 @@ def test_code_relationships_and_protocol_catalog(tmp_path: Path) -> None:
     names = {item["name"] for item in catalog["methods"]}
     assert {"code.files", "code.search", "code.diagnostics", "code.changes.apply"} <= names
     assert "code-intelligence" in catalog["capabilities"]
-    assert {"scenario.list", "scenario.validate", "scenario.run", "scenario.compare"} <= names
-    assert len(names) == 57
+    assert {
+        "scenario.source",
+        "scenario.preview",
+        "scenario.save",
+        "scenario.create",
+        "scenario.list",
+        "scenario.validate",
+        "scenario.run",
+        "scenario.compare",
+    } <= names
+    assert len(names) == 61
     json.dumps(catalog)
 
 

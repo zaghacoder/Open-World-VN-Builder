@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import difflib
+import hashlib
 import json
 import re
+import shutil
 import time
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -10,7 +14,7 @@ from typing import Any
 from .compiler import BuildResult, compile_project
 from .errors import ProjectError
 from .sdk import SDKInfo, run_lint, run_test
-from .store import ProjectStore
+from .store import ProjectStore, atomic_write_text
 
 FORMAT = "owvn.scenario"
 FORMAT_VERSION = 1
@@ -229,6 +233,9 @@ class Scenario:
     name: str
     steps: tuple[ScenarioStep, ...]
     description: str = ""
+    # The step objects exactly as authored, so a load/save round trip cannot
+    # drop a field that validation accepts.
+    raw_steps: tuple[dict[str, Any], ...] = ()
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -237,6 +244,11 @@ class Scenario:
             "description": self.description,
             "steps": len(self.steps),
         }
+
+    def document(self) -> dict[str, Any]:
+        """The on-disk JSON shape, rebuilt from what was authored."""
+
+        return scenario_document(self.name, self.raw_steps or self.steps, self.description)
 
 
 STEP_FIELDS = {
@@ -287,6 +299,7 @@ def load_scenario(path: Path | str) -> Scenario:
         raise _fail(source, "steps must be a non-empty list")
     labels: set[str] = set()
     steps: list[ScenarioStep] = []
+    authored: list[dict[str, Any]] = []
     for index, raw in enumerate(raw_steps, start=1):
         if not isinstance(raw, dict):
             raise _fail(source, f"steps[{index}] must be an object")
@@ -345,7 +358,14 @@ def load_scenario(path: Path | str) -> Scenario:
             if comparison == "contains" and not isinstance(data["expected"], str):
                 raise _fail(source, f"steps[{index}].contains must be a string")
         steps.append(ScenarioStep(index, kind, label, data))
-    return Scenario(source.resolve(), name, tuple(steps), description)
+        authored.append(_canonical_step(kind, raw))
+    return Scenario(
+        source.resolve(),
+        name,
+        tuple(steps),
+        description,
+        tuple(authored),
+    )
 
 
 def scenario_directory(root: Path | str) -> Path:
@@ -440,6 +460,397 @@ def resolve_trace_path(root: Path | str, reference: str | Path) -> Path:
     if not resolved.is_file():
         raise ProjectError(f"Trace does not exist: {resolved}")
     return resolved
+
+
+# Field order follows STEP_FIELDS, so a saved file reads like the documentation
+# and a diff between two saves shows the step that changed.
+STEP_ORDER = (
+    "type",
+    "label",
+    "id",
+    "destination",
+    "minutes",
+    "path",
+    "equals",
+    "notEquals",
+    "contains",
+    "expect",
+)
+SCENARIO_SUFFIX = ".json"
+
+
+def scenario_revision(text: str) -> str:
+    """Hash editor text the same way Advanced Mode revisions are hashed."""
+
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def scenario_sources(root: Path | str) -> list[Path]:
+    """Every scenario file the project author may edit."""
+
+    folder = scenario_directory(root)
+    if not folder.is_dir():
+        return []
+    return sorted(
+        item.resolve()
+        for item in folder.glob(f"*{SCENARIO_SUFFIX}")
+        if item.is_file() and not item.is_symlink()
+    )
+
+
+def _canonical_step(kind: str, raw: dict[str, Any]) -> dict[str, Any]:
+    """Put one authored step into documentation order, keeping every known key."""
+
+    step: dict[str, Any] = {"type": kind}
+    rest = [key for key in STEP_ORDER if key != "type"]
+    rest += sorted(STEP_FIELDS[kind] - set(STEP_ORDER))
+    for key in rest:
+        if key in raw and raw[key] is not None:
+            step[key] = raw[key]
+    return step
+
+
+def scenario_document(name: Any, steps: Any, description: Any = "") -> dict[str, Any]:
+    """Build the on-disk JSON object from authored pieces.
+
+    The result is always schema-shaped; whether the steps are *valid* is decided
+    by :func:`load_scenario`, so callers validate by round-tripping through it.
+    """
+
+    document: dict[str, Any] = {
+        "format": FORMAT,
+        "formatVersion": FORMAT_VERSION,
+        "name": name,
+        "steps": [],
+    }
+    if description not in (None, ""):
+        document["description"] = description
+    if isinstance(steps, (list, tuple)):
+        for raw in steps:
+            if isinstance(raw, dict) and isinstance(raw.get("type"), str):
+                document["steps"].append(_canonical_step(raw["type"], raw))
+            else:
+                document["steps"].append(raw)
+    return document
+
+
+def encode_scenario_text(value: Any) -> str:
+    """Format a JSON scenario, keeping the order the author used."""
+
+    return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
+
+
+def starter_document(name: str) -> dict[str, Any]:
+    """A minimal runnable scenario, used when the Studio creates one."""
+
+    return {
+        "format": FORMAT,
+        "formatVersion": FORMAT_VERSION,
+        "name": name,
+        "description": "",
+        "steps": [
+            {"type": "checkpoint", "label": "start"},
+            {"type": "sleep", "label": "first night"},
+        ],
+    }
+
+
+@dataclass(frozen=True)
+class ScenarioPreview:
+    """What a proposed scenario file would mean, before it is saved."""
+
+    text: str
+    document: dict[str, Any]
+    valid: bool
+    error: str | None
+    steps: int
+    kinds: dict[str, int]
+    baseline: str | None
+    changed: bool
+    changes: list[bool]
+    rename: str | None
+    name: str | None = None
+
+    def payload(self) -> dict[str, Any]:
+        return {
+            "text": self.text,
+            "valid": self.valid,
+            "error": self.error,
+            "steps": self.steps,
+            "kinds": self.kinds,
+            "baseline": self.baseline,
+            "changed": self.changed,
+            "changes": self.changes,
+            "rename": self.rename,
+            "name": self.name,
+        }
+
+
+def _step_key(step: ScenarioStep) -> str:
+    return json.dumps(
+        {"kind": step.kind, "label": step.label, **step.data},
+        sort_keys=True,
+        default=str,
+    )
+
+
+def diff_steps(
+    previous: tuple[ScenarioStep, ...],
+    current: tuple[ScenarioStep, ...],
+) -> list[bool]:
+    """Mark which current steps are new or changed relative to the saved file.
+
+    A replacement block is paired positionally so editing one step flags one
+    step instead of every step after it.
+    """
+
+    old = [_step_key(step) for step in previous]
+    new = [_step_key(step) for step in current]
+    changes = [True] * len(current)
+    matcher = difflib.SequenceMatcher(None, old, new, autojunk=False)
+    for tag, old_start, old_end, new_start, new_end in matcher.get_opcodes():
+        if tag == "equal":
+            for offset in range(new_end - new_start):
+                changes[new_start + offset] = False
+        elif tag == "replace":
+            for offset in range(min(new_end - new_start, old_end - old_start)):
+                changes[new_start + offset] = True
+    return changes
+
+
+def preview_scenario(
+    root: Path | str,
+    text: Any,
+    *,
+    reference: str | None = None,
+) -> ScenarioPreview:
+    """Validate proposed scenario text and describe what saving it would do.
+
+    Nothing is written to the scenario file. ``reference`` names the file being
+    edited so the editor can report a rename and an orphaned baseline.
+    """
+
+    text = _scenario_text(text)
+    if len(text.encode("utf-8")) > MAX_SCENARIO_BYTES:
+        raise ProjectError(f"A scenario cannot be larger than {MAX_SCENARIO_BYTES} bytes")
+    previous: Scenario | None = None
+    if reference:
+        previous = load_scenario(resolve_scenario_path(root, reference))
+    try:
+        document = json.loads(text)
+    except json.JSONDecodeError as exc:
+        return ScenarioPreview(
+            text=text,
+            document={},
+            valid=False,
+            error=f"Invalid JSON: line {exc.lineno}, column {exc.colno}: {exc.msg}",
+            steps=0,
+            kinds={},
+            baseline=None,
+            changed=False,
+            changes=[],
+            rename=None,
+        )
+    if not isinstance(document, dict):
+        return ScenarioPreview(
+            text=text,
+            document={},
+            valid=False,
+            error="The scenario must be a JSON object",
+            steps=0,
+            kinds={},
+            baseline=None,
+            changed=False,
+            changes=[],
+            rename=None,
+        )
+
+    # Validation reads a file, so the proposal is loaded from a temporary sibling
+    # that is always removed and is never listed as a scenario.
+    folder = scenario_directory(root)
+    temporary = folder / f".preview-{uuid.uuid4().hex[:8]}{SCENARIO_SUFFIX}"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        temporary.write_text(encode_scenario_text(document), encoding="utf-8")
+        try:
+            scenario = load_scenario(temporary)
+        except ProjectError as exc:
+            message = str(exc).replace(f"Invalid scenario {temporary.name}: ", "")
+            return ScenarioPreview(
+                text=text,
+                document=document,
+                valid=False,
+                error=message,
+                steps=0,
+                kinds={},
+                baseline=None,
+                changed=False,
+                changes=[],
+                rename=None,
+            )
+    finally:
+        temporary.unlink(missing_ok=True)
+
+    changes = diff_steps(previous.steps if previous else (), scenario.steps)
+    kinds: dict[str, int] = {}
+    for step in scenario.steps:
+        kinds[step.kind] = kinds.get(step.kind, 0) + 1
+    saved = trace_path(root, scenario.name)
+    rename = previous.name if previous and previous.name != scenario.name else None
+    unchanged = previous is not None and previous.document() == scenario.document()
+    return ScenarioPreview(
+        text=text,
+        document=document,
+        valid=True,
+        error=None,
+        steps=len(scenario.steps),
+        kinds=kinds,
+        baseline=saved.relative_to(Path(root)).as_posix() if saved.is_file() else None,
+        changed=not unchanged,
+        changes=changes,
+        rename=rename,
+        name=scenario.name,
+    )
+
+
+@dataclass(frozen=True)
+class ScenarioSave:
+    """The result of writing a scenario file."""
+
+    path: Path
+    created: bool
+    renamed_from: str | None
+    baseline: Path | None
+    backup: Path | None
+    revision: str
+    scenario: Scenario
+
+    def payload(self) -> dict[str, Any]:
+        return {
+            "path": str(self.path),
+            "created": self.created,
+            "renamedFrom": self.renamed_from,
+            "baseline": str(self.baseline) if self.baseline else None,
+            "backup": str(self.backup) if self.backup else None,
+            "revision": self.revision,
+            **self.scenario.summary(),
+        }
+
+
+def serialize_ordered(value: Any, indent: int = 0) -> str:
+    """Pretty-print JSON in insertion order.
+
+    ``json.dumps`` cannot both indent and keep key order in the order the caller
+    built it, and dicts passed in from another process arrive in a fixed order.
+    Writing that order out keeps a saved file readable and diffable.
+    """
+
+    pad = "  " * indent
+    inner = "  " * (indent + 1)
+    if isinstance(value, dict):
+        if not value:
+            return "{}"
+        rows = [
+            inner
+            + json.dumps(str(key), ensure_ascii=False)
+            + ": "
+            + serialize_ordered(item, indent + 1)
+            for key, item in value.items()
+        ]
+        return "{\n" + ",\n".join(rows) + "\n" + pad + "}"
+    if isinstance(value, (list, tuple)):
+        if not value:
+            return "[]"
+        rows = [inner + serialize_ordered(item, indent + 1) for item in value]
+        return "[\n" + ",\n".join(rows) + "\n" + pad + "]"
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _scenario_text(value: Any) -> str:
+    """Accept either JSON text or a structured scenario."""
+
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (dict, list, tuple)):
+        return serialize_ordered(value) + "\n"
+    raise ProjectError("A scenario must be JSON text or a scenario object")
+
+def save_scenario(
+    store: ProjectStore,
+    text: Any,
+    *,
+    reference: str | None = None,
+    new_name: str | None = None,
+    base_hash: str | None = None,
+) -> ScenarioSave:
+    """Validate and atomically write a scenario file.
+
+    The file is replaced only once the proposed text loads, so a half-typed
+    scenario cannot break the project. An existing file is copied into the
+    shared backup store first, and a renamed scenario carries its saved baseline
+    across so comparison history is not silently orphaned.
+    """
+
+    root = store.root
+    base = scenario_directory(root)
+    text = _scenario_text(text)
+    previous: Scenario | None = None
+    if reference:
+        try:
+            target = resolve_scenario_path(root, reference)
+        except ProjectError as exc:
+            if "does not exist" not in str(exc):
+                raise
+            target = base / f"{_slug_name(Path(reference).stem)}{SCENARIO_SUFFIX}"
+        if target.is_file():
+            previous = load_scenario(target)
+    else:
+        if not isinstance(new_name, str) or not new_name.strip():
+            raise ProjectError("A new scenario needs a name")
+        target = base / f"{_slug_name(new_name.strip())}{SCENARIO_SUFFIX}"
+        if target.exists():
+            relative = target.relative_to(root).as_posix()
+            raise ProjectError(
+                f"A scenario already exists at {relative}; pass its path to overwrite it"
+            )
+    relative = target.relative_to(root).as_posix()
+    if base_hash is not None and previous is not None:
+        current = scenario_revision(target.read_text(encoding="utf-8-sig"))
+        if str(base_hash) != current:
+            raise ProjectError(
+                f"{relative} changed on disk after it was opened; reload before saving"
+            )
+
+    preview = preview_scenario(root, text, reference=relative if previous else None)
+    if not preview.valid:
+        raise ProjectError(f"Invalid scenario {target.name}: {preview.error}")
+
+    previous_baseline = trace_path(root, previous.name) if previous else None
+    baseline = trace_path(root, preview.name or target.stem)
+    with store.lock():
+        backup = store.backup_authored_file(target, reason="scenario-write")
+        atomic_write_text(target, preview.text)
+        if (
+            previous_baseline is not None
+            and baseline != previous_baseline
+            and previous_baseline.is_file()
+            and not baseline.exists()
+        ):
+            baseline.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(previous_baseline, baseline)
+            previous_baseline.unlink()
+
+    scenario = load_scenario(target)
+    return ScenarioSave(
+        path=target.resolve(),
+        created=previous is None,
+        renamed_from=previous.name if previous and previous.name != scenario.name else None,
+        baseline=baseline if baseline.is_file() else None,
+        backup=Path(backup) if backup else None,
+        revision=scenario_revision(target.read_text(encoding="utf-8-sig")),
+        scenario=scenario,
+    )
 
 
 def scenario_suite_name(scenario: Scenario) -> str:

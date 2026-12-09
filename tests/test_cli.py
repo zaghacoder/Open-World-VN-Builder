@@ -339,3 +339,59 @@ def test_scenario_validate_and_compare_cli(tmp_path: Path) -> None:
     assert drifted.returncode != 0
     differences = json.loads(drifted.stdout)["differences"]
     assert differences == [{"path": "money", "expected": 12, "actual": 7}]
+
+
+def test_scenario_preview_and_save_cli(tmp_path: Path) -> None:
+    project = tmp_path / "harbor"
+    made = run_cli("init", str(project), "--name", "Harbor", cwd=tmp_path)
+    assert made.returncode == 0, made.stderr
+    starter = tmp_path / "starter.json"
+    starter.write_text(
+        json.dumps(
+            {
+                "format": "owvn.scenario",
+                "formatVersion": 1,
+                "name": "Opening night",
+                "steps": [{"type": "checkpoint", "label": "start"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    created = run_cli(
+        "scenario", "save", str(project), "--save-as", "Opening night", "--file", str(starter), cwd=tmp_path
+    )
+    assert created.returncode == 0, created.stderr
+    assert "Created scenarios/Opening_night.json" in created.stdout
+    saved_file = project / "scenarios" / "Opening_night.json"
+    assert saved_file.is_file()
+
+    preview = run_cli(
+        "scenario", "preview", str(project), "Opening night", "--file", str(starter), "--json", cwd=tmp_path
+    )
+    assert preview.returncode == 0, preview.stderr
+    assert json.loads(preview.stdout)["steps"] == 1
+
+    document = json.loads(saved_file.read_text(encoding="utf-8"))
+    document["steps"].append({"type": "sleep", "label": "night"})
+    edited = tmp_path / "edited.json"
+    edited.write_text(json.dumps(document), encoding="utf-8")
+    report = run_cli("scenario", "preview", str(project), "Opening night", "--file", str(edited), cwd=tmp_path)
+    assert report.returncode == 0, report.stderr
+    assert "1 step(s) added or changed" in report.stdout
+
+    saved = run_cli("scenario", "save", str(project), "Opening night", "--file", str(edited), cwd=tmp_path)
+    assert saved.returncode == 0, saved.stderr
+    assert "Saved scenarios/Opening_night.json: 2 step(s)" in saved.stdout
+    assert "backup:" in saved.stdout
+
+    duplicate = run_cli(
+        "scenario", "save", str(project), "--save-as", "Opening night", "--file", str(edited), cwd=tmp_path
+    )
+    assert duplicate.returncode != 0
+    assert "already exists" in duplicate.stderr
+
+    broken = tmp_path / "broken.json"
+    broken.write_text("{ nope", encoding="utf-8")
+    invalid = run_cli("scenario", "preview", str(project), "Opening night", "--file", str(broken), cwd=tmp_path)
+    assert invalid.returncode != 0
+    assert "Invalid JSON" in invalid.stderr or "Invalid" in invalid.stdout

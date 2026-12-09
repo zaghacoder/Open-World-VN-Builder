@@ -304,6 +304,26 @@ METHODS: dict[str, dict[str, Any]] = {
         "params": {"path": "string"},
         "result": "AdvancedDelete",
     },
+    "scenario.source": {
+        "summary": "Read one scenario file as editor text with its revision",
+        "params": {"name": "string"},
+        "result": "ScenarioSource",
+    },
+    "scenario.preview": {
+        "summary": "Validate scenario text and describe what saving it would change",
+        "params": {"name": "string?", "text": "object|string", "baseHash": "string?"},
+        "result": "ScenarioPreview",
+    },
+    "scenario.save": {
+        "summary": "Validate, back up, and write a scenario file",
+        "params": {"name": "string?", "text": "object|string", "newName": "string?", "baseHash": "string?"},
+        "result": "ScenarioSave",
+    },
+    "scenario.create": {
+        "summary": "Create a starter scenario the author can extend",
+        "params": {"name": "string"},
+        "result": "ScenarioSave",
+    },
     "scenario.list": {
         "summary": "List project scenarios with their saved baseline traces",
         "params": {},

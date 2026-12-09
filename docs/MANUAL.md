@@ -297,6 +297,19 @@ A scenario can be named instead of pathed: names and `scenarios/relative.json` p
 
 In the Studio, **Build & test → Scenarios** lists every `scenarios/*.json` with its step count and baseline state, validates the selected file without an SDK, runs it against the configured SDK, saves or refreshes a baseline, and shows the failing steps plus field-level differences grouped by state family. Custom code still requires confirmation, and the core enforces the same acknowledgement.
 
+The same panel edits scenarios. Selecting one loads its JSON into an editor that validates as you type, reports the step count and how many steps differ from the file on disk, and warns when a rename would move the saved baseline. **Save scenario** re-validates, copies the previous file into `.owvn/backups/`, and writes under the project lock; **New scenario** starts from a two-step template. Nothing is written while the JSON is invalid.
+
+The command line offers the same cycle, for scripted edits or review:
+
+```powershell
+.\\.venv\\Scripts\\owvn.exe scenario preview examples\\harbor fourteen-days --file edited.json
+.\\.venv\\Scripts\\owvn.exe scenario save examples\\harbor fourteen-days --file edited.json
+.\\.venv\\Scripts\\owvn.exe scenario save examples\\harbor --save-as "Day 1 loop" --file edited.json
+Get-Content edited.json | .\\.venv\\Scripts\\owvn.exe scenario preview examples\\harbor fourteen-days --file -
+```
+
+`preview` prints the step count, the per-kind breakdown, and the number of added or changed steps, and exits non-zero when the document is invalid. `save` refuses an existing name instead of overwriting it and prints the backup it created.
+
 The trace records day, minute, weekday, location, money, variables, inventory, clues, action usage, relationships, quests, ending, language, sleep availability, and every action's availability and reason. Assertions use dotted paths such as `variables.energy`, `clues.harbor_ledger.day`, or `actionReasons.mend_nets`. State comparison reports field-level expected and actual values.
 
 Scenario steps and limits are defined in `docs/STAGE-15.md`; the Studio panel is documented in `docs/STAGE-16.md`. The harness does not click screens, choose dialogue options, capture screenshots, or load saves; generated suites still cover those contracts.

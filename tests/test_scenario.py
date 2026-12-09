@@ -13,14 +13,20 @@ from owvn_core.scenario import (
     FORMAT,
     FORMAT_VERSION,
     compare_traces,
+    diff_steps,
     difference_summary,
     generate_suite,
     list_scenarios,
     load_scenario,
     load_trace,
+    preview_scenario,
     resolve_scenario_path,
     resolve_trace_path,
     run_scenario,
+    save_scenario,
+    scenario_revision,
+    serialize_ordered,
+    starter_document,
     trace_outcome,
     trace_path,
 )
@@ -352,3 +358,160 @@ def test_saved_baseline_is_compared_after_a_real_run(tmp_path: Path) -> None:
     assert compared["equal"] is True
     assert compared["differences"] == []
     assert name
+
+
+def _project_with_scenarios(tmp_path: Path) -> ProjectStore:
+    """A throw-away copy of the sample, never the checked-in project itself."""
+
+    project = tmp_path / "harbor"
+    shutil.copytree(SAMPLE, project, ignore=shutil.ignore_patterns("build", ".owvn"))
+    store = ProjectStore(project)
+    store.load()
+    return store
+
+
+def _copied_scenario(store: ProjectStore) -> Path:
+    return store.root / "scenarios" / "fourteen-days.json"
+
+
+def test_preview_accepts_unchanged_text_and_flags_a_single_edit(tmp_path: Path) -> None:
+    store = _project_with_scenarios(tmp_path)
+    text = _copied_scenario(store).read_text(encoding="utf-8")
+    preview = preview_scenario(store.root, text, reference="scenarios/fourteen-days.json")
+    assert preview.valid is True
+    assert preview.changed is False
+    assert preview.steps == 52
+    assert set(preview.changes) == {False}
+    assert preview.kinds["assert"] == 28
+
+    document = json.loads(text)
+    document["steps"][0]["equals"] = 999
+    edited = preview_scenario(store.root, document, reference="scenarios/fourteen-days.json")
+    assert edited.valid is True and edited.changed is True
+    assert edited.changes.count(True) == 1
+    assert edited.changes[0] is True
+
+    shorter = json.loads(text)
+    shorter["steps"].pop(3)
+    removed = preview_scenario(store.root, shorter, reference="scenarios/fourteen-days.json")
+    assert removed.valid is True and removed.steps == 51
+    assert removed.changes.count(True) == 0
+
+
+def test_preview_reports_json_and_schema_errors_without_writing(tmp_path: Path) -> None:
+    store = _project_with_scenarios(tmp_path)
+    target = _copied_scenario(store)
+    before = target.read_text(encoding="utf-8")
+
+    broken = preview_scenario(store.root, '{\n  "format": ', reference="scenarios/fourteen-days.json")
+    assert broken.valid is False
+    assert broken.error and broken.error.startswith("Invalid JSON: line 2")
+
+    document = json.loads(before)
+    document["steps"][0]["type"] = "teleport"
+    unsupported = preview_scenario(store.root, document, reference="scenarios/fourteen-days.json")
+    assert unsupported.valid is False
+    assert unsupported.error and "teleport" in unsupported.error
+
+    assert target.read_text(encoding="utf-8") == before
+    assert not list(target.parent.glob(".preview-*"))
+    assert [entry["name"] for entry in list_scenarios(store.root)] == [
+        load_scenario(target).name
+    ]
+
+
+def test_diff_steps_pairs_replacements_positionally() -> None:
+    from owvn_core.scenario import ScenarioStep
+
+    before = (
+        ScenarioStep(1, "sleep", "a", {}),
+        ScenarioStep(2, "sleep", "b", {}),
+        ScenarioStep(3, "sleep", "c", {}),
+    )
+    after = (
+        ScenarioStep(1, "sleep", "a", {}),
+        ScenarioStep(2, "sleep", "b2", {}),
+        ScenarioStep(3, "sleep", "c", {}),
+    )
+    assert diff_steps(before, after) == [False, True, False]
+    assert diff_steps(before, before + (ScenarioStep(4, "sleep", "d", {}),)) == [
+        False,
+        False,
+        False,
+        True,
+    ]
+    assert diff_steps((), before) == [True, True, True]
+
+
+def test_save_scenario_validates_backs_up_and_refuses_stale_writes(tmp_path: Path) -> None:
+    store = _project_with_scenarios(tmp_path)
+    target = _copied_scenario(store)
+    original = target.read_text(encoding="utf-8")
+    document = json.loads(original)
+    document["steps"][0]["label"] = "renamed opening"
+
+    saved = save_scenario(
+        store,
+        document,
+        reference="scenarios/fourteen-days.json",
+        base_hash=scenario_revision(original),
+    )
+    assert saved.created is False
+    assert saved.renamed_from is None
+    assert saved.backup is not None and saved.backup.is_file()
+    assert "renamed opening" in target.read_text(encoding="utf-8")
+    assert saved.revision == scenario_revision(target.read_text(encoding="utf-8"))
+
+    with pytest.raises(ProjectError, match="changed on disk"):
+        save_scenario(
+            store,
+            document,
+            reference="scenarios/fourteen-days.json",
+            base_hash=scenario_revision(original),
+        )
+    with pytest.raises(ProjectError, match="Invalid scenario"):
+        save_scenario(store, {"format": FORMAT}, reference="scenarios/fourteen-days.json")
+    with pytest.raises(ProjectError, match="does not exist"):
+        resolve_scenario_path(store.root, "scenarios/absent.json")
+
+
+def test_save_scenario_creates_and_refuses_duplicates(tmp_path: Path) -> None:
+    store = _project_with_scenarios(tmp_path)
+    saved = save_scenario(store, starter_document("Day 1: loop"), new_name="Day 1: loop")
+    assert saved.created is True
+    assert saved.path.name == "Day_1_loop.json"
+    assert saved.path.parent == (store.root / "scenarios").resolve()
+    assert len(load_scenario(saved.path).steps) == 2
+    text = saved.path.read_text(encoding="utf-8")
+    assert text.index('"format"') < text.index('"name"') < text.index('"steps"')
+
+    with pytest.raises(ProjectError, match="already exists"):
+        save_scenario(store, starter_document("Day 1: loop"), new_name="Day 1: loop")
+    with pytest.raises(ProjectError, match="needs a name"):
+        save_scenario(store, starter_document("x"))
+
+
+def test_renaming_a_scenario_moves_its_saved_baseline(tmp_path: Path) -> None:
+    store = _project_with_scenarios(tmp_path)
+    several = _copied_scenario(store)
+    original = load_scenario(several)
+    old_trace = trace_path(store.root, original.name)
+    old_trace.parent.mkdir(parents=True, exist_ok=True)
+    old_trace.write_text("{}", encoding="utf-8")
+
+    document = json.loads(several.read_text(encoding="utf-8"))
+    document["name"] = "Harbor renamed loop"
+    saved = save_scenario(store, document, reference="scenarios/fourteen-days.json")
+
+    new_trace = trace_path(store.root, "Harbor renamed loop")
+    assert saved.renamed_from == original.name
+    assert new_trace.is_file() and not old_trace.exists()
+    assert saved.baseline == new_trace
+
+
+def test_ordered_serializer_round_trips() -> None:
+    value = {"format": FORMAT, "steps": [{"type": "sleep", "label": "night", "expect": True}], "empty": []}
+    text = serialize_ordered(value)
+    assert json.loads(text) == value
+    assert text.index('"format"') < text.index('"steps"')
+    assert '"empty": []' in text

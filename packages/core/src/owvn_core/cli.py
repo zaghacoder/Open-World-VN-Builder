@@ -711,6 +711,69 @@ def cmd_scenario_compare(args: argparse.Namespace) -> int:
     return 0 if comparison["equal"] else 1
 
 
+def _scenario_edited_text(args: argparse.Namespace) -> str:
+    """Read replacement scenario text from a file, or stdin with -."""
+
+    if args.file == "-":
+        return sys.stdin.read()
+    path = Path(args.file)
+    if not path.is_file():
+        raise OWVNError(f"Scenario text file does not exist: {path}")
+    return path.read_text(encoding="utf-8-sig")
+
+
+def cmd_scenario_preview(args: argparse.Namespace) -> int:
+    root = Path(args.project)
+    reference = args.scenario_file or args.save_as
+    preview = scenario_support.preview_scenario(
+        root,
+        _scenario_edited_text(args),
+        reference=reference,
+    )
+    if args.json:
+        _print_json(preview.payload())
+        return 0 if preview.valid else 1
+    if not preview.valid:
+        print(f"Invalid scenario: {preview.error}")
+        return 1
+    kinds = ", ".join(f"{kind} {count}" for kind, count in sorted(preview.kinds.items()))
+    print(f"Valid: {preview.steps} step(s) ({kinds})")
+    if preview.rename:
+        print(f"Renaming from {preview.rename!r} would move its saved baseline")
+    if not preview.changed and reference:
+        print("No changes")
+    elif reference:
+        edited = sum(1 for flag in preview.changes if flag)
+        print(f"{edited} step(s) added or changed")
+    return 0
+
+
+def cmd_scenario_save(args: argparse.Namespace) -> int:
+    root = Path(args.project)
+    store = ProjectStore(root)
+    store.load()
+    reference = args.scenario_file or args.save_as
+    saved = scenario_support.save_scenario(
+        store,
+        _scenario_edited_text(args),
+        reference=reference if args.scenario_file else None,
+        new_name=None if args.scenario_file else args.save_as,
+    )
+    relative = saved.path.relative_to(store.root).as_posix()
+    if args.json:
+        _print_json({**saved.payload(), "path": relative})
+    else:
+        verb = "Created" if saved.created else "Saved"
+        print(f"{verb} {relative}: {len(saved.scenario.steps)} step(s)")
+        if saved.renamed_from:
+            print(f"  renamed from {saved.renamed_from!r}")
+        if saved.baseline:
+            print(f"  baseline: {saved.baseline.relative_to(store.root).as_posix()}")
+        if saved.backup:
+            print(f"  backup: {saved.backup.relative_to(store.root).as_posix()}")
+    return 0
+
+
 def cmd_test(args: argparse.Namespace) -> int:
     store = ProjectStore.open(args.project)
     _require_custom_code_trust(store, args)
@@ -1019,6 +1082,23 @@ def build_parser() -> argparse.ArgumentParser:
     scenario_run.add_argument("--json", action="store_true")
     scenario_run.set_defaults(func=cmd_scenario_run)
 
+    scenario_preview = scenario_sub.add_parser(
+        "preview", help="Validate replacement scenario text without saving it"
+    )
+    scenario_preview.add_argument("project")
+    scenario_preview.add_argument("scenario_file", nargs="?")
+    scenario_preview.add_argument("--file", required=True, help="Replacement JSON, or - for stdin")
+    scenario_preview.add_argument("--save-as", help="Name for a new scenario")
+    scenario_preview.add_argument("--json", action="store_true")
+    scenario_preview.set_defaults(func=cmd_scenario_preview)
+
+    scenario_save = scenario_sub.add_parser("save", help="Validate, back up, and write a scenario")
+    scenario_save.add_argument("project")
+    scenario_save.add_argument("scenario_file", nargs="?")
+    scenario_save.add_argument("--file", required=True, help="Replacement JSON, or - for stdin")
+    scenario_save.add_argument("--save-as", help="Name for a new scenario")
+    scenario_save.add_argument("--json", action="store_true")
+    scenario_save.set_defaults(func=cmd_scenario_save)
     scenario_compare = scenario_sub.add_parser("compare", help="Compare two trace files")
     scenario_compare.add_argument("expected")
     scenario_compare.add_argument("actual")
