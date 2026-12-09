@@ -13,11 +13,18 @@ from owvn_core.scenario import (
     FORMAT,
     FORMAT_VERSION,
     compare_traces,
+    difference_summary,
     generate_suite,
+    list_scenarios,
     load_scenario,
     load_trace,
+    resolve_scenario_path,
+    resolve_trace_path,
     run_scenario,
+    trace_outcome,
+    trace_path,
 )
+from owvn_core.rpc import RpcServer
 from owvn_core.sdk import find_sdk
 from owvn_core.store import ProjectStore
 
@@ -215,3 +222,133 @@ def test_mutated_project_produces_a_focused_trace_diff(tmp_path: Path) -> None:
     assert comparison["differences"] == [
         {"path": "relationships.mara.trust", "expected": 3, "actual": 4}
     ]
+
+TRACE = {
+    "format": "owvn.trace",
+    "formatVersion": 1,
+    "steps": [{"index": 1, "label": "walk", "kind": "action", "ok": True, "expected": True}],
+    "stepCount": 1,
+    "assertionCount": 0,
+    "checkpointCount": 0,
+    "assertions": [],
+    "checkpoints": [],
+    "failures": [],
+    "final": {"day": 1, "money": 12, "relationships": {"mara": {"trust": 1}}},
+}
+
+
+def _write_trace(path: Path, **overrides: object) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({**TRACE, **overrides}), encoding="utf-8")
+    return path
+
+
+def test_scenario_directory_lists_valid_invalid_and_baselines(tmp_path: Path) -> None:
+    folder = tmp_path / "scenarios"
+    folder.mkdir()
+    shutil.copy(SCENARIO, folder / "fourteen-days.json")
+    (folder / "broken.json").write_text("{not json", encoding="utf-8")
+    (folder / "notes.txt").write_text("ignored", encoding="utf-8")
+    entries = {item["path"]: item for item in list_scenarios(tmp_path)}
+    assert list(entries) == ["scenarios/broken.json", "scenarios/fourteen-days.json"]
+    good = entries["scenarios/fourteen-days.json"]
+    assert good["valid"] is True
+    assert good["name"] == load_scenario(folder / "fourteen-days.json").name
+    assert good["steps"] == 52
+    assert good["baseline"] is None
+    assert entries["scenarios/broken.json"]["valid"] is False
+    assert "invalid JSON" in entries["scenarios/broken.json"]["error"]
+
+    _write_trace(trace_path(tmp_path, good["name"]))
+    listed = {item["path"]: item for item in list_scenarios(tmp_path)}
+    assert listed["scenarios/fourteen-days.json"]["baseline"].startswith("scenarios/traces/")
+    assert list_scenarios(tmp_path / "missing") == []
+
+
+def test_scenario_and_trace_references_resolve_safely(tmp_path: Path) -> None:
+    folder = tmp_path / "scenarios"
+    folder.mkdir()
+    shutil.copy(SCENARIO, folder / "fourteen-days.json")
+    assert resolve_scenario_path(tmp_path, "fourteen-days") == (folder / "fourteen-days.json").resolve()
+    assert resolve_scenario_path(tmp_path, "scenarios/fourteen-days") == (
+        folder / "fourteen-days.json"
+    ).resolve()
+    display = load_scenario(folder / "fourteen-days.json").name
+    assert resolve_scenario_path(tmp_path, display) == (folder / "fourteen-days.json").resolve()
+    with pytest.raises(ProjectError, match="does not exist"):
+        resolve_scenario_path(tmp_path, display.upper())
+    assert trace_path(tmp_path, "Day 1: loop!") == folder / "traces" / "Day_1_loop.json"
+    assert trace_path(tmp_path, "  ") == folder / "traces" / "scenario.json"
+    for reference in ("missing", "scenarios/missing.json"):
+        with pytest.raises(ProjectError, match="does not exist"):
+            resolve_scenario_path(tmp_path, reference)
+    with pytest.raises(ProjectError, match="does not exist"):
+        resolve_trace_path(tmp_path, "scenarios/traces/missing.json")
+
+
+def test_trace_outcome_summarises_failures_and_baseline(tmp_path: Path) -> None:
+    baseline = _write_trace(tmp_path / "baseline.json")
+    matched = trace_outcome(load_trace(baseline), baseline=load_trace(baseline), trace_path=baseline)
+    assert matched["ok"] is True
+    assert matched["comparison"]["equal"] is True
+    assert matched["tracePath"] == str(baseline)
+
+    drifted = _write_trace(
+        tmp_path / "drifted.json",
+        final={"day": 1, "money": 14, "relationships": {"mara": {"trust": 2}}},
+        failures=[{"index": 2, "label": "night", "message": "step outcome"}],
+    )
+    outcome = trace_outcome(load_trace(drifted), baseline=load_trace(baseline), trace_path=drifted)
+    assert outcome["ok"] is False
+    assert outcome["failures"] == [{"index": 2, "label": "night", "message": "step outcome"}]
+    assert outcome["comparison"]["equal"] is False
+    assert outcome["comparison"]["groups"] == [
+        {"group": "money", "differences": 1},
+        {"group": "relationships", "differences": 1},
+    ]
+
+    lonely = trace_outcome(TRACE | {"failures": [], "final": {}})
+    assert lonely["comparison"] is None
+    assert lonely["tracePath"] is None
+    assert difference_summary([]) == []
+
+@pytest.mark.integration
+@pytest.mark.skipif(not Sdk, reason="set RENPY_SDK to a Ren'Py 8.5.3 SDK")
+def test_saved_baseline_is_compared_after_a_real_run(tmp_path: Path) -> None:
+    project = tmp_path / "harbor"
+    shutil.copytree(SAMPLE, project, ignore=shutil.ignore_patterns("build", ".git"))
+    server = RpcServer()
+    opened = server.handle("project.open", {"path": str(project)})
+    assert opened["root"] == str(project.resolve())
+    scenarios = project / "scenarios"
+    shutil.copy(SCENARIO, scenarios / "loop.json")
+    listed = server.handle("scenario.list", {})["scenarios"]
+    assert [item["path"] for item in listed] == [
+        "scenarios/fourteen-days.json",
+        "scenarios/loop.json",
+    ]
+    assert all(item["baseline"] is None for item in listed)
+    name = next(item for item in listed if item["path"] == "scenarios/loop.json")["name"]
+
+    saved = server.handle("scenario.run", {"name": "loop", "saveBaseline": True, "timeout": 300})
+    assert saved["ok"] is True, saved["errors"]
+    assert saved["savedBaseline"] is True
+    assert saved["outcome"]["ok"] is True
+    assert saved["outcome"]["comparison"] is None
+    baseline = Path(saved["tracePath"])
+    assert baseline == scenarios / "traces" / (baseline.name)
+    assert load_trace(baseline)["final"]["day"] == 14
+    listed = {item["path"]: item for item in server.handle("scenario.list", {})["scenarios"]}
+    assert listed["scenarios/loop.json"]["baseline"].startswith("scenarios/traces/")
+    assert listed["scenarios/fourteen-days.json"]["baseline"].startswith("scenarios/traces/")
+
+    again = server.handle("scenario.run", {"name": "loop", "timeout": 300})
+    assert again["ok"] is True, again["errors"]
+    assert again["savedBaseline"] is False
+    assert again["outcome"]["comparison"]["equal"] is True
+
+    compared = server.handle("scenario.compare", {"name": "loop"})
+    assert compared["mode"] == "baseline"
+    assert compared["equal"] is True
+    assert compared["differences"] == []
+    assert name

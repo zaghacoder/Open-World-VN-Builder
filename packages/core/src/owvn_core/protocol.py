@@ -32,6 +32,7 @@ CAPABILITIES = (
     "editor-navigation",
     "project-diagnostics",
     "gameplay-kernel",
+    "scenario-traces",
 )
 
 # ``params`` uses descriptive type names rather than a schema language. Each
@@ -302,6 +303,26 @@ METHODS: dict[str, dict[str, Any]] = {
         "summary": "Delete a custom source file with backup",
         "params": {"path": "string"},
         "result": "AdvancedDelete",
+    },
+    "scenario.list": {
+        "summary": "List project scenarios with their saved baseline traces",
+        "params": {},
+        "result": "ScenarioList",
+    },
+    "scenario.validate": {
+        "summary": "Validate one scenario file without running it",
+        "params": {"name": "string"},
+        "result": "ScenarioSummary",
+    },
+    "scenario.run": {
+        "summary": "Run a scenario against the real SDK and summarise its trace",
+        "params": {"name": "string", "sdk": "string?", "trace": "string?", "timeout": "number?", "acknowledgeCustomCode": "boolean?"},
+        "result": "ScenarioRun",
+    },
+    "scenario.compare": {
+        "summary": "Compare two traces, or a scenario's run with its saved baseline",
+        "params": {"expected": "string?", "actual": "string?", "name": "string?"},
+        "result": "TraceComparison",
     },
     "ai.status": {
         "summary": "Probe an OpenAI-compatible AI endpoint and list loaded models",

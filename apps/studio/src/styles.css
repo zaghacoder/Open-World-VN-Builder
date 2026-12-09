@@ -357,6 +357,8 @@ input[type="checkbox"] { width: auto; accent-color: var(--gold); }
 .audit-issue { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
 .audit-issue b { color: var(--gold); font-weight: 600; margin-right: 4px; }
 .audit-issue .mono { color: var(--faint); font-size: 9.5px; }
+.scenario-result { display: flex; flex-direction: column; gap: 5px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 8px; background: #0e1620; }
+.scenario-diff { border-top: 1px solid var(--line-soft); margin-top: 6px; padding-top: 8px; }
 
 /* React Flow contrast */
 .react-flow__controls { box-shadow: none; }

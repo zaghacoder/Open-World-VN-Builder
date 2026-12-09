@@ -197,9 +197,11 @@ narrator lines with a warning. Providers are described further in
 | Generated scenario testsuite plus a stable JSON trace per step and checkpoint | Supported |
 | Real-SDK run: compile, lint, and execute in one command | Supported |
 | Trace comparison with field-level expected/actual differences | Supported |
-| CLI `scenario validate`, `scenario run`, and `scenario compare` | Supported |
-| Studio UI for scenarios | Not yet |
-| Studio/RPC methods for scenarios | Not yet |
+| CLI `scenario list`, `validate`, `run`, and `compare`, with `run --save-baseline` | Supported |
+| Saved baseline per scenario with automatic comparison on the next run | Supported |
+| RPC `scenario.list`, `scenario.validate`, `scenario.run`, `scenario.compare` | Supported |
+| Studio Scenarios panel: select, validate, run, save baseline, compare, inspect failures | Supported |
+| Editing scenarios inside the Studio | Not yet |
 | Grid or cellular-automaton simulation primitives | Not supported by design (use `custom/`) |
 
 Traces record day, minute, weekday, location, money, variables, inventory, clues, action usage, relationships, quests, ending, language, sleep availability, and the availability and reason of every action. Two runs of the same scenario produce byte-identical traces, so an external recreation can be compared against a recovered baseline instead of being declared verified by assertion.

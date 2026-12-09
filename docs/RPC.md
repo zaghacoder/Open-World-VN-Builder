@@ -56,13 +56,16 @@ The current list is `projects`, `structured-authoring`, `compile`, `lint`,
 `renpy-tests`, `localization-export`, `localization-import`, `backup-restore`,
 `advanced-custom-edit`, `project-audit`, `ai-assisted-authoring`,
 `project-search-refactor`, `recursive-logic`, `code-intelligence`,
-`code-change-sets`, `editor-navigation`, `project-diagnostics`, and
-`gameplay-kernel` (18 capabilities). Capabilities are additive; clients must
-check the ones they need rather than assuming a fixed count. `recursive-logic`
+`code-change-sets`, `editor-navigation`, `project-diagnostics`,
+`gameplay-kernel`, and `scenario-traces` (19 capabilities). Capabilities are
+additive; clients must check the ones they need rather than assuming a fixed
+count. `recursive-logic`
 indicates that project/record format 2 and nested `all`/`any`/`not` conditions
 are available. `gameplay-kernel` indicates that `actions` and `clues` are
 supported record kinds and that generated projects include the native action
-hub, evidence journal, and optional day cycle.
+hub, evidence journal, and optional day cycle. `scenario-traces` indicates that
+the `scenario.*` methods exist and that a project's `scenarios/` folder is
+readable through them.
 
 ## Method groups
 
@@ -80,6 +83,7 @@ hub, evidence journal, and optional day cycle.
 | Code intelligence | `code.files`, `code.read`, `code.search`, `code.diagnostics`, `code.definitions`, `code.references`, `code.relationships` |
 | Code change sets | `code.changes.preview`, `code.changes.apply`, `code.changes.discard`, `code.changes.list`, `code.changes.show`, `code.changes.undo` |
 | AI authoring | `ai.status`, `ai.propose`, `ai.apply`, `ai.discard` |
+| Scenarios | `scenario.list`, `scenario.validate`, `scenario.run`, `scenario.compare` |
 
 ## Search and refactor
 
@@ -265,3 +269,27 @@ formats and the generated-file ownership hashes. It is not the Python module
 layout. Future plugin work must be additive to this catalog, must operate on
 `custom/` or through authoring RPC methods, and must never edit `build/` or
 authored `content/` directly.
+
+## Scenarios
+
+`scenario.list` takes no parameters and returns `{scenarios}`. Each entry has
+`name` (the scenario's own name), `path` (`scenarios/<file>.json`), `absolutePath`,
+`valid`, `error`, `steps`, `description`, and `baseline` (the saved trace path or
+`null`). An invalid file is reported, not thrown.
+
+`scenario.validate` takes `{name}` — a file stem, a display name, or a path
+relative to the project — and returns the scenario summary plus `report.kinds`
+and `report.baseline`. It never needs the SDK.
+
+`scenario.run` takes `{name, sdk?, timeout?, saveBaseline?, acknowledgeCustomCode?}`,
+compiles, lints, and executes the scenario, then returns the run summary with
+`outcome` (steps, assertions, failures, final state, and `comparison` when a
+baseline exists) and `savedBaseline`. Custom code is refused with `-32013` until
+acknowledged. A failed run is still a result object; only invalid input or a
+missing SDK raises an error.
+
+`scenario.compare` takes either `{expected, actual}` or `{name, actual?}`; the
+second form uses `scenarios/traces/<name>.json` as the expected side and raises
+`-32014` when no baseline has been saved. A missing trace file is also `-32014`.
+Results carry `mode`, the resolved paths, `equal`, `differences`, and `groups`
+(per-family difference counts).

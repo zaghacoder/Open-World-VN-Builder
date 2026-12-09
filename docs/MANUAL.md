@@ -284,16 +284,22 @@ Generated testcases describe the authored content. They are not a replacement fo
 A scenario is a versioned JSON playthrough. It drives native actions, travel, sleep, clock advances, assertions, and checkpoints, then writes a stable trace. Use it when you need to prove that two builds behave the same, not merely that both launch.
 
 ```powershell
+.\.venv\Scripts\owvn.exe scenario list examples\harbor
 .\.venv\Scripts\owvn.exe scenario validate examples\harbor\scenarios\fourteen-days.json
-.\.venv\Scripts\owvn.exe scenario run examples\harbor examples\harbor\scenarios\fourteen-days.json --trace .\.owvn\harbor-trace.json
+.\.venv\Scripts\owvn.exe scenario run examples\harbor fourteen-days --save-baseline
+.\.venv\Scripts\owvn.exe scenario run examples\harbor fourteen-days
 .\.venv\Scripts\owvn.exe scenario compare baseline.json .\.owvn\harbor-trace.json
 ```
 
-`scenario run` compiles with tests, lints the real build, and executes the generated `owvn_scenario` suite. A lint error, failed assertion, unexpected step outcome, or missing trace returns non-zero. `--json` returns the whole trace and diagnostics in one object.
+A scenario can be named instead of pathed: names and `scenarios/relative.json` paths both work. `--save-baseline` stores the trace at `scenarios/traces/<name>.json`; every later plain `run` compares against that file and prints `Baseline: match` or the differing fields. Pass `--trace` for a throwaway comparison with some other build's trace.
+
+`scenario run` compiles with tests, lints the real build, and executes the generated `owvn_scenario` suite. A lint error, failed assertion, unexpected step outcome, or missing trace returns non-zero. A baseline mismatch is reported but does not change the exit code, because the run itself succeeded. `--json` returns the whole trace, the comparison, and diagnostics in one object.
+
+In the Studio, **Build & test → Scenarios** lists every `scenarios/*.json` with its step count and baseline state, validates the selected file without an SDK, runs it against the configured SDK, saves or refreshes a baseline, and shows the failing steps plus field-level differences grouped by state family. Custom code still requires confirmation, and the core enforces the same acknowledgement.
 
 The trace records day, minute, weekday, location, money, variables, inventory, clues, action usage, relationships, quests, ending, language, sleep availability, and every action's availability and reason. Assertions use dotted paths such as `variables.energy`, `clues.harbor_ledger.day`, or `actionReasons.mend_nets`. State comparison reports field-level expected and actual values.
 
-Scenario steps and limits are defined in `docs/STAGE-15.md`. The harness does not click screens, choose dialogue options, capture screenshots, or load saves; generated suites still cover those contracts.
+Scenario steps and limits are defined in `docs/STAGE-15.md`; the Studio panel is documented in `docs/STAGE-16.md`. The harness does not click screens, choose dialogue options, capture screenshots, or load saves; generated suites still cover those contracts.
 
 ## 7. Backups, autosave, and recovery
 

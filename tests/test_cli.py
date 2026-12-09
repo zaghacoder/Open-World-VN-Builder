@@ -283,6 +283,24 @@ def test_scenario_validate_and_compare_cli(tmp_path: Path) -> None:
     assert payload["steps"] == 1
     assert Path(payload["path"]) == scenario.resolve()
 
+    listed = run_cli("scenario", "list", str(tmp_path), "--json", cwd=tmp_path)
+    assert listed.returncode == 0, listed.stderr
+    assert json.loads(listed.stdout)["scenarios"] == []
+
+    scenarios = tmp_path / "scenarios"
+    scenarios.mkdir()
+    (scenarios / "probe.json").write_text(scenario.read_text(encoding="utf-8"), encoding="utf-8")
+    listed = run_cli("scenario", "list", str(tmp_path), cwd=tmp_path)
+    assert listed.returncode == 0, listed.stderr
+    assert "CLI probe: 1 steps, valid, -" in listed.stdout
+    named = run_cli("scenario", "validate", "probe", str(tmp_path), "--json", cwd=tmp_path)
+    assert named.returncode == 0, named.stderr
+    assert json.loads(named.stdout)["steps"] == 1
+    (scenarios / "traces").mkdir()
+    (scenarios / "traces" / "CLI_probe.json").write_text("{", encoding="utf-8")
+    listed = run_cli("scenario", "list", str(tmp_path), cwd=tmp_path)
+    assert "baseline" in listed.stdout
+
     scenario.write_text(json.dumps({"format": "owvn.scenario"}), encoding="utf-8")
     broken = run_cli("scenario", "validate", str(scenario), "--json", cwd=tmp_path)
     assert broken.returncode != 0

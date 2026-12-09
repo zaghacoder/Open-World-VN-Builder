@@ -16,6 +16,7 @@ from pydantic import ValidationError as PydanticValidationError
 from . import __version__
 from . import ai as ai_support
 from . import codeintel as code_support
+from . import scenario as scenario_support
 from . import search as search_support
 from .compiler import build_summary, compile_project, generated_suites
 from .errors import CompileError, ProjectError, SDKError, ValidationFailure
@@ -60,6 +61,20 @@ def _issue_payload(issues) -> list[dict[str, Any]]:
         }
         for issue in issues
     ]
+
+
+def _is_positive_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+
+
+def _trace_target(store: ProjectStore, reference: str) -> Path:
+    candidate = Path(reference)
+    if not candidate.is_absolute():
+        candidate = store.root / candidate
+    try:
+        return scenario_support.resolve_trace_path(store.root, candidate)
+    except ProjectError as exc:
+        raise _rpc_error(-32014, str(exc)) from exc
 
 
 def _exception_data(exc: BaseException) -> Any:
@@ -150,6 +165,27 @@ class RpcServer:
                 "before running lint, tests, or the game.",
                 {"count": len(files), "files": files[:20]},
             )
+
+    def _scenario(self, store: ProjectStore, params: dict[str, Any]):
+        reference = params.get("name")
+        if not isinstance(reference, str) or not reference.strip():
+            raise _rpc_error(-32602, "A scenario name or path is required")
+        try:
+            return scenario_support.load_scenario(
+                scenario_support.resolve_scenario_path(store.root, reference.strip())
+            )
+        except ProjectError as exc:
+            raise _rpc_error(-32014, str(exc)) from exc
+
+    def _scenario_report(self, store: ProjectStore, scenario) -> dict[str, Any]:
+        baseline = scenario_support.trace_path(store.root, scenario.name)
+        kinds: dict[str, int] = {}
+        for step in scenario.steps:
+            kinds[step.kind] = kinds.get(step.kind, 0) + 1
+        return {
+            "kinds": dict(sorted(kinds.items())),
+            "baseline": baseline.relative_to(store.root).as_posix() if baseline.is_file() else None,
+        }
 
     def _sdk(self, explicit: str | None = None):
         return find_sdk(explicit or self.sdk_path)
@@ -576,6 +612,81 @@ class RpcServer:
                 )
             self._ai_proposals.clear()
             return {**result, "snapshot": self._snapshot()}
+        if method == "scenario.list":
+            store = self._require_store()
+            return {"scenarios": scenario_support.list_scenarios(store.root)}
+        if method == "scenario.validate":
+            store = self._require_store()
+            scenario = self._scenario(store, params)
+            return {**scenario.summary(), "report": self._scenario_report(store, scenario)}
+        if method == "scenario.run":
+            store = self._require_store()
+            self._require_custom_code_ack(store, params)
+            scenario = self._scenario(store, params)
+            timeout = params.get("timeout", scenario_support.DEFAULT_TIMEOUT)
+            if not _is_positive_number(timeout):
+                raise _rpc_error(-32602, "scenario.run timeout must be a positive number")
+            save_baseline = params.get("saveBaseline", False)
+            if not isinstance(save_baseline, bool):
+                raise _rpc_error(-32602, "scenario.run saveBaseline must be true or false")
+            baseline_file = scenario_support.trace_path(store.root, scenario.name)
+            baseline_path = None
+            if save_baseline or baseline_file.is_file():
+                baseline_path = str(baseline_file)
+            run = scenario_support.run_scenario(
+                store,
+                self._sdk(params.get("sdk")),
+                scenario,
+                trace_path=baseline_path,
+                timeout=float(timeout),
+            )
+            baseline = None
+            if not save_baseline and baseline_path:
+                try:
+                    baseline = scenario_support.load_trace(baseline_path)
+                except ProjectError as exc:
+                    raise _rpc_error(
+                        -32014,
+                        "The saved baseline for " + repr(scenario.name) + " is unusable: " + str(exc),
+                    ) from exc
+            outcome = scenario_support.trace_outcome(
+                run.trace or {"failures": [{"message": error} for error in run.errors]},
+                baseline=baseline,
+                trace_path=run.trace_path,
+            )
+            return {**run.summary(), "savedBaseline": save_baseline, "outcome": outcome}
+        if method == "scenario.compare":
+            store = self._require_store()
+            expected_reference = params.get("expected")
+            actual_reference = params.get("actual")
+            mode = "explicit"
+            if expected_reference:
+                if not actual_reference:
+                    raise _rpc_error(-32602, "scenario.compare needs actual alongside expected")
+                expected_path = _trace_target(store, str(expected_reference))
+            else:
+                mode = "baseline"
+                scenario = self._scenario(store, params)
+                expected_path = scenario_support.trace_path(store.root, scenario.name)
+                if not expected_path.is_file():
+                    raise _rpc_error(
+                        -32014,
+                        "No saved baseline for "
+                        + repr(scenario.name)
+                        + "; run the scenario with saveBaseline first",
+                    )
+            actual_path = _trace_target(store, str(actual_reference)) if actual_reference else expected_path
+            comparison = scenario_support.compare_traces(
+                scenario_support.load_trace(expected_path),
+                scenario_support.load_trace(actual_path),
+            )
+            return {
+                "mode": mode,
+                "expected": str(expected_path),
+                "actual": str(actual_path),
+                **comparison,
+                "groups": scenario_support.difference_summary(comparison["differences"]),
+            }
         if method == "ai.status":
             provider = self._provider(params.get("provider"))
             return ai_support.status_payload(provider)

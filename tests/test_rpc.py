@@ -77,9 +77,25 @@ def test_custom_code_requires_explicit_acknowledgement(tmp_path: Path) -> None:
     snapshot = call(server, "project.snapshot")
     assert snapshot["summary"]["customCode"] == ["custom/probe.py"]
 
-    for method in ("project.lint", "project.test", "project.launch"):
+    (root / "scenarios").mkdir()
+    (root / "scenarios" / "probe.json").write_text(
+        json.dumps(
+            {
+                "format": "owvn.scenario",
+                "formatVersion": 1,
+                "name": "Probe",
+                "steps": [{"type": "sleep", "label": "night"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    for method in ("project.lint", "project.test", "project.launch", "scenario.run"):
+        params = {"sdk": str(tmp_path / "missing-sdk")}
+        if method == "scenario.run":
+            params["name"] = "probe"
         with pytest.raises(RpcError) as error:
-            call(server, method, {"sdk": str(tmp_path / "missing-sdk")})
+            call(server, method, params)
         assert error.value.code == -32013
         assert error.value.data["count"] == 1
         assert error.value.data["files"] == ["custom/probe.py"]
@@ -286,3 +302,86 @@ def test_serve_exposes_validation_issue_payload(tmp_path: Path) -> None:
     assert "result" in responses[0]
     assert responses[1]["error"]["code"] == -32000
     assert responses[1]["error"]["data"]["issues"][0]["severity"] == "error"
+
+
+def test_scenario_methods_list_validate_and_compare(tmp_path: Path) -> None:
+    import shutil
+
+    sample = Path(__file__).resolve().parents[1] / "examples" / "harbor" / "scenarios"
+    server = RpcServer()
+    root = tmp_path / "harbor"
+    call(server, "project.create", {"path": str(root), "name": "Harbor"})
+    assert call(server, "scenario.list")["scenarios"] == []
+
+    (root / "scenarios").mkdir()
+    shutil.copy(sample / "fourteen-days.json", root / "scenarios" / "loop.json")
+    (root / "scenarios" / "broken.json").write_text("{}", encoding="utf-8")
+    listed = call(server, "scenario.list")["scenarios"]
+    assert [item["path"] for item in listed] == ["scenarios/broken.json", "scenarios/loop.json"]
+    assert listed[0]["valid"] is False
+    assert listed[1]["valid"] is True
+    assert listed[1]["steps"] == 52
+
+    summary = call(server, "scenario.validate", {"name": "loop"})
+    assert summary["name"] == listed[1]["name"]
+    assert summary["report"]["kinds"]["assert"] == 28
+    assert summary["report"]["baseline"] is None
+
+    info = call(server, "app.info")
+    assert "scenario-traces" in info["capabilities"]
+    assert {"scenario.list", "scenario.validate", "scenario.run", "scenario.compare"} <= set(
+        info["methods"]
+    )
+
+    for params in ({"name": "missing"}, {"name": "broken"}, {}):
+        with pytest.raises(RpcError) as caught:
+            call(server, "scenario.validate", params)
+        assert caught.value.code in (-32014, -32602)
+
+
+def test_scenario_compare_reports_field_differences(tmp_path: Path) -> None:
+    server = RpcServer()
+    root = tmp_path / "harbor"
+    call(server, "project.create", {"path": str(root), "name": "Harbor"})
+    baseline = {
+        "format": "owvn.trace",
+        "formatVersion": 1,
+        "steps": [],
+        "assertions": [],
+        "checkpoints": [],
+        "failures": [],
+        "final": {"day": 2, "money": 10, "relationships": {"mara": {"trust": 1}}},
+    }
+    traces = root / "scenarios" / "traces"
+    traces.mkdir(parents=True)
+    (traces / "Loop.json").write_text(json.dumps(baseline), encoding="utf-8")
+    (traces / "Loop-name.json").write_text(json.dumps(baseline), encoding="utf-8")
+    (traces / "drift.json").write_text(
+        json.dumps(baseline | {"final": baseline["final"] | {"money": 12}}), encoding="utf-8"
+    )
+
+    same = call(
+        server, "scenario.compare", {"expected": "scenarios/traces/Loop.json", "actual": "scenarios/traces/Loop-name.json"}
+    )
+    assert same["mode"] == "explicit"
+    assert same["equal"] is True
+    assert same["differences"] == []
+
+    drift = call(
+        server, "scenario.compare", {"expected": "scenarios/traces/Loop.json", "actual": "scenarios/traces/drift.json"}
+    )
+    assert drift["equal"] is False
+    assert drift["differences"] == [{"path": "money", "expected": 10, "actual": 12}]
+    assert drift["groups"] == [{"group": "money", "differences": 1}]
+
+    with pytest.raises(RpcError) as missing:
+        call(server, "scenario.compare", {"expected": "scenarios/traces/Loop.json"})
+    assert missing.value.code == -32602
+    with pytest.raises(RpcError):
+        call(server, "scenario.compare", {"expected": "scenarios/traces/gone.json", "actual": "scenarios/traces/Loop.json"})
+    with pytest.raises(RpcError):
+        call(
+            server,
+            "scenario.compare",
+            {"expected": "scenarios/traces/Loop.json", "actual": "scenarios/traces/absent.json"},
+        )

@@ -435,6 +435,32 @@ if ((restoredArrival.nodes.find((item) => item.id === "n1").lineId || "") !== or
 }
 mark("backup restore round trip");
 
+await waitFor(() => document.querySelector(".scenario-panel"), "scenario panel", 30000);
+if (!document.querySelector(".scenario-panel .catalog-chip")) {
+  throw new Error("scenario panel has no chips: " + (document.querySelector(".scenario-panel")?.textContent || ""));
+}
+const scenarioChip = await waitFor(
+  () => textIncludes(".scenario-panel .catalog-chip", "fourteen-day loop"),
+  "scenario chip",
+  20000
+);
+scenarioChip.click();
+await sleep(200);
+if (!(document.querySelector(".scenario-panel .small-note")?.textContent || "").includes("scenarios/")) {
+  throw new Error("scenario path was not shown for the selected chip");
+}
+await clickEnabled(".scenario-panel button", "Validate");
+await waitFor(
+  () => (document.querySelector(".scenario-panel .alert.ok")?.textContent || "").includes("52 steps"),
+  "scenario validation notice",
+  20000
+);
+const pathNote = document.querySelector(".scenario-panel .small-note")?.textContent || "";
+if (!pathNote.includes("fourteen-days.json")) {
+  throw new Error("scenario panel did not keep the selected path: " + pathNote);
+}
+mark("scenario list and validation");
+
 await clickText(".nav-item", "Search & refactor");
 const searchForm = await waitFor(() => document.querySelector(".search-form"), "search form");
 const searchInputs = searchForm.querySelectorAll("input");

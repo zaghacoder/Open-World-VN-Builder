@@ -3,6 +3,7 @@ import { invoke, reveal } from "../api";
 import type { ProjectSnapshot } from "../types";
 import BackupPanel from "./BackupPanel";
 import LocalizationPanel from "./LocalizationPanel";
+import ScenarioPanel from "./ScenarioPanel";
 
 type LogEntry = { at: string; kind: "info" | "ok" | "error"; text: string };
 
@@ -270,6 +271,14 @@ export default function BuildView({
         </section>
 
         <LocalizationPanel snapshot={snapshot} onSnapshot={onSnapshot} />
+
+        <ScenarioPanel
+          snapshot={snapshot}
+          sdkPath={sdkPath}
+          canUseSdk={canUseSdk}
+          customCode={customCode}
+          confirmCustomCode={confirmCustomCode}
+        />
 
         <BackupPanel snapshot={snapshot} onSnapshot={onSnapshot} />
 

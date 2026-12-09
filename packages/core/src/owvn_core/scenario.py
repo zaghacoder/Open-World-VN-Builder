@@ -18,6 +18,9 @@ TRACE_FORMAT = "owvn.trace"
 TRACE_VERSION = 1
 DEFAULT_TIMEOUT = 180.0
 SCENARIO_DIRECTORY = "scenario-trace"
+SCENARIO_FOLDER = "scenarios"
+TRACE_FOLDER = "traces"
+MAX_SCENARIO_BYTES = 4 * 1024 * 1024
 
 # Every checkpoint is taken by one runtime helper so a scenario never depends on
 # the shape of a particular screen or on `.rpy` quoting rules.
@@ -345,6 +348,100 @@ def load_scenario(path: Path | str) -> Scenario:
     return Scenario(source.resolve(), name, tuple(steps), description)
 
 
+def scenario_directory(root: Path | str) -> Path:
+    """The project folder that holds scenarios and their saved traces."""
+
+    return Path(root) / SCENARIO_FOLDER
+
+
+def trace_path(root: Path | str, name: str) -> Path:
+    """Return the saved baseline trace path for a scenario name."""
+
+    return scenario_directory(root) / TRACE_FOLDER / f"{_slug_name(name)}.json"
+
+
+def _slug_name(name: str) -> str:
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "_", name.strip()).strip("._-")
+    return slug or "scenario"
+
+
+def list_scenarios(root: Path | str) -> list[dict[str, Any]]:
+    """List scenario files without executing them."""
+
+    folder = scenario_directory(root)
+    entries: list[dict[str, Any]] = []
+    if not folder.is_dir():
+        return entries
+    for path in sorted(folder.glob("*.json")):
+        if not path.is_file():
+            continue
+        entry: dict[str, Any] = {
+            "name": path.stem,
+            "path": path.relative_to(Path(root)).as_posix(),
+            "absolutePath": str(path.resolve()),
+            "valid": False,
+            "error": None,
+            "steps": 0,
+            "description": "",
+            "baseline": None,
+        }
+        try:
+            scenario = load_scenario(path)
+        except ProjectError as exc:
+            entry["error"] = str(exc)
+        else:
+            entry.update(
+                {
+                    "name": scenario.name,
+                    "valid": True,
+                    "steps": len(scenario.steps),
+                    "description": scenario.description,
+                }
+            )
+        saved = trace_path(root, entry["name"])
+        if saved.is_file():
+            entry["baseline"] = saved.relative_to(Path(root)).as_posix()
+        entries.append(entry)
+    return entries
+
+
+def resolve_scenario_path(root: Path | str, reference: str | Path) -> Path:
+    """Resolve a scenario reference against the project's scenarios folder."""
+
+    base = scenario_directory(root)
+    candidate = Path(reference)
+    if not candidate.is_absolute():
+        candidate = (base / candidate) if candidate.parent == Path(".") else (Path(root) / candidate)
+    if candidate.suffix.lower() != ".json":
+        candidate = candidate.with_suffix(".json")
+    resolved = candidate.resolve()
+    if not resolved.is_file() and candidate.parent == base.resolve():
+        matches = [
+            (item.resolve(), load_scenario(item))
+            for item in sorted(base.glob("*.json"))
+            if item.is_file()
+        ]
+        named = [path for path, scenario in matches if scenario.name == reference.strip()]
+        resolved = named[0] if len(named) == 1 else resolved
+    if not resolved.is_file():
+        raise ProjectError(f"Scenario does not exist: {resolved}")
+    if resolved.stat().st_size > MAX_SCENARIO_BYTES:
+        raise ProjectError(f"Scenario is larger than {MAX_SCENARIO_BYTES} bytes: {resolved}")
+    return resolved
+
+
+def resolve_trace_path(root: Path | str, reference: str | Path) -> Path:
+    """Resolve a saved or explicit trace reference, requiring the trace format."""
+
+    candidate = Path(reference)
+    if not candidate.is_absolute():
+        candidate = Path(root) / candidate
+    resolved = candidate.resolve()
+    if not resolved.is_file():
+        raise ProjectError(f"Trace does not exist: {resolved}")
+    return resolved
+
+
 def scenario_suite_name(scenario: Scenario) -> str:
     return "owvn_scenario"
 
@@ -439,6 +536,49 @@ def generate_suite(scenario: Scenario) -> str:
         ]
     )
     return "\n".join(lines)
+
+
+def difference_summary(differences: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Collapse field differences into their top-level families for display."""
+
+    groups: dict[str, int] = {}
+    for item in differences:
+        path = str(item.get("path") or "")
+        root_name = path.split(".")[0].split("[")[0]
+        groups[root_name] = groups.get(root_name, 0) + 1
+    return [
+        {"group": name, "differences": count}
+        for name, count in sorted(groups.items())
+    ]
+
+
+def trace_outcome(
+    trace: dict[str, Any],
+    *,
+    baseline: dict[str, Any] | None = None,
+    trace_path: Path | str | None = None,
+) -> dict[str, Any]:
+    """Summarise a trace, with optional baseline comparison, for any client."""
+
+    failures = list(trace.get("failures") or [])
+    comparison: dict[str, Any] | None = None
+    if baseline is not None:
+        result = compare_traces(baseline, trace)
+        comparison = {
+            "equal": result["equal"],
+            "differences": result["differences"],
+            "groups": difference_summary(result["differences"]),
+        }
+    return {
+        "ok": not failures,
+        "tracePath": str(trace_path) if trace_path else None,
+        "steps": trace.get("steps") or [],
+        "assertions": trace.get("assertions") or [],
+        "checkpoints": trace.get("checkpoints") or [],
+        "failures": failures,
+        "final": trace.get("final"),
+        "comparison": comparison,
+    }
 
 
 def _flatten(value: Any, prefix: str = "", output: dict[str, Any] | None = None) -> dict[str, Any]:

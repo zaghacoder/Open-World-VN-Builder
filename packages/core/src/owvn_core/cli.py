@@ -584,8 +584,35 @@ def cmd_lint(args: argparse.Namespace) -> int:
     return 0
 
 
+def _scenario_root(args: argparse.Namespace) -> Path:
+    """Use a project when one is given, so names resolve inside scenarios/."""
+
+    reference = args.scenario_file
+    if args.project:
+        reference = scenario_support.resolve_scenario_path(args.project, reference)
+    return Path(reference)
+
+
+def cmd_scenario_list(args: argparse.Namespace) -> int:
+    root = Path(args.project or ".")
+    entries = scenario_support.list_scenarios(root)
+    if args.json:
+        _print_json({"project": str(root.resolve()), "scenarios": entries})
+        return 0
+    if not entries:
+        print(f"No scenarios in {scenario_support.scenario_directory(root)}")
+        return 0
+    for entry in entries:
+        status = "valid" if entry["valid"] else "invalid"
+        baseline = "baseline" if entry["baseline"] else "-"
+        print(f"{entry['name']}: {entry['steps']} steps, {status}, {baseline}")
+        if entry["error"]:
+            print("  " + entry["error"])
+    return 0
+
+
 def cmd_scenario_validate(args: argparse.Namespace) -> int:
-    scenario = scenario_support.load_scenario(args.scenario_file)
+    scenario = scenario_support.load_scenario(_scenario_root(args))
     if args.json:
         _print_json(scenario.summary())
     else:
@@ -598,18 +625,34 @@ def cmd_scenario_validate(args: argparse.Namespace) -> int:
 def cmd_scenario_run(args: argparse.Namespace) -> int:
     store = ProjectStore.open(args.project)
     _require_custom_code_trust(store, args)
-    scenario = scenario_support.load_scenario(args.scenario_file)
+    scenario = scenario_support.load_scenario(_scenario_root(args))
     sdk = find_sdk(args.sdk)
+    baseline = scenario_support.trace_path(store.root, scenario.name)
+    if args.save_baseline and args.trace:
+        raise OWVNError("--save-baseline and --trace cannot be combined")
+    target = args.trace or (str(baseline) if args.save_baseline else None)
+    previous = baseline if not args.save_baseline and baseline.is_file() else None
     run = scenario_support.run_scenario(
         store,
         sdk,
         scenario,
         output=args.output,
-        trace_path=args.trace,
+        trace_path=target,
         timeout=args.timeout,
     )
+    comparison = None
+    if previous is not None and run.trace is not None:
+        comparison = scenario_support.compare_traces(
+            scenario_support.load_trace(previous), run.trace
+        )
     if args.json:
-        _print_json(run.summary())
+        _print_json(
+            {
+                **run.summary(),
+                "savedBaseline": args.save_baseline,
+                "comparison": comparison,
+            }
+        )
     else:
         print(f"Ren'Py {sdk.version}")
         print(f"Scenario: {scenario.name} ({len(scenario.steps)} steps)")
@@ -625,6 +668,21 @@ def cmd_scenario_run(args: argparse.Namespace) -> int:
             )
         for error in run.errors:
             print("  " + error)
+        if args.save_baseline:
+            print(f"Baseline saved: {run.trace_path}")
+        elif previous is not None and comparison is not None:
+            if comparison["equal"]:
+                print(f"Baseline: match ({previous})")
+            else:
+                print(
+                    f"Baseline: {len(comparison['differences'])} difference(s) "
+                    f"({previous})"
+                )
+                for item in comparison["differences"][:20]:
+                    print(
+                        f"  {item['path']}: expected {item['expected']!r}, "
+                        f"actual {item['actual']!r}"
+                    )
         if not run.ok and run.test.stdout.strip():
             print(run.test.stdout.rstrip(), file=sys.stderr)
         if not run.ok and run.test.stderr.strip():
@@ -928,8 +986,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scenario_sub = scenario_parser.add_subparsers(dest="scenario_command", required=True)
 
+    scenario_list = scenario_sub.add_parser("list", help="List project scenarios and baselines")
+    scenario_list.add_argument("project", nargs="?", default=".")
+    scenario_list.add_argument("--json", action="store_true")
+    scenario_list.set_defaults(func=cmd_scenario_list)
+
     scenario_validate = scenario_sub.add_parser("validate", help="Validate a scenario file")
     scenario_validate.add_argument("scenario_file")
+    scenario_validate.add_argument(
+        "project", nargs="?", help="Project root used to resolve relative names"
+    )
     scenario_validate.add_argument("--json", action="store_true")
     scenario_validate.set_defaults(func=cmd_scenario_validate)
 
@@ -940,6 +1006,11 @@ def build_parser() -> argparse.ArgumentParser:
     scenario_run.add_argument("--sdk")
     scenario_run.add_argument("--trace")
     scenario_run.add_argument("--timeout", type=float, default=180.0)
+    scenario_run.add_argument(
+        "--save-baseline",
+        action="store_true",
+        help="Store this trace as scenarios/traces/<name>.json",
+    )
     scenario_run.add_argument(
         "--trust-custom-code",
         action="store_true",
