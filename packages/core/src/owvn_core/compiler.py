@@ -679,7 +679,13 @@ def _simulated_state(
         (relationship.character, relationship.dimension): relationship.initial
         for relationship in bundle.relationships
     }
-    inventory: dict[str, int] = {}
+    # The runtime seeds the bag from each item's initial quantity (capped at one
+    # for unstackable items), so the simulated start state has to do the same.
+    inventory: dict[str, int] = {
+        item.id: item.initial_quantity if item.stackable else min(1, item.initial_quantity)
+        for item in bundle.items
+        if item.initial_quantity
+    }
     start_events = sorted(
         (event for event in bundle.events if event.trigger == "start"),
         key=lambda event: (-event.priority, event.id),

@@ -19,6 +19,7 @@ from owvn_core.models import (
     ConditionGroup,
     Dialogue,
     DialogueNode,
+    Item,
     SceneOutcome,
     SceneStep,
 )
@@ -237,6 +238,18 @@ def test_generated_tests_cover_stage_two_save_and_ui(store) -> None:
     assert 'click "Bonds"' in cases
     assert 'click "History"' in cases
     assert 'click "Endings"' in cases
+
+
+def test_generated_progression_test_uses_initial_item_quantities(store) -> None:
+    store.save_record(
+        "items", Item(id="spare_key", name="Spare Key", stackable=False, initial_quantity=1)
+    )
+    store.save_record(
+        "items", Item(id="ration", name="Ration", stackable=True, initial_quantity=3)
+    )
+    cases = (compile_project(store).output / "game" / "testcases.rpy").read_text(encoding="utf-8")
+    assert 'owvn_state["inventory"].get("spare_key", 0) == 1' in cases
+    assert 'owvn_state["inventory"].get("ration", 0) == 3' in cases
 
 
 def test_conditional_choice_is_generated(store) -> None:
