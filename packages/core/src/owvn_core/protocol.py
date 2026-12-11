@@ -304,6 +304,11 @@ METHODS: dict[str, dict[str, Any]] = {
         "params": {"path": "string"},
         "result": "AdvancedDelete",
     },
+    "scenario.steps": {
+        "summary": "Read a scenario as structured steps plus the editor vocabulary",
+        "params": {"name": "string"},
+        "result": "ScenarioSteps",
+    },
     "scenario.source": {
         "summary": "Read one scenario file as editor text with its revision",
         "params": {"name": "string"},

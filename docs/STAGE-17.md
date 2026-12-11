@@ -62,12 +62,14 @@ not alter the display name) leaves the baseline untouched.
 ## Deliberate limits
 
 - The editor writes JSON. There is no step builder, and the document must stay
-  valid to be saved, so there is no "save draft".
+  valid to be saved, so there is no "save draft". *(The step builder arrived in
+  Stage 18; drafts still do not exist.)*
 - Preview compares whole steps. A one-field change flags the step; field-level
-  diffs are not shown.
+  diffs are not shown. *(Stage 18 adds the per-field detail.)*
 
 - A renamed scenario's old baseline is moved, not copied, so a crash between the
   two operations could leave the trace under the previous name in `backups/`.
+  *(Stage 18 journals the move and replays it on the next listing.)*
 
 - Still no screen clicking, dialogue choices, screenshots, or save/load steps.
 

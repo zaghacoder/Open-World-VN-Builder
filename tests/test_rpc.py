@@ -443,6 +443,51 @@ def test_scenario_source_preview_and_save_round_trip(tmp_path: Path) -> None:
     assert missing.value.code == -32014
 
 
+def test_scenario_steps_returns_the_editor_vocabulary(tmp_path: Path) -> None:
+    import shutil
+
+    sample = Path(__file__).resolve().parents[1] / "examples" / "harbor"
+    server = RpcServer()
+    root = tmp_path / "harbor"
+    call(server, "project.create", {"path": str(root), "name": "Harbor"})
+    (root / "scenarios").mkdir()
+    shutil.copy(sample / "scenarios" / "fourteen-days.json", root / "scenarios" / "loop.json")
+
+    view = call(server, "scenario.steps", {"name": "loop"})
+    assert view["path"] == "scenarios/loop.json"
+    assert len(view["steps"]) == 52
+    assert view["steps"][0] == {
+        "type": "assert",
+        "label": "arrival notice",
+        "path": "clues.arrival_notice.day",
+        "equals": 1,
+    }
+    assert view["kinds"] == {"assert": 28, "action": 5, "checkpoint": 4, "travel": 2, "sleep": 13}
+    assert {field["name"] for field in view["form"]["assert"]} == {
+        "path",
+        "comparison",
+        "value",
+    }
+    assert view["form"]["checkpoint"] == []
+    source = call(server, "scenario.source", {"name": "loop"})
+    assert view["revision"] == source["revision"]
+
+    preview = call(server, "scenario.preview", {"name": "loop", "text": source["text"]})
+    assert preview["edits"] == []
+
+    document = json.loads(source["text"])
+    document["steps"][0]["equals"] = 7
+    edited = call(server, "scenario.preview", {"name": "loop", "text": document})
+    assert edited["edits"] == [
+        {
+            "index": 0,
+            "kind": "assert",
+            "label": "arrival notice",
+            "change": "edited",
+            "fields": [{"field": "equals", "before": 1, "after": 7}],
+        }
+    ]
+
 def test_scenario_create_builds_a_starter_and_refuses_duplicates(tmp_path: Path) -> None:
     server = RpcServer()
     root = tmp_path / "harbor"

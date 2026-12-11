@@ -203,8 +203,13 @@ narrator lines with a warning. Providers are described further in
 | Studio Scenarios panel: select, validate, run, save baseline, compare, inspect failures | Supported |
 | RPC `scenario.source`, `scenario.preview`, `scenario.save`, `scenario.create` | Supported |
 | Editing scenarios in the Studio: live validation, change count, backup on save, rename warning | Supported |
+| RPC `scenario.steps`: parsed steps plus the editor vocabulary for every step kind | Supported |
+| Step editor: one row per step with typed fields per kind, add, duplicate, delete, reorder | Supported |
+| JSON toggle for the same document, so hand-written fields stay reachable | Supported |
+| Per-field change detail in preview (`edits`: step, kind, field, before, after) | Supported |
+| Rename journal replays an interrupted baseline move on the next listing | Supported |
 | CLI `scenario preview` and `scenario save` (file or stdin), starter template | Supported |
-| Visual step builder, drag-and-drop reordering, or a non-JSON authoring form | Not yet |
+| Drag-and-drop step reordering, undo history in the editor, or saving an invalid draft | Not yet |
 | Grid or cellular-automaton simulation primitives | Not supported by design (use `custom/`) |
 
 Traces record day, minute, weekday, location, money, variables, inventory, clues, action usage, relationships, quests, ending, language, sleep availability, and the availability and reason of every action. Two runs of the same scenario produce byte-identical traces, so an external recreation can be compared against a recovered baseline instead of being declared verified by assertion.

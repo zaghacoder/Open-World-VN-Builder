@@ -612,6 +612,22 @@ class RpcServer:
                 )
             self._ai_proposals.clear()
             return {**result, "snapshot": self._snapshot()}
+        if method == "scenario.steps":
+            store = self._require_store()
+            scenario = self._scenario(store, params)
+            text = scenario.path.read_text(encoding="utf-8-sig")
+            kinds: dict[str, int] = {}
+            for step in scenario.steps:
+                kinds[step.kind] = kinds.get(step.kind, 0) + 1
+            return {
+                "path": scenario.path.relative_to(store.root).as_posix(),
+                "name": scenario.name,
+                "description": scenario.description,
+                "revision": scenario_support.scenario_revision(text),
+                "steps": [dict(step) for step in scenario.raw_steps],
+                "kinds": kinds,
+                "form": scenario_support.STEP_FORM,
+            }
         if method == "scenario.source":
             store = self._require_store()
             scenario = self._scenario(store, params)

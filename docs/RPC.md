@@ -83,7 +83,7 @@ readable through them.
 | Code intelligence | `code.files`, `code.read`, `code.search`, `code.diagnostics`, `code.definitions`, `code.references`, `code.relationships` |
 | Code change sets | `code.changes.preview`, `code.changes.apply`, `code.changes.discard`, `code.changes.list`, `code.changes.show`, `code.changes.undo` |
 | AI authoring | `ai.status`, `ai.propose`, `ai.apply`, `ai.discard` |
-| Scenarios | `scenario.list`, `scenario.validate`, `scenario.run`, `scenario.compare` |
+| Scenarios | `scenario.list`, `scenario.steps`, `scenario.source`, `scenario.preview`, `scenario.save`, `scenario.create`, `scenario.validate`, `scenario.run`, `scenario.compare` |
 
 ## Search and refactor
 
@@ -293,16 +293,25 @@ second form uses `scenarios/traces/<name>.json` as the expected side and raises
 `-32014` when no baseline has been saved. A missing trace file is also `-32014`.
 Results carry `mode`, the resolved paths, `equal`, `differences`, and `groups`
 (per-family difference counts).
+`scenario.steps` takes `{name}` and returns `{path, name, description,
+revision, steps, kinds, form}`. `steps` are the authored step objects, and `form`
+is the editor vocabulary — the ordered field list for every step kind, with each
+field's `name`, `type`, and whether it is `required` — so a client can build a
+structured editor without hard-coding the schema.
+
 `scenario.source` takes `{name}` and returns `{path, text, revision, name,
 description, steps, texture}`. `revision` is the SHA-256 of the file's text with
 LF line endings, so a client can prove the file did not change underneath it.
 
 `scenario.preview` takes `{text, name?, baseHash?}` — `text` may be JSON text or a
 structured object — and validates it without writing. It returns `{valid, error,
-steps, kinds, baseline, changed, changes, rename, name}`. `changes` is one boolean
-per step in the new document, `true` where a step was added or replaced; it is
-empty without a `name` to compare against. `rename` names the previous display
-name when saving would move a saved baseline. Invalid JSON and schema errors are
+steps, kinds, baseline, changed, changes, edits, rename, name}`. `changes` is one
+boolean per step in the new document, `true` where a step was added or replaced;
+it is empty without a `name` to compare against. `edits` explains those changes
+one step at a time: `{index, kind, label, change, fields}`, where `change` is
+`added`, `removed`, or `edited` and `fields` lists `{field, before, after}` for
+each value that moved. `rename` names the previous display name when saving
+would move a saved baseline. Invalid JSON and schema errors are
 reported in `valid`/`error`, not thrown, so an editor can poll it as the author
 types; only a missing reference or an oversized document is `-32014`/`-32005`.
 

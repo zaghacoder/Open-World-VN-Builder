@@ -261,6 +261,36 @@ STEP_FIELDS = {
 }
 
 
+# Editor vocabulary for each step kind. Validation still uses STEP_FIELDS: this
+# describes what the Studio renders, and a test keeps the two from drifting.
+STEP_FORM: dict[str, list[dict[str, Any]]] = {
+    "checkpoint": [],
+    "sleep": [{"name": "expect", "type": "boolean", "required": False}],
+    "advance": [
+        {"name": "minutes", "type": "integer", "required": True},
+        {"name": "expect", "type": "boolean", "required": False},
+    ],
+    "travel": [
+        {"name": "destination", "type": "location", "required": True},
+        {"name": "expect", "type": "boolean", "required": False},
+    ],
+    "action": [
+        {"name": "id", "type": "action-id", "required": True},
+        {"name": "expect", "type": "boolean", "required": False},
+    ],
+    "assert": [
+        {"name": "path", "type": "trace-path", "required": True},
+        {
+            "name": "comparison",
+            "type": "enum",
+            "required": True,
+            "values": ["equals", "notEquals", "contains"],
+        },
+        {"name": "value", "type": "json", "required": True},
+    ],
+}
+
+
 def _fail(source: Path, message: str) -> ProjectError:
     return ProjectError(f"Invalid scenario {source.name}: {message}")
 
@@ -388,6 +418,7 @@ def _slug_name(name: str) -> str:
 def list_scenarios(root: Path | str) -> list[dict[str, Any]]:
     """List scenario files without executing them."""
 
+    recover_scenario_renames(root)
     folder = scenario_directory(root)
     entries: list[dict[str, Any]] = []
     if not folder.is_dir():
@@ -571,6 +602,7 @@ class ScenarioPreview:
     changes: list[bool]
     rename: str | None
     name: str | None = None
+    edits: list[dict[str, Any]] = field(default_factory=list)
 
     def payload(self) -> dict[str, Any]:
         return {
@@ -582,6 +614,7 @@ class ScenarioPreview:
             "baseline": self.baseline,
             "changed": self.changed,
             "changes": self.changes,
+            "edits": self.edits,
             "rename": self.rename,
             "name": self.name,
         }
@@ -617,6 +650,118 @@ def diff_steps(
             for offset in range(min(new_end - new_start, old_end - old_start)):
                 changes[new_start + offset] = True
     return changes
+
+
+def _field_changes(before: ScenarioStep, after: ScenarioStep) -> list[dict[str, Any]]:
+    """Name every field that differs between two paired steps."""
+
+    fields: list[dict[str, Any]] = []
+    if before.kind != after.kind:
+        fields.append({"field": "type", "before": before.kind, "after": after.kind})
+    if before.label != after.label:
+        fields.append({"field": "label", "before": before.label, "after": after.label})
+    for key in sorted(set(before.data) | set(after.data)):
+        if key in {"comparison", "expected"}:
+            continue
+        if before.data.get(key) != after.data.get(key):
+            fields.append({
+                "field": key,
+                "before": before.data.get(key),
+                "after": after.data.get(key),
+            })
+    # An assertion stores its operator and its value under separate keys, so
+    # report the operator change before the value change it belongs to.
+    if before.data.get("comparison") != after.data.get("comparison"):
+        fields.append({
+            "field": "comparison",
+            "before": before.data.get("comparison"),
+            "after": after.data.get("comparison"),
+        })
+    if before.data.get("expected") != after.data.get("expected"):
+        operator = after.data.get("comparison") or before.data.get("comparison") or "value"
+        fields.append({
+            "field": operator,
+            "before": before.data.get("expected"),
+            "after": after.data.get("expected"),
+        })
+    return fields
+
+
+def diff_details(
+    previous: tuple[ScenarioStep, ...],
+    current: tuple[ScenarioStep, ...],
+) -> list[dict[str, Any]]:
+    """Describe which steps were added, removed, or edited, field by field."""
+
+    old = [_step_key(step) for step in previous]
+    new = [_step_key(step) for step in current]
+    edits: list[dict[str, Any]] = []
+    matcher = difflib.SequenceMatcher(None, old, new, autojunk=False)
+    for tag, old_start, old_end, new_start, new_end in matcher.get_opcodes():
+        if tag == "equal":
+            continue
+        if tag == "insert":
+            for offset in range(new_end - new_start):
+                step = current[new_start + offset]
+                edits.append(
+                    {
+                        "index": new_start + offset,
+                        "kind": step.kind,
+                        "label": step.label,
+                        "change": "added",
+                        "fields": [],
+                    }
+                )
+            continue
+        if tag == "delete":
+            for offset in range(old_end - old_start):
+                step = previous[old_start + offset]
+                edits.append(
+                    {
+                        "index": new_start,
+                        "kind": step.kind,
+                        "label": step.label,
+                        "change": "removed",
+                        "fields": [],
+                    }
+                )
+            continue
+        paired = min(old_end - old_start, new_end - new_start)
+        for offset in range(paired):
+            before = previous[old_start + offset]
+            after = current[new_start + offset]
+            edits.append(
+                {
+                    "index": new_start + offset,
+                    "kind": after.kind,
+                    "label": after.label,
+                    "change": "edited",
+                    "fields": _field_changes(before, after),
+                }
+            )
+        for offset in range(paired, new_end - new_start):
+            step = current[new_start + offset]
+            edits.append(
+                {
+                    "index": new_start + offset,
+                    "kind": step.kind,
+                    "label": step.label,
+                    "change": "added",
+                    "fields": [],
+                }
+            )
+        for offset in range(paired, old_end - old_start):
+            step = previous[old_start + offset]
+            edits.append(
+                {
+                    "index": new_start + paired,
+                    "kind": step.kind,
+                    "label": step.label,
+                    "change": "removed",
+                    "fields": [],
+                }
+            )
+    return edits
 
 
 def preview_scenario(
@@ -692,7 +837,9 @@ def preview_scenario(
     finally:
         temporary.unlink(missing_ok=True)
 
-    changes = diff_steps(previous.steps if previous else (), scenario.steps)
+    previous_steps = previous.steps if previous else ()
+    changes = diff_steps(previous_steps, scenario.steps)
+    edits = diff_details(previous_steps, scenario.steps)
     kinds: dict[str, int] = {}
     for step in scenario.steps:
         kinds[step.kind] = kinds.get(step.kind, 0) + 1
@@ -711,6 +858,7 @@ def preview_scenario(
         changes=changes,
         rename=rename,
         name=scenario.name,
+        edits=edits,
     )
 
 
@@ -829,17 +977,19 @@ def save_scenario(
     previous_baseline = trace_path(root, previous.name) if previous else None
     baseline = trace_path(root, preview.name or target.stem)
     with store.lock():
+        recover_scenario_renames(root)
         backup = store.backup_authored_file(target, reason="scenario-write")
-        atomic_write_text(target, preview.text)
-        if (
+        moving = (
             previous_baseline is not None
             and baseline != previous_baseline
             and previous_baseline.is_file()
             and not baseline.exists()
-        ):
-            baseline.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(previous_baseline, baseline)
-            previous_baseline.unlink()
+        )
+        if moving:
+            _begin_baseline_move(root, previous_baseline, baseline)
+        atomic_write_text(target, preview.text)
+        if moving:
+            _finish_baseline_move(root)
 
     scenario = load_scenario(target)
     return ScenarioSave(
@@ -852,6 +1002,60 @@ def save_scenario(
         scenario=scenario,
     )
 
+
+RENAME_JOURNAL = ".rename-journal.json"
+
+
+def _journal_path(root: Path | str) -> Path:
+    return scenario_directory(root) / RENAME_JOURNAL
+
+
+def _begin_baseline_move(root: Path, source: Path, destination: Path) -> None:
+    """Record a pending baseline move before the scenario file is replaced."""
+
+    entry = {
+        "from": source.relative_to(root).as_posix(),
+        "to": destination.relative_to(root).as_posix(),
+    }
+    atomic_write_text(_journal_path(root), json.dumps(entry, indent=2, sort_keys=True) + "\n")
+
+
+def _finish_baseline_move(root: Path) -> str | None:
+    """Complete a recorded baseline move and clear the journal."""
+
+    path = _journal_path(root)
+    if not path.is_file():
+        return None
+    try:
+        entry = json.loads(path.read_text(encoding="utf-8"))
+        source = (root / str(entry["from"])).resolve()
+        destination = (root / str(entry["to"])).resolve()
+    except (OSError, ValueError, KeyError, TypeError):
+        path.unlink(missing_ok=True)
+        return None
+    traces = (root / SCENARIO_FOLDER / TRACE_FOLDER).resolve()
+    if not (source.is_relative_to(traces) and destination.is_relative_to(traces)):
+        path.unlink(missing_ok=True)
+        return None
+    if source.is_file():
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if not destination.exists():
+            shutil.copy2(source, destination)
+        source.unlink(missing_ok=True)
+    path.unlink(missing_ok=True)
+    return destination.relative_to(root).as_posix()
+
+
+def recover_scenario_renames(root: Path | str) -> list[str]:
+    """Finish a baseline move that a crash interrupted.
+
+    A rename writes the journal first, then the scenario, then the trace. If the
+    process stops in between, the next listing or save replays the move instead
+    of leaving the baseline under the old display name.
+    """
+
+    moved = _finish_baseline_move(Path(root))
+    return [moved] if moved else []
 
 def scenario_suite_name(scenario: Scenario) -> str:
     return "owvn_scenario"

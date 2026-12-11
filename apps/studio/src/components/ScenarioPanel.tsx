@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { invoke } from "../api";
 import type { ProjectSnapshot } from "../types";
 
@@ -52,6 +52,28 @@ type Source = {
   steps: number;
 };
 
+type FormField = { name: string; type: string; required: boolean; values?: string[] };
+type Form = Record<string, FormField[]>;
+type Step = { type: string; label?: string; [key: string]: unknown };
+
+type StepsView = {
+  path: string;
+  name: string;
+  description: string;
+  revision: string;
+  steps: Step[];
+  kinds: Record<string, number>;
+  form: Form;
+};
+
+type Edit = {
+  index: number;
+  kind: string;
+  label: string;
+  change: "added" | "removed" | "edited";
+  fields: { field: string; before: unknown; after: unknown }[];
+};
+
 type Preview = {
   valid: boolean;
   error: string | null;
@@ -60,6 +82,7 @@ type Preview = {
   baseline: string | null;
   changed: boolean;
   changes: boolean[];
+  edits: Edit[];
   rename: string | null;
   name: string | null;
 };
@@ -76,6 +99,254 @@ type Save = {
   text?: string;
 };
 
+const COMPARISONS = ["equals", "notEquals", "contains"];
+
+function comparisonOf(step: Step): string | null {
+  return COMPARISONS.find((key) => key in step) || null;
+}
+
+function showValue(value: unknown): string {
+  if (value === undefined) return "";
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+function readValue(raw: string): unknown {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return raw;
+  }
+}
+
+function emptyStep(kind: string): Step {
+  const step: Step = { type: kind };
+  if (kind === "checkpoint") return step;
+  step.label = "";
+  if (kind === "action") step.id = "rest";
+  if (kind === "travel") step.destination = "harbor";
+  if (kind === "advance") step.minutes = 30;
+  if (kind === "assert") {
+    step.path = "day";
+    step.equals = 1;
+    return step;
+  }
+  step.expect = true;
+  return step;
+}
+
+function retypeStep(step: Step, kind: string): Step {
+  const next = emptyStep(kind);
+  if (step.label !== undefined) next.label = step.label;
+  return next;
+}
+
+function StepFields({
+  step,
+  form,
+  onChange,
+}: {
+  step: Step;
+  form: FormField[];
+  onChange: (next: Step) => void;
+}) {
+  if (!form.length) {
+    return <span className="step-none">no fields</span>;
+  }
+  const set = (field: FormField, value: unknown) => {
+    const next: Step = { ...step };
+    if (field.name === "comparison") {
+      const previous = comparisonOf(step) || "equals";
+      const current = String(value);
+      const carried = next[previous];
+      delete next[previous];
+      next[current] = carried === undefined ? "" : carried;
+    } else if (field.name === "value") {
+      next[comparisonOf(step) || "equals"] = value;
+    } else if (field.type === "boolean") {
+      next[field.name] = value === true;
+    } else if (field.type === "integer") {
+      const parsed = Number.parseInt(String(value), 10);
+      next[field.name] = Number.isFinite(parsed) ? parsed : 0;
+    } else {
+      next[field.name] = value;
+    }
+    onChange(next);
+  };
+  return (
+    <>
+      {form.map((field) => {
+        if (field.name === "comparison") {
+          return (
+            <select
+              key={field.name}
+              className="step-field step-width-xs"
+              value={comparisonOf(step) || "equals"}
+              onChange={(event) => set(field, event.target.value)}
+            >
+              {(field.values || COMPARISONS).map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          );
+        }
+        if (field.type === "boolean") {
+          return (
+            <select
+              key={field.name}
+              className="step-field step-width-xs"
+              value={step[field.name] === false ? "false" : "true"}
+              onChange={(event) => set(field, event.target.value === "true")}
+            >
+              <option value="true">expect ok</option>
+              <option value="false">expect fail</option>
+            </select>
+          );
+        }
+        const value =
+          field.name === "value"
+            ? step[comparisonOf(step) || "equals"]
+            : step[field.name];
+        return (
+          <input
+            key={field.name}
+            className={
+              "step-field mono " +
+              (field.name === "path"
+                ? "step-width-lg"
+                : field.type === "json"
+                  ? "step-width-sm"
+                  : "")
+            }
+            value={showValue(value)}
+            placeholder={field.name}
+            spellCheck={false}
+            onChange={(event) =>
+              set(field, field.type === "json" ? readValue(event.target.value) : event.target.value)
+            }
+          />
+        );
+      })}
+    </>
+  );
+}
+
+function StepList({
+  steps,
+  form,
+  edits,
+  onChange,
+}: {
+  steps: Step[];
+  form: Form;
+  edits: Edit[];
+  onChange: (next: Step[]) => void;
+}) {
+  const changed = new Set(edits.filter((edit) => edit.change !== "removed").map((edit) => edit.index));
+  const kinds = Object.keys(form);
+  const move = (index: number, offset: number) => {
+    const target = index + offset;
+    if (target < 0 || target >= steps.length) return;
+    const next = [...steps];
+    const [item] = next.splice(index, 1);
+    next.splice(target, 0, item);
+    onChange(next);
+  };
+  const replace = (index: number, step: Step) => {
+    const next = [...steps];
+    next[index] = step;
+    onChange(next);
+  };
+  return (
+    <div className="step-list">
+      {steps.map((step, index) => (
+        <div className={"step-row" + (changed.has(index) ? " changed" : "")} key={index}>
+          <span className="step-index">{index + 1}</span>
+          <select
+            className="step-kind"
+            value={step.type}
+            aria-label={`Step ${index + 1} kind`}
+            onChange={(event) => replace(index, retypeStep(step, event.target.value))}
+          >
+            {kinds.map((kind) => (
+              <option key={kind} value={kind}>
+                {kind}
+              </option>
+            ))}
+          </select>
+          <input
+            className="step-field step-width-md"
+            value={typeof step.label === "string" ? step.label : ""}
+            placeholder="label"
+            spellCheck={false}
+            aria-label={`Step ${index + 1} label`}
+            onChange={(event) => replace(index, { ...step, label: event.target.value })}
+          />
+          <StepFields
+            step={step}
+            form={form[step.type] || []}
+            onChange={(next) => replace(index, next)}
+          />
+          <span className="step-actions">
+            <button
+              className="icon-button"
+              title="Move up"
+              disabled={index === 0}
+              onClick={() => move(index, -1)}
+            >
+              ↑
+            </button>
+            <button
+              className="icon-button"
+              title="Move down"
+              disabled={index === steps.length - 1}
+              onClick={() => move(index, 1)}
+            >
+              ↓
+            </button>
+            <button
+              className="icon-button"
+              title="Duplicate"
+              onClick={() => {
+                const copy: Step = { ...step };
+                if (typeof copy.label === "string") {
+                  copy.label = `${copy.label || step.type} copy`;
+                }
+                const next = [...steps];
+                next.splice(index + 1, 0, copy);
+                onChange(next);
+              }}
+            >
+              ❐
+            </button>
+            <button
+              className="icon-button danger-text"
+              title="Delete"
+              onClick={() => onChange(steps.filter((_, at) => at !== index))}
+            >
+              ✕
+            </button>
+          </span>
+        </div>
+      ))}
+      <div className="step-add">
+        {kinds.map((kind) => (
+          <button
+            key={kind}
+            className="catalog-chip"
+            onClick={() => onChange([...steps, emptyStep(kind)])}
+          >
+            + {kind}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Editor({
   selected,
   scenarios,
@@ -91,24 +362,31 @@ function Editor({
 }) {
   const [text, setText] = useState("");
   const [base, setBase] = useState<Source | null>(null);
+  const [form, setForm] = useState<Form>({});
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [mode, setMode] = useState<"steps" | "json">("steps");
   const [busy, setBusy] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
-  const chosen = scenarios.find((item) => item.name === selected) || null;
+  const chosen = scenarios.find((item) => item.path === selected) || null;
 
   useEffect(() => {
     let live = true;
     setPreview(null);
     if (!chosen) {
       setBase(null);
+      setForm({});
       setText("");
       return;
     }
     void (async () => {
       try {
-        const source = await invoke<Source>("scenario.source", { name: chosen.path });
+        const [source, view] = await Promise.all([
+          invoke<Source>("scenario.source", { name: chosen.path }),
+          invoke<StepsView>("scenario.steps", { name: chosen.path }),
+        ]);
         if (!live) return;
         setBase(source);
+        setForm(view.form);
         setText(source.text);
       } catch (caught) {
         if (live) onError((caught as Error).message);
@@ -129,6 +407,21 @@ function Editor({
     }, 250);
     return () => window.clearTimeout(timer);
   }, [text, base]);
+
+  const document = useMemo(() => {
+    try {
+      const parsed = JSON.parse(text);
+      return parsed && typeof parsed === "object" ? (parsed as { steps?: Step[] }) : null;
+    } catch {
+      return null;
+    }
+  }, [text]);
+  const steps = Array.isArray(document?.steps) ? (document?.steps as Step[]) : null;
+
+  const commit = (next: Step[]) => {
+    if (!document) return;
+    setText(JSON.stringify({ ...document, steps: next }, null, 2));
+  };
 
   const dirty = Boolean(base) && text !== base?.text;
   const canSave = dirty && Boolean(preview?.valid);
@@ -203,7 +496,10 @@ function Editor({
               <strong className="mono">{base.path}</strong>
               <p className="muted small-note">
                 {preview?.valid
-                  ? `${preview.steps} step(s)` + (kinds && kinds.length ? ` · ${kinds.map(([kind, count]) => `${kind} ${count}`).join(" · ")}` : "")
+                  ? `${preview.steps} step(s)` +
+                    (kinds && kinds.length
+                      ? ` · ${kinds.map(([kind, count]) => `${kind} ${count}`).join(" · ")}`
+                      : "")
                   : "Waiting for valid JSON…"}
                 {dirty ? ` · ${edited} step(s) changed` : " · unchanged"}
               </p>
@@ -222,26 +518,72 @@ function Editor({
               </button>
             </div>
           </div>
-          <textarea
-            className="scenario-text mono"
-            aria-label="Scenario JSON"
-            value={text}
-            spellCheck={false}
-            onChange={(event) => setText(event.target.value)}
-          />
-          {preview && !preview.valid && (
-            <p className="alert error">{preview.error}</p>
+          <div className="scenario-modes">
+            <button
+              className={"catalog-chip " + (mode === "steps" ? "active" : "")}
+              onClick={() => setMode("steps")}
+            >
+              Steps
+            </button>
+            <button
+              className={"catalog-chip " + (mode === "json" ? "active" : "")}
+              onClick={() => setMode("json")}
+            >
+              JSON
+            </button>
+            {!steps && <span className="muted small-note">Fix the JSON below to use the step editor.</span>}
+          </div>
+          {mode === "steps" && steps ? (
+            <StepList
+              steps={steps}
+              form={form}
+              edits={preview?.edits || []}
+              onChange={commit}
+            />
+          ) : (
+            <textarea
+              className="scenario-text mono"
+              aria-label="Scenario JSON"
+              value={text}
+              spellCheck={false}
+              onChange={(event) => setText(event.target.value)}
+            />
           )}
+          {preview && !preview.valid && <p className="alert error">{preview.error}</p>}
           {preview?.valid && preview.rename && (
             <p className="preview-warning">
               Renaming to “{preview.name}” moves {preview.rename}'s saved baseline with it.
             </p>
           )}
-
+          {preview?.valid && preview.edits.length > 0 && (
+            <div className="scenario-edits">
+              {preview.edits.slice(0, 8).map((edit, at) => (
+                <p className="backup-change" key={`edit-${at}`}>
+                  <b>{edit.change}</b>
+                  <span>
+                    step {edit.index + 1} ({edit.kind})
+                    {edit.fields.length
+                      ? ": " +
+                        edit.fields
+                          .slice(0, 4)
+                          .map(
+                            (field) =>
+                              `${field.field} ${showValue(field.before) || "—"} → ${showValue(field.after) || "—"}`,
+                          )
+                          .join(", ")
+                      : ""}
+                  </span>
+                </p>
+              ))}
+              {preview.edits.length > 8 && (
+                <p className="muted small-note">{preview.edits.length - 8} more change(s)</p>
+              )}
+            </div>
+          )}
         </>
       ) : (
         <p className="muted small-note">
-          Select a scenario above to edit its JSON, or create a starter scenario.
+          Select a scenario above to edit its steps, or create a starter scenario.
         </p>
       )}
     </div>
@@ -444,7 +786,7 @@ export default function ScenarioPanel({
       </div>
       {!canUseSdk && <p className="muted small-note">Set a Ren'Py SDK path above to run scenarios.</p>}
       <Editor
-        selected={selected}
+        selected={selectedPath}
         scenarios={scenarios}
         onError={setError}
         onMessage={setMessage}

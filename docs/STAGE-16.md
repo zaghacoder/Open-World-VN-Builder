@@ -55,8 +55,8 @@ outcome is a finding, not a failure of the harness.
 
 - The Studio panel runs and compares scenarios; it does not edit them. Scenarios
   remain hand-authored JSON, as in Stage 15.
-- `scenario.run` holds the project lock through compile, lint, and test, so the
-  panel blocks other builds for the duration of a run.
+- `scenario.run` holds the project lock only while it compiles, so the panel
+  does not block other builds while Ren'Py lints and runs the suite.
 - Comparison covers the final state only. Step and assertion lists are shown for
   diagnosis but are not part of the equality check.
 - Still no screen clicking, dialogue choices, screenshots, or save/load steps.

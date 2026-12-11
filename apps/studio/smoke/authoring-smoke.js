@@ -463,9 +463,8 @@ const pathNote = await waitFor(
 mark("scenario editor loaded " + pathNote);
 mark("scenario list and validation");
 
-await waitFor(() => document.querySelector(".scenario-panel .scenario-text"), "scenario editor", 20000);
-const editor = document.querySelector(".scenario-panel .scenario-text");
-const originalText = editor.value;
+const originalSource = await window.owvn.invoke("scenario.source", { name: "fourteen-days" });
+const originalText = originalSource.text;
 if (!originalText.includes("\"steps\"")) {
   throw new Error("scenario editor did not load the selected file");
 }
@@ -474,15 +473,49 @@ await waitFor(
   "scenario preview summary",
   20000
 );
-const stepDoc = JSON.parse(originalText);
-const targetStep = stepDoc.steps.findIndex((step) => step.type === "sleep");
-stepDoc.steps[targetStep].label = (stepDoc.steps[targetStep].label || "night") + " (smoke)";
-setTextarea(editor, JSON.stringify(stepDoc, null, 2));
+await waitFor(() => document.querySelector(".scenario-panel .step-list .step-row"), "step rows", 20000);
+const rowCount = document.querySelectorAll(".scenario-panel .step-list .step-row").length;
+if (rowCount !== 52) {
+  throw new Error("step editor rendered " + rowCount + " rows instead of 52");
+}
+mark("scenario step editor rendered");
+
+const stepsView = await window.owvn.invoke("scenario.steps", { name: "fourteen-days" });
+const sleepIndex = stepsView.steps.findIndex((step) => step.type === "sleep");
+const sleepLabel = stepsView.steps[sleepIndex].label;
+const labelField = await waitFor(
+  () => document.querySelector(".scenario-panel [aria-label=\"Step " + (sleepIndex + 1) + " label\"]"),
+  "step label field",
+  20000
+);
+setInput(labelField, sleepLabel + " (smoke)");
 await waitFor(
   () => (document.querySelector(".scenario-panel .editor-head .small-note")?.textContent || "").includes("1 step(s) changed"),
   "scenario change count",
   20000
 );
+await waitFor(
+  () => /label .*\u2192/.test(document.querySelector(".scenario-panel .scenario-edits")?.textContent || ""),
+  "field-level diff",
+  20000
+);
+mark("scenario field diff reported");
+
+await clickEnabled(".scenario-panel .step-add .catalog-chip", "checkpoint");
+await waitFor(
+  () => document.querySelectorAll(".scenario-panel .step-list .step-row").length === 53,
+  "added step row",
+  20000
+);
+const added = document.querySelectorAll(".scenario-panel .step-list .step-row")[52];
+added.querySelector(".step-actions button[title=\"Delete\"]").click();
+await waitFor(
+  () => document.querySelectorAll(".scenario-panel .step-list .step-row").length === 52,
+  "removed step row",
+  20000
+);
+mark("scenario step add and delete");
+
 await clickEnabled(".scenario-panel .editor-head button", "Save scenario");
 await waitFor(
   () => (document.querySelector(".alert.ok")?.textContent || "").includes("Saved scenarios/"),
@@ -493,7 +526,19 @@ const savedDoc = await window.owvn.invoke("scenario.source", { name: "fourteen-d
 if (!savedDoc.text.includes("(smoke)")) {
   throw new Error("scenario save did not reach disk");
 }
-setTextarea(document.querySelector(".scenario-panel .scenario-text"), originalText);
+mark("scenario editor save");
+
+await clickEnabled(".scenario-panel .scenario-modes button", "JSON");
+const editor = await waitFor(() => document.querySelector(".scenario-panel .scenario-text"), "scenario JSON view", 20000);
+if (!editor.value.includes("(smoke)")) {
+  throw new Error("JSON view did not reflect the structured edit");
+}
+setTextarea(editor, originalText);
+await waitFor(
+  () => (document.querySelector(".scenario-panel .editor-head .small-note")?.textContent || "").includes("1 step(s) changed"),
+  "scenario revert change count",
+  20000
+);
 await clickEnabled(".scenario-panel .editor-head button", "Save scenario");
 await waitFor(
   () => (document.querySelector(".alert.ok")?.textContent || "").includes("Saved scenarios/"),

@@ -12,7 +12,10 @@ from owvn_core.errors import ProjectError
 from owvn_core.scenario import (
     FORMAT,
     FORMAT_VERSION,
+    STEP_FIELDS,
+    STEP_FORM,
     compare_traces,
+    diff_details,
     diff_steps,
     difference_summary,
     generate_suite,
@@ -515,3 +518,130 @@ def test_ordered_serializer_round_trips() -> None:
     assert json.loads(text) == value
     assert text.index('"format"') < text.index('"steps"')
     assert '"empty": []' in text
+
+def test_preview_names_the_fields_that_changed(tmp_path: Path) -> None:
+    store = _project_with_scenarios(tmp_path)
+    target = _copied_scenario(store)
+    document = json.loads(target.read_text(encoding="utf-8"))
+    edited = next(step for step in document["steps"] if "equals" in step)
+    edited["equals"] = 4242
+    edited["label"] = "renamed assertion"
+
+    preview = preview_scenario(
+        store.root, document, reference="scenarios/fourteen-days.json"
+    )
+    assert preview.valid is True
+    assert len(preview.edits) == 1
+    edit = preview.edits[0]
+    assert edit["change"] == "edited"
+    assert edit["kind"] == "assert"
+    assert edit["fields"] == [
+        {"field": "label", "before": "arrival notice", "after": "renamed assertion"},
+        {"field": "equals", "before": 1, "after": 4242},
+    ]
+
+
+def test_preview_reports_added_and_removed_steps(tmp_path: Path) -> None:
+    store = _project_with_scenarios(tmp_path)
+    target = _copied_scenario(store)
+    document = json.loads(target.read_text(encoding="utf-8"))
+    removed = document["steps"].pop(0)
+    document["steps"].append({"type": "checkpoint", "label": "the end"})
+
+    preview = preview_scenario(
+        store.root, document, reference="scenarios/fourteen-days.json"
+    )
+    changes = [edit["change"] for edit in preview.edits]
+    assert "added" in changes and "removed" in changes
+    added = next(edit for edit in preview.edits if edit["change"] == "added")
+    assert added["label"] == "the end"
+    assert added["fields"] == []
+    assert preview.edits[0]["index"] == 0
+    assert removed["label"]
+
+
+def test_step_form_describes_the_fields_the_loader_accepts() -> None:
+    assert set(STEP_FORM) == set(STEP_FIELDS)
+    for kind, fields in STEP_FORM.items():
+        if kind == "assert":
+            continue
+        for entry in fields:
+            assert entry["name"] in STEP_FIELDS[kind]
+    assert {entry["name"] for entry in STEP_FORM["assert"]} == {
+        "path",
+        "comparison",
+        "value",
+    }
+    assert STEP_FIELDS["assert"] >= {"path", "equals", "notEquals", "contains"}
+
+
+def test_an_interrupted_rename_is_finished_on_the_next_listing(tmp_path: Path) -> None:
+    from owvn_core import scenario as scenario_support
+
+    store = _project_with_scenarios(tmp_path)
+    target = _copied_scenario(store)
+    document = json.loads(target.read_text(encoding="utf-8"))
+    before = trace_path(store.root, document["name"])
+    before.parent.mkdir(parents=True, exist_ok=True)
+    before.write_text('{"format": "owvn-scenario-trace"}\n', encoding="utf-8")
+    renamed = trace_path(store.root, "Interrupted rename")
+
+    # The journal is written before the scenario is replaced, so this is the
+    # exact state a crash between the write and the trace move leaves behind.
+    scenario_support._begin_baseline_move(store.root, before, renamed)
+    assert (store.root / "scenarios" / ".rename-journal.json").is_file()
+
+    list_scenarios(store.root)
+    assert renamed.is_file()
+    assert not before.exists()
+    assert not (store.root / "scenarios" / ".rename-journal.json").exists()
+    assert [entry["path"] for entry in list_scenarios(store.root)] == [
+        "scenarios/fourteen-days.json"
+    ]
+
+
+def test_a_clean_rename_leaves_no_journal(tmp_path: Path) -> None:
+    store = _project_with_scenarios(tmp_path)
+    target = _copied_scenario(store)
+    document = json.loads(target.read_text(encoding="utf-8"))
+    before = trace_path(store.root, document["name"])
+    before.parent.mkdir(parents=True, exist_ok=True)
+    before.write_text('{"format": "owvn-scenario-trace"}\n', encoding="utf-8")
+    document["name"] = "Clean rename"
+
+    saved = save_scenario(store, document, reference="scenarios/fourteen-days.json")
+    assert saved.baseline == trace_path(store.root, "Clean rename")
+    assert saved.baseline.is_file()
+    assert not before.exists()
+    assert not (store.root / "scenarios" / ".rename-journal.json").exists()
+
+
+def test_diff_details_pairs_replacements_and_reports_edits() -> None:
+    from owvn_core.scenario import ScenarioStep
+
+    before = (
+        ScenarioStep(1, "advance", "a", {"minutes": 30, "expect": True}),
+        ScenarioStep(2, "assert", "b", {"path": "day", "comparison": "equals", "expected": 1}),
+    )
+    after = (
+        ScenarioStep(1, "advance", "a", {"minutes": 45, "expect": True}),
+        ScenarioStep(2, "assert", "b", {"path": "day", "comparison": "contains", "expected": 1}),
+    )
+    edits = diff_details(before, after)
+    assert [edit["index"] for edit in edits] == [0, 1]
+    assert edits[0]["fields"] == [{"field": "minutes", "before": 30, "after": 45}]
+    assert [field["field"] for field in edits[1]["fields"]] == ["comparison"]
+
+def test_a_journal_pointing_outside_the_traces_folder_is_discarded(tmp_path: Path) -> None:
+    store = _project_with_scenarios(tmp_path)
+    _copied_scenario(store)
+    journal = store.root / "scenarios" / ".rename-journal.json"
+    journal.write_text(
+        json.dumps({"from": "../README.md", "to": "scenarios/traces/x.json"}),
+        encoding="utf-8",
+    )
+    outside = tmp_path / "escape.json"
+    assert list_scenarios(store.root)
+    assert not journal.exists()
+    assert not outside.exists()
+    assert not (store.root / "scenarios" / "traces" / "x.json").exists()

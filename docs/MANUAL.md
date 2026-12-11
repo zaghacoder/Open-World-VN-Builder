@@ -297,7 +297,9 @@ A scenario can be named instead of pathed: names and `scenarios/relative.json` p
 
 In the Studio, **Build & test → Scenarios** lists every `scenarios/*.json` with its step count and baseline state, validates the selected file without an SDK, runs it against the configured SDK, saves or refreshes a baseline, and shows the failing steps plus field-level differences grouped by state family. Custom code still requires confirmation, and the core enforces the same acknowledgement.
 
-The same panel edits scenarios. Selecting one loads its JSON into an editor that validates as you type, reports the step count and how many steps differ from the file on disk, and warns when a rename would move the saved baseline. **Save scenario** re-validates, copies the previous file into `.owvn/backups/`, and writes under the project lock; **New scenario** starts from a two-step template. Nothing is written while the JSON is invalid.
+The same panel edits scenarios. Selecting one opens its steps, one row per step, with a control for every field that kind accepts: an assertion gets a path, an operator, and a value; an advance gets its minutes; a travel gets its destination. Each row can be moved up or down, duplicated, or deleted, and the six kind buttons under the list add a new step with usable defaults. Switching a step's kind keeps its label.
+
+Edits validate as you type: the header reports the step count, the per-kind breakdown, and how many steps differ from the file on disk, and the change list names the fields that moved (`label night → night two`). A **JSON** toggle shows the same document as text for anything the forms do not cover; the two views cannot disagree, because both edit the same parsed document. **Revert** restores the saved file. **Save scenario** re-validates, copies the previous file into `.owvn/backups/`, and writes under the project lock; **New scenario** starts from a two-step template. Nothing is written while the document is invalid.
 
 The command line offers the same cycle, for scripted edits or review:
 
