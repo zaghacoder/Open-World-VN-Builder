@@ -1,0 +1,17 @@
+{
+  "id": "psypower",
+  "name": "Psypower",
+  "type": "int",
+  "scope": "player",
+  "initial": 0,
+  "minimum": 0,
+  "maximum": 100,
+  "options": [],
+  "description": "Statistical parity with the reference baseline: Psypower starts at 0.",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "stat"
+  ],
+  "extensions": {}
+}

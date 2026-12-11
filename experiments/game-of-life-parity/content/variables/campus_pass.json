@@ -1,0 +1,15 @@
+{
+  "id": "campus_pass",
+  "name": "Campus Pass",
+  "type": "bool",
+  "scope": "player",
+  "initial": false,
+  "options": [],
+  "description": "Granted at the start of term; the lecture hall reads it.",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "flag"
+  ],
+  "extensions": {}
+}

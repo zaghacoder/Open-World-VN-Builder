@@ -1,0 +1,17 @@
+{
+  "id": "dexterity",
+  "name": "Dexterity",
+  "type": "int",
+  "scope": "player",
+  "initial": 3,
+  "minimum": 0,
+  "maximum": 100,
+  "options": [],
+  "description": "Statistical parity with the reference baseline: Dexterity starts at 3.",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "stat"
+  ],
+  "extensions": {}
+}

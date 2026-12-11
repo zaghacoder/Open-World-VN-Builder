@@ -1,0 +1,31 @@
+{
+  "id": "ledger_review",
+  "name": "Ledger Review",
+  "description": "Handing the old town ledger to Dr. Voss.",
+  "entry": "n1",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "dialogue"
+  ],
+  "extensions": {},
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "say",
+      "speaker": "docent",
+      "text": "Where did you find this? Not in the library, I think.",
+      "next": "n2"
+    },
+    {
+      "id": "n2",
+      "type": "say",
+      "text": "She reads three pages, then closes it and looks out of the window for a while.",
+      "next": "n3"
+    },
+    {
+      "id": "n3",
+      "type": "end"
+    }
+  ]
+}

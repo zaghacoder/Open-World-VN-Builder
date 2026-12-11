@@ -1,0 +1,32 @@
+{
+  "id": "the_ledger",
+  "name": "The Ledger",
+  "description": "Someone kept a second set of books for the old town kiosks.",
+  "initialStage": "find",
+  "stages": [
+    {
+      "id": "find",
+      "name": "Find the ledger",
+      "description": "Dr. Voss wants the old town accounts, not the official ones.",
+      "outcome": "active"
+    },
+    {
+      "id": "analyse",
+      "name": "Read it",
+      "description": "The ledger is in your bag. Read before handing it in.",
+      "outcome": "active"
+    },
+    {
+      "id": "handed",
+      "name": "Hand it in",
+      "description": "Dr. Voss has the ledger and the seminar has a new case study.",
+      "outcome": "complete"
+    }
+  ],
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "quest"
+  ],
+  "extensions": {}
+}

@@ -1,0 +1,26 @@
+{
+  "id": "first_morning",
+  "name": "The First Morning",
+  "description": "Move-in, then the reading list.",
+  "location": "flat",
+  "background": null,
+  "music": null,
+  "ambience": null,
+  "transition": "fade",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "scene"
+  ],
+  "extensions": {},
+  "steps": [
+    {
+      "id": "arrival",
+      "dialogue": "arrival",
+      "note": "Move in and meet Rhea.",
+      "transition": null,
+      "effects": [],
+      "conditions": null
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "action"
+  ],
+  "extensions": {},
+  "hidden": false,
+  "once": false,
+  "oncePerDay": true,
+  "cooldownMinutes": 0,
+  "cost": {
+    "minutes": 60,
+    "money": 0,
+    "variables": [
+      {
+        "variable": "energy",
+        "amount": 5
+      }
+    ],
+    "items": []
+  },
+  "id": "study_laptop",
+  "name": "Study on the Laptop",
+  "description": "Write the seminar response on the second-hand laptop.",
+  "locations": [
+    "flat"
+  ],
+  "category": "Study",
+  "order": 60,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "item",
+        "item": "laptop",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "type": "variable",
+        "variable": "energy",
+        "op": ">=",
+        "value": 5
+      }
+    ]
+  },
+  "effects": [
+    {
+      "type": "add_variable",
+      "variable": "intelligence",
+      "value": 1
+    },
+    {
+      "type": "add_variable",
+      "variable": "psypower",
+      "value": 1
+    }
+  ],
+  "dialogue": "laptop_session",
+  "resultText": "You finish the response and read it back twice.",
+  "lockedText": "The laptop stays in the bag until you have the energy for it."
+}

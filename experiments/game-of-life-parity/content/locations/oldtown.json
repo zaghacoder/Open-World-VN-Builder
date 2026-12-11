@@ -1,0 +1,21 @@
+{
+  "id": "oldtown",
+  "name": "Old Town",
+  "description": "Cobbles, shuttered kiosks, and one lamp that never gets fixed.",
+  "region": "Old Town",
+  "connections": [
+    "street"
+  ],
+  "mapX": 760,
+  "mapY": 620,
+  "travelMinutes": 30,
+  "background": null,
+  "music": null,
+  "ambience": null,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "place"
+  ],
+  "extensions": {}
+}

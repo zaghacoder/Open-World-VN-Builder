@@ -124,6 +124,10 @@ The example at `examples\harbor` contains the complete reference world/presentat
 - `packages/schema` — exported JSON Schemas.
 - `examples/harbor` — the reference world/presentation sample (source only).
 - `examples/branching` — branching sample with two merge points, three endings, and no unreachable scene steps.
+- `experiments/game-of-life-parity` — the life-simulation parity experiment: original content that
+  reproduces the reference game's gameplay systems with native kinds only. See its
+  `PARITY.md` for the fidelity table, the checked-in scenario trace, and the mechanisms that are
+  deliberately not reproduced (randomness, six dayparts, bag-click item use, statistics panel).
 - `tests` — unit, release-fixture, and external-SDK integration tests.
 - `scripts` — bootstrap, doctor helpers, and the coarse `benchmark.py` core benchmark.
 - `packaging` — frozen-sidecar entry point, icon generator, and build-only requirements.

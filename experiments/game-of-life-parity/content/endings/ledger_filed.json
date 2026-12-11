@@ -1,0 +1,26 @@
+{
+  "id": "ledger_filed",
+  "name": "The Ledger Filed",
+  "description": "The seminar's case study is finished.",
+  "priority": 10,
+  "hidden": false,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "quest",
+        "quest": "the_ledger",
+        "op": "==",
+        "stage": "handed"
+      }
+    ]
+  },
+  "effects": [],
+  "epilogue": "The second set of books goes into a drawer with a label. The term is only a week old.",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "ending"
+  ],
+  "extensions": {}
+}

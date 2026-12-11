@@ -449,7 +449,8 @@ packages/core/owvn_core (Python 3.12)
         │
         ├── framework/runtime/*  copied into every build
         ├── examples/harbor/     source-only world/presentation sample
-        └── examples/branching/  source-only branch/merge sample
+        ├── examples/branching/  source-only branch/merge sample
+        └── experiments/game-of-life-parity/  native systems-parity experiment
 ```
 
 ### Ownership and persistence

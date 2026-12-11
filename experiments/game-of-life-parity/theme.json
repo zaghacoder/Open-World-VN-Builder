@@ -1,0 +1,18 @@
+{
+  "format": "owvn.theme",
+  "formatVersion": 1,
+  "name": "Parity Dusk",
+  "colors": {
+    "background": "#0b0d12",
+    "surface": "#141922",
+    "surfaceAlt": "#1d2430",
+    "surfaceHover": "#2a3444",
+    "text": "#e9e6df",
+    "muted": "#9aa0ab",
+    "accent": "#d8a24a",
+    "accentText": "#171208",
+    "success": "#8fb99a",
+    "danger": "#d97b7b",
+    "overlay": "#07080ce6"
+  }
+}

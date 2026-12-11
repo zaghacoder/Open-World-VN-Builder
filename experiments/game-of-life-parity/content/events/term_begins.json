@@ -1,0 +1,37 @@
+{
+  "id": "term_begins",
+  "name": "Term Begins",
+  "description": "The campus pass arrives with the reading list.",
+  "trigger": "start",
+  "once": true,
+  "priority": 10,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "variable",
+        "variable": "campus_pass",
+        "op": "==",
+        "value": false
+      }
+    ]
+  },
+  "effects": [
+    {
+      "type": "set_variable",
+      "variable": "campus_pass",
+      "value": true
+    },
+    {
+      "type": "set_quest_stage",
+      "quest": "the_ledger",
+      "stage": "find"
+    }
+  ],
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "event"
+  ],
+  "extensions": {}
+}

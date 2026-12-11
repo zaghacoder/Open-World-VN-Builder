@@ -1,0 +1,16 @@
+{
+  "id": "locket",
+  "name": "Old Locket",
+  "description": "Found in the old town, still warm, still locked.",
+  "itemType": "key",
+  "stackable": false,
+  "icon": null,
+  "value": 40,
+  "initialQuantity": 0,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "inventory"
+  ],
+  "extensions": {}
+}

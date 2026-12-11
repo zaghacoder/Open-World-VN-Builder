@@ -1,0 +1,16 @@
+{
+  "id": "laptop",
+  "name": "Second-hand Laptop",
+  "description": "Runs a text editor and nothing else.",
+  "itemType": "key",
+  "stackable": false,
+  "icon": null,
+  "value": 120,
+  "initialQuantity": 1,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "inventory"
+  ],
+  "extensions": {}
+}

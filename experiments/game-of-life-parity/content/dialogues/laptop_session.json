@@ -1,0 +1,30 @@
+{
+  "id": "laptop_session",
+  "name": "Laptop Session",
+  "description": "Writing the seminar response on the second-hand laptop.",
+  "entry": "n1",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "dialogue"
+  ],
+  "extensions": {},
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "say",
+      "text": "The laptop fan starts like a bus. The response is three hundred words by the time it stops.",
+      "next": "n2"
+    },
+    {
+      "id": "n2",
+      "type": "say",
+      "text": "You read it back. It is better than the lecture.",
+      "next": "n3"
+    },
+    {
+      "id": "n3",
+      "type": "end"
+    }
+  ]
+}

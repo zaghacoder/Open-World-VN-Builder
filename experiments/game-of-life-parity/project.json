@@ -1,0 +1,45 @@
+{
+  "format": "owvn.project",
+  "formatVersion": 2,
+  "id": "prj_game_of_life_parity",
+  "name": "Game of Life: Parity Build",
+  "engine": {
+    "name": "renpy",
+    "version": "8.5.3"
+  },
+  "contentVersion": 1,
+  "createdWith": "0.1.0",
+  "settings": {
+    "resolution": {
+      "width": 1920,
+      "height": 1080
+    },
+    "defaultLanguage": "en",
+    "saveDirectory": "owvn_game_of_life_parity",
+    "developer": true,
+    "historyLength": 100,
+    "startingMoney": 100,
+    "clock": {
+      "startDay": 1,
+      "startWeekday": "monday",
+      "startMinute": 480
+    },
+    "dayCycle": {
+      "enabled": true,
+      "wakeMinute": 420,
+      "maxDay": 30,
+      "dailyEffects": [],
+      "sleepEffects": [
+        {
+          "type": "set_variable",
+          "variable": "energy",
+          "value": 100
+        }
+      ]
+    }
+  },
+  "startDialogue": "arrival",
+  "startLocation": "flat",
+  "startScene": null,
+  "extensions": {}
+}

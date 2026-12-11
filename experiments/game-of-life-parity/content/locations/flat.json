@@ -1,0 +1,21 @@
+{
+  "id": "flat",
+  "name": "The Flat",
+  "description": "A rented flat with a desk, a kettle, and a view of the bus stop.",
+  "region": "Belmont Row",
+  "connections": [
+    "street"
+  ],
+  "mapX": 120,
+  "mapY": 520,
+  "travelMinutes": 10,
+  "background": null,
+  "music": null,
+  "ambience": null,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "place"
+  ],
+  "extensions": {}
+}

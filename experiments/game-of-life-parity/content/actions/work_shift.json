@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "action"
+  ],
+  "extensions": {},
+  "hidden": false,
+  "once": false,
+  "oncePerDay": true,
+  "cooldownMinutes": 0,
+  "cost": {
+    "minutes": 240,
+    "money": 0,
+    "variables": [
+      {
+        "variable": "energy",
+        "amount": 20
+      }
+    ],
+    "items": []
+  },
+  "id": "work_shift",
+  "name": "Work a Shift",
+  "description": "Four hours behind the counter for four hours of pay.",
+  "locations": [
+    "shop"
+  ],
+  "category": "Work",
+  "order": 30,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "variable",
+        "variable": "energy",
+        "op": ">=",
+        "value": 20
+      }
+    ]
+  },
+  "effects": [
+    {
+      "type": "change_money",
+      "value": 50
+    }
+  ],
+  "resultText": "The shift ends with a drawer count and fifty in your pocket.",
+  "lockedText": "You are too tired to stand a shift."
+}

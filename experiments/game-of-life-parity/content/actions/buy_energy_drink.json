@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "action"
+  ],
+  "extensions": {},
+  "hidden": false,
+  "once": false,
+  "oncePerDay": false,
+  "cooldownMinutes": 0,
+  "cost": {
+    "minutes": 15,
+    "money": 5,
+    "variables": [],
+    "items": []
+  },
+  "id": "buy_energy_drink",
+  "name": "Buy an Energy Drink",
+  "description": "The shop's own brand, cold and metallic.",
+  "locations": [
+    "shop"
+  ],
+  "category": "Shop",
+  "order": 40,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "money",
+        "op": ">=",
+        "value": 5
+      }
+    ]
+  },
+  "effects": [
+    {
+      "type": "give_item",
+      "item": "energy_drink",
+      "quantity": 1
+    }
+  ],
+  "resultText": "Five pounds for a can of metal-flavoured caffeine.",
+  "lockedText": "You cannot cover it this week."
+}

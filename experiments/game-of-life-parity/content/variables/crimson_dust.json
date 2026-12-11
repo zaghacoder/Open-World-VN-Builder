@@ -1,0 +1,17 @@
+{
+  "id": "crimson_dust",
+  "name": "Crimson Dust",
+  "type": "int",
+  "scope": "player",
+  "initial": 0,
+  "minimum": 0,
+  "maximum": 100,
+  "options": [],
+  "description": "Statistical parity with the reference baseline: Crimson Dust starts at 0.",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "stat"
+  ],
+  "extensions": {}
+}

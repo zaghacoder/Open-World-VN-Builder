@@ -1,0 +1,17 @@
+{
+  "id": "dominance",
+  "name": "Dominance",
+  "type": "int",
+  "scope": "player",
+  "initial": 10,
+  "minimum": 0,
+  "maximum": 100,
+  "options": [],
+  "description": "Statistical parity with the reference baseline: Dominance starts at 10.",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "stat"
+  ],
+  "extensions": {}
+}

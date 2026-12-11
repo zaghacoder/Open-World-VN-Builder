@@ -1,0 +1,45 @@
+{
+  "id": "rhea_in_the_hall",
+  "name": "Rhea in the Hall",
+  "description": "A one-time corridor encounter on a weekday morning.",
+  "location": "campus",
+  "character": "rhea",
+  "dialogue": "hall_hello",
+  "priority": 5,
+  "once": true,
+  "cooldownMinutes": 0,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "time",
+        "daypart": "morning"
+      },
+      {
+        "type": "not",
+        "children": [
+          {
+            "type": "any",
+            "children": [
+              {
+                "type": "time",
+                "weekday": "saturday"
+              },
+              {
+                "type": "time",
+                "weekday": "sunday"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [],
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "encounter"
+  ],
+  "extensions": {}
+}

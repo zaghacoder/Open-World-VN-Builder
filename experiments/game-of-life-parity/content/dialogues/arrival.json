@@ -1,0 +1,61 @@
+{
+  "id": "arrival",
+  "name": "Arrival",
+  "description": "Move-in day, first conversation in the flat.",
+  "entry": "n1",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "dialogue"
+  ],
+  "extensions": {},
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "say",
+      "text": "The flat smells of paint. Two mugs are already on the counter, one of them still warm.",
+      "next": "n2"
+    },
+    {
+      "id": "n2",
+      "type": "say",
+      "speaker": "rhea",
+      "text": "Term starts tomorrow. The reading list is already up.",
+      "next": "n3"
+    },
+    {
+      "id": "n3",
+      "type": "choice",
+      "choices": [
+        {
+          "id": "choice_read",
+          "text": "Read the list tonight",
+          "target": "n4"
+        },
+        {
+          "id": "choice_sleep",
+          "text": "Sleep while I still can",
+          "target": "n5"
+        }
+      ]
+    },
+    {
+      "id": "n4",
+      "type": "say",
+      "speaker": "rhea",
+      "text": "Then you are the first one in three years. The kettle is yours.",
+      "next": "n6"
+    },
+    {
+      "id": "n5",
+      "type": "say",
+      "speaker": "rhea",
+      "text": "Wise. Tomorrow will find you either way.",
+      "next": "n6"
+    },
+    {
+      "id": "n6",
+      "type": "end"
+    }
+  ]
+}

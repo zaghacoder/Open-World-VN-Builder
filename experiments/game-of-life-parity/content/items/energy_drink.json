@@ -1,0 +1,16 @@
+{
+  "id": "energy_drink",
+  "name": "Energy Drink",
+  "description": "Tastes of metal. Restores energy when used.",
+  "itemType": "consumable",
+  "stackable": true,
+  "icon": null,
+  "value": 5,
+  "initialQuantity": 0,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "inventory"
+  ],
+  "extensions": {}
+}

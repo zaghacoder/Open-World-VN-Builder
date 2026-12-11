@@ -1,0 +1,24 @@
+{
+  "id": "street",
+  "name": "Belmont Street",
+  "description": "Shops, a gym, and the road to campus. The old town starts where the lamps end.",
+  "region": "Belmont Row",
+  "connections": [
+    "flat",
+    "campus",
+    "shop",
+    "oldtown"
+  ],
+  "mapX": 320,
+  "mapY": 520,
+  "travelMinutes": 20,
+  "background": null,
+  "music": null,
+  "ambience": null,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "place"
+  ],
+  "extensions": {}
+}

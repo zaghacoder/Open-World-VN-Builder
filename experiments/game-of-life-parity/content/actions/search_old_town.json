@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "action"
+  ],
+  "extensions": {},
+  "hidden": false,
+  "once": false,
+  "oncePerDay": true,
+  "cooldownMinutes": 0,
+  "cost": {
+    "minutes": 60,
+    "money": 0,
+    "variables": [],
+    "items": []
+  },
+  "id": "search_old_town",
+  "name": "Search the Old Town",
+  "description": "Walk the shuttered kiosks after dark and look for the second set of books.",
+  "locations": [
+    "oldtown"
+  ],
+  "category": "Explore",
+  "order": 70,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "time",
+        "daypart": "night"
+      }
+    ]
+  },
+  "effects": [
+    {
+      "type": "add_variable",
+      "variable": "perception",
+      "value": 1
+    },
+    {
+      "type": "discover_clue",
+      "clue": "old_ledger"
+    },
+    {
+      "type": "give_item",
+      "item": "locket",
+      "quantity": 1
+    },
+    {
+      "type": "set_quest_stage",
+      "quest": "the_ledger",
+      "stage": "analyse"
+    }
+  ],
+  "resultText": "Behind a kiosk shutter: a ledger, and a locket that does not open.",
+  "lockedText": "Not in daylight. Come back when the lamps are the only light."
+}

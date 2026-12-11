@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "action"
+  ],
+  "extensions": {},
+  "hidden": false,
+  "once": false,
+  "oncePerDay": true,
+  "cooldownMinutes": 0,
+  "cost": {
+    "minutes": 120,
+    "money": 0,
+    "variables": [
+      {
+        "variable": "energy",
+        "amount": 15
+      }
+    ],
+    "items": []
+  },
+  "id": "train_body",
+  "name": "Train at the Gym",
+  "description": "An hour on the machines and another on the floor.",
+  "locations": [
+    "street"
+  ],
+  "category": "Training",
+  "order": 20,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "variable",
+        "variable": "energy",
+        "op": ">=",
+        "value": 15
+      }
+    ]
+  },
+  "effects": [
+    {
+      "type": "add_variable",
+      "variable": "strength",
+      "value": 1
+    }
+  ],
+  "resultText": "You get through the whole set without stopping.",
+  "lockedText": "You need more energy before training does anything."
+}

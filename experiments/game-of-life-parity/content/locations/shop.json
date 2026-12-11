@@ -1,0 +1,21 @@
+{
+  "id": "shop",
+  "name": "Corner Shop",
+  "description": "Open late, pays badly, sells everything you need at three in the morning.",
+  "region": "Belmont Row",
+  "connections": [
+    "street"
+  ],
+  "mapX": 320,
+  "mapY": 700,
+  "travelMinutes": 20,
+  "background": null,
+  "music": null,
+  "ambience": null,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "place"
+  ],
+  "extensions": {}
+}

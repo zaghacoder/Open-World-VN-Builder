@@ -1,0 +1,17 @@
+{
+  "id": "health",
+  "name": "Health",
+  "type": "int",
+  "scope": "player",
+  "initial": 100,
+  "minimum": 0,
+  "maximum": 100,
+  "options": [],
+  "description": "Statistical parity with the reference baseline: Health starts at 100.",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "stat"
+  ],
+  "extensions": {}
+}

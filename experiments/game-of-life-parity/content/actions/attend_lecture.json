@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "action"
+  ],
+  "extensions": {},
+  "hidden": false,
+  "once": false,
+  "oncePerDay": true,
+  "cooldownMinutes": 0,
+  "cost": {
+    "minutes": 120,
+    "money": 0,
+    "variables": [
+      {
+        "variable": "energy",
+        "amount": 10
+      }
+    ],
+    "items": []
+  },
+  "id": "attend_lecture",
+  "name": "Attend the Lecture",
+  "description": "Sit through the methods seminar and take notes you will actually read.",
+  "locations": [
+    "campus"
+  ],
+  "category": "Study",
+  "order": 10,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "variable",
+        "variable": "campus_pass",
+        "op": "==",
+        "value": true
+      },
+      {
+        "type": "not",
+        "children": [
+          {
+            "type": "any",
+            "children": [
+              {
+                "type": "time",
+                "weekday": "saturday"
+              },
+              {
+                "type": "time",
+                "weekday": "sunday"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "variable",
+        "variable": "energy",
+        "op": ">=",
+        "value": 10
+      }
+    ]
+  },
+  "effects": [
+    {
+      "type": "add_variable",
+      "variable": "intelligence",
+      "value": 1
+    }
+  ],
+  "resultText": "The seminar runs the full two hours. You leave with four pages of notes.",
+  "lockedText": "The hall is closed outside the week, or you are too tired to sit through it."
+}

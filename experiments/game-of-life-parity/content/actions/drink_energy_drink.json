@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "action"
+  ],
+  "extensions": {},
+  "hidden": false,
+  "once": false,
+  "oncePerDay": false,
+  "cooldownMinutes": 0,
+  "cost": {
+    "minutes": 15,
+    "money": 0,
+    "variables": [],
+    "items": [
+      {
+        "item": "energy_drink",
+        "quantity": 1
+      }
+    ]
+  },
+  "id": "drink_energy_drink",
+  "name": "Drink the Energy Drink",
+  "description": "Use the can you are carrying.",
+  "locations": [
+    "flat",
+    "street",
+    "campus",
+    "shop",
+    "oldtown"
+  ],
+  "category": "Items",
+  "order": 50,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "item",
+        "item": "energy_drink",
+        "op": ">=",
+        "value": 1
+      }
+    ]
+  },
+  "effects": [
+    {
+      "type": "add_variable",
+      "variable": "energy",
+      "value": 20
+    }
+  ],
+  "resultText": "Your hands stop shaking somewhere around the second mouthful.",
+  "lockedText": "You are not carrying one."
+}

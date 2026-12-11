@@ -1,0 +1,2063 @@
+{
+  "assertionCount": 28,
+  "assertions": [
+    {
+      "actual": 100,
+      "comparison": "equals",
+      "expected": 100,
+      "index": 1,
+      "label": "health baseline",
+      "passed": true,
+      "path": "variables.health"
+    },
+    {
+      "actual": 100,
+      "comparison": "equals",
+      "expected": 100,
+      "index": 2,
+      "label": "money baseline",
+      "passed": true,
+      "path": "money"
+    },
+    {
+      "actual": true,
+      "comparison": "equals",
+      "expected": true,
+      "index": 3,
+      "label": "campus pass from the start event",
+      "passed": true,
+      "path": "variables.campus_pass"
+    },
+    {
+      "actual": "monday",
+      "comparison": "equals",
+      "expected": "monday",
+      "index": 4,
+      "label": "weekday starts on monday",
+      "passed": true,
+      "path": "weekday"
+    },
+    {
+      "actual": "campus",
+      "comparison": "equals",
+      "expected": "campus",
+      "index": 7,
+      "label": "arrived on campus",
+      "passed": true,
+      "path": "location"
+    },
+    {
+      "actual": 520,
+      "comparison": "equals",
+      "expected": 520,
+      "index": 8,
+      "label": "twenty minutes there and back",
+      "passed": true,
+      "path": "minute"
+    },
+    {
+      "actual": 4,
+      "comparison": "equals",
+      "expected": 4,
+      "index": 10,
+      "label": "intelligence up",
+      "passed": true,
+      "path": "variables.intelligence"
+    },
+    {
+      "actual": 90,
+      "comparison": "equals",
+      "expected": 90,
+      "index": 11,
+      "label": "energy spent on the lecture",
+      "passed": true,
+      "path": "variables.energy"
+    },
+    {
+      "actual": 1,
+      "comparison": "equals",
+      "expected": 1,
+      "index": 12,
+      "label": "lecture recorded once",
+      "passed": true,
+      "path": "actions.attend_lecture.count"
+    },
+    {
+      "actual": 1300,
+      "comparison": "equals",
+      "expected": 1300,
+      "index": 14,
+      "label": "night falls",
+      "passed": true,
+      "path": "minute"
+    },
+    {
+      "actual": 1,
+      "comparison": "equals",
+      "expected": 1,
+      "index": 18,
+      "label": "ledger found",
+      "passed": true,
+      "path": "clues.old_ledger.day"
+    },
+    {
+      "actual": "analyse",
+      "comparison": "equals",
+      "expected": "analyse",
+      "index": 19,
+      "label": "quest advanced",
+      "passed": true,
+      "path": "quests.the_ledger.stage"
+    },
+    {
+      "actual": 1,
+      "comparison": "equals",
+      "expected": 1,
+      "index": 20,
+      "label": "a locket too",
+      "passed": true,
+      "path": "inventory.locket"
+    },
+    {
+      "actual": 4,
+      "comparison": "equals",
+      "expected": 4,
+      "index": 21,
+      "label": "perception up",
+      "passed": true,
+      "path": "variables.perception"
+    },
+    {
+      "actual": 1410,
+      "comparison": "equals",
+      "expected": 1410,
+      "index": 22,
+      "label": "old town is a night place",
+      "passed": true,
+      "path": "minute"
+    },
+    {
+      "actual": 2,
+      "comparison": "equals",
+      "expected": 2,
+      "index": 25,
+      "label": "day two",
+      "passed": true,
+      "path": "day"
+    },
+    {
+      "actual": 100,
+      "comparison": "equals",
+      "expected": 100,
+      "index": 26,
+      "label": "energy restored on sleep",
+      "passed": true,
+      "path": "variables.energy"
+    },
+    {
+      "actual": 150,
+      "comparison": "equals",
+      "expected": 150,
+      "index": 30,
+      "label": "pay for the shift",
+      "passed": true,
+      "path": "money"
+    },
+    {
+      "actual": 80,
+      "comparison": "equals",
+      "expected": 80,
+      "index": 31,
+      "label": "tired after work",
+      "passed": true,
+      "path": "variables.energy"
+    },
+    {
+      "actual": 145,
+      "comparison": "equals",
+      "expected": 145,
+      "index": 33,
+      "label": "can paid for",
+      "passed": true,
+      "path": "money"
+    },
+    {
+      "actual": 1,
+      "comparison": "equals",
+      "expected": 1,
+      "index": 34,
+      "label": "can carried",
+      "passed": true,
+      "path": "inventory.energy_drink"
+    },
+    {
+      "actual": 100,
+      "comparison": "equals",
+      "expected": 100,
+      "index": 36,
+      "label": "energy back to full",
+      "passed": true,
+      "path": "variables.energy"
+    },
+    {
+      "actual": null,
+      "comparison": "equals",
+      "expected": null,
+      "index": 37,
+      "label": "empty entries leave the bag",
+      "passed": true,
+      "path": "inventory.energy_drink"
+    },
+    {
+      "actual": 5,
+      "comparison": "equals",
+      "expected": 5,
+      "index": 41,
+      "label": "intelligence up again",
+      "passed": true,
+      "path": "variables.intelligence"
+    },
+    {
+      "actual": 1,
+      "comparison": "equals",
+      "expected": 1,
+      "index": 42,
+      "label": "psypower wakes up",
+      "passed": true,
+      "path": "variables.psypower"
+    },
+    {
+      "actual": 95,
+      "comparison": "equals",
+      "expected": 95,
+      "index": 43,
+      "label": "energy after writing",
+      "passed": true,
+      "path": "variables.energy"
+    },
+    {
+      "actual": "handed",
+      "comparison": "equals",
+      "expected": "handed",
+      "index": 47,
+      "label": "quest complete",
+      "passed": true,
+      "path": "quests.the_ledger.stage"
+    },
+    {
+      "actual": 1,
+      "comparison": "equals",
+      "expected": 1,
+      "index": 48,
+      "label": "rhea trusts you",
+      "passed": true,
+      "path": "relationships.rhea.trust"
+    }
+  ],
+  "checkpointCount": 3,
+  "checkpoints": [
+    {
+      "index": 0,
+      "label": "Parity Loop"
+    },
+    {
+      "index": 23,
+      "label": "night one"
+    },
+    {
+      "index": 49,
+      "label": "parity loop complete"
+    }
+  ],
+  "failures": [],
+  "final": {
+    "actionReasons": {
+      "attend_lecture": null,
+      "buy_energy_drink": "You cannot cover it this week.",
+      "drink_energy_drink": "You are not carrying one.",
+      "hand_in_ledger": "There is nothing to hand in yet.",
+      "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+      "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+      "train_body": "You need more energy before training does anything.",
+      "work_shift": "You are too tired to stand a shift."
+    },
+    "actions": {
+      "attend_lecture": {
+        "count": 1,
+        "lastDay": 1,
+        "lastTotal": 640
+      },
+      "buy_energy_drink": {
+        "count": 1,
+        "lastDay": 2,
+        "lastTotal": 2155
+      },
+      "drink_energy_drink": {
+        "count": 1,
+        "lastDay": 2,
+        "lastTotal": 2170
+      },
+      "hand_in_ledger": {
+        "count": 1,
+        "lastDay": 2,
+        "lastTotal": 2330
+      },
+      "search_old_town": {
+        "count": 1,
+        "lastDay": 1,
+        "lastTotal": 1410
+      },
+      "study_laptop": {
+        "count": 1,
+        "lastDay": 2,
+        "lastTotal": 2260
+      },
+      "work_shift": {
+        "count": 1,
+        "lastDay": 2,
+        "lastTotal": 2140
+      }
+    },
+    "actionsAvailable": {
+      "attend_lecture": true,
+      "buy_energy_drink": false,
+      "drink_energy_drink": false,
+      "hand_in_ledger": false,
+      "search_old_town": false,
+      "study_laptop": false,
+      "train_body": false,
+      "work_shift": false
+    },
+    "canSleep": true,
+    "clues": {
+      "old_ledger": {
+        "day": 1,
+        "minute": 1410
+      }
+    },
+    "day": 2,
+    "ending": null,
+    "inventory": {
+      "laptop": 1,
+      "locket": 1
+    },
+    "language": null,
+    "location": "campus",
+    "minute": 890,
+    "money": 145,
+    "quests": {
+      "the_ledger": {
+        "stage": "handed",
+        "state": "complete"
+      }
+    },
+    "relationships": {
+      "rhea": {
+        "trust": 1
+      }
+    },
+    "sleepReason": null,
+    "variables": {
+      "campus_pass": true,
+      "crimson_dust": 0,
+      "dexterity": 3,
+      "dominance": 10,
+      "energy": 95,
+      "health": 100,
+      "intelligence": 5,
+      "perception": 4,
+      "psypower": 1,
+      "strength": 3,
+      "submissiveness": 10
+    },
+    "weekday": "tuesday"
+  },
+  "format": "owvn.trace",
+  "formatVersion": 1,
+  "stepCount": 19,
+  "steps": [
+    {
+      "expected": true,
+      "index": 5,
+      "kind": "travel",
+      "label": "out of the flat",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": null,
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {},
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": true,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {},
+        "day": 1,
+        "ending": null,
+        "inventory": {
+          "laptop": 1
+        },
+        "language": null,
+        "location": "street",
+        "minute": 500,
+        "money": 100,
+        "quests": {
+          "the_ledger": {
+            "stage": "find",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 100,
+          "health": 100,
+          "intelligence": 3,
+          "perception": 3,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "monday"
+      }
+    },
+    {
+      "expected": true,
+      "index": 6,
+      "kind": "travel",
+      "label": "up to campus",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": null,
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {},
+        "actionsAvailable": {
+          "attend_lecture": true,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {},
+        "day": 1,
+        "ending": null,
+        "inventory": {
+          "laptop": 1
+        },
+        "language": null,
+        "location": "campus",
+        "minute": 520,
+        "money": 100,
+        "quests": {
+          "the_ledger": {
+            "stage": "find",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 100,
+          "health": 100,
+          "intelligence": 3,
+          "perception": 3,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "monday"
+      }
+    },
+    {
+      "actionName": "Attend the Lecture",
+      "expected": true,
+      "index": 9,
+      "kind": "action",
+      "label": "sit the seminar",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "You have already done this today.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {},
+        "day": 1,
+        "ending": null,
+        "inventory": {
+          "laptop": 1
+        },
+        "language": null,
+        "location": "campus",
+        "minute": 640,
+        "money": 100,
+        "quests": {
+          "the_ledger": {
+            "stage": "find",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 90,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 3,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "monday"
+      },
+      "text": "The seminar runs the full two hours. You leave with four pages of notes."
+    },
+    {
+      "expected": true,
+      "index": 13,
+      "kind": "advance",
+      "label": "let the day pass",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "You have already done this today.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {},
+        "day": 1,
+        "ending": null,
+        "inventory": {
+          "laptop": 1
+        },
+        "language": null,
+        "location": "campus",
+        "minute": 1300,
+        "money": 100,
+        "quests": {
+          "the_ledger": {
+            "stage": "find",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 90,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 3,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "monday"
+      }
+    },
+    {
+      "expected": true,
+      "index": 15,
+      "kind": "travel",
+      "label": "back down to the street",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": null,
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": true,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {},
+        "day": 1,
+        "ending": null,
+        "inventory": {
+          "laptop": 1
+        },
+        "language": null,
+        "location": "street",
+        "minute": 1320,
+        "money": 100,
+        "quests": {
+          "the_ledger": {
+            "stage": "find",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 90,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 3,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "monday"
+      }
+    },
+    {
+      "expected": true,
+      "index": 16,
+      "kind": "travel",
+      "label": "into the old town",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": null,
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": true,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {},
+        "day": 1,
+        "ending": null,
+        "inventory": {
+          "laptop": 1
+        },
+        "language": null,
+        "location": "oldtown",
+        "minute": 1350,
+        "money": 100,
+        "quests": {
+          "the_ledger": {
+            "stage": "find",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 90,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 3,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "monday"
+      }
+    },
+    {
+      "actionName": "Search the Old Town",
+      "expected": true,
+      "index": 17,
+      "kind": "action",
+      "label": "search the old town",
+      "newClues": [
+        "The Old Town Ledger"
+      ],
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "You have already done this today.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 1,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "oldtown",
+        "minute": 1410,
+        "money": 100,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 90,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 4,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "monday"
+      },
+      "text": "Behind a kiosk shutter: a ledger, and a locket that does not open."
+    },
+    {
+      "actionName": "Sleep",
+      "expected": true,
+      "index": 24,
+      "kind": "sleep",
+      "label": "sleep on it",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "oldtown",
+        "minute": 420,
+        "money": 100,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 100,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 4,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      },
+      "text": "You wake on Day 2 at 07:00."
+    },
+    {
+      "expected": true,
+      "index": 27,
+      "kind": "travel",
+      "label": "back to the street",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": null,
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": true,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "street",
+        "minute": 440,
+        "money": 100,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 100,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 4,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      }
+    },
+    {
+      "expected": true,
+      "index": 28,
+      "kind": "travel",
+      "label": "to the corner shop",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": null,
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": null
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": true,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": true
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "shop",
+        "minute": 460,
+        "money": 100,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 100,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 4,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      }
+    },
+    {
+      "actionName": "Work a Shift",
+      "expected": true,
+      "index": 29,
+      "kind": "action",
+      "label": "work a shift",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": null,
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You have already done this today."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          },
+          "work_shift": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2140
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": true,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "shop",
+        "minute": 700,
+        "money": 150,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 80,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 4,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      },
+      "text": "The shift ends with a drawer count and fifty in your pocket."
+    },
+    {
+      "actionName": "Buy an Energy Drink",
+      "expected": true,
+      "index": 32,
+      "kind": "action",
+      "label": "buy a can",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": null,
+          "drink_energy_drink": null,
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You have already done this today."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "buy_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2155
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          },
+          "work_shift": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2140
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": true,
+          "drink_energy_drink": true,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "energy_drink": 1,
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "shop",
+        "minute": 715,
+        "money": 145,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 80,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 4,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      },
+      "text": "Five pounds for a can of metal-flavoured caffeine."
+    },
+    {
+      "actionName": "Drink the Energy Drink",
+      "expected": true,
+      "index": 35,
+      "kind": "action",
+      "label": "drink the can",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": null,
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You have already done this today."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "buy_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2155
+          },
+          "drink_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2170
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          },
+          "work_shift": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2140
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": true,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "shop",
+        "minute": 730,
+        "money": 145,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 100,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 4,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      },
+      "text": "Your hands stop shaking somewhere around the second mouthful."
+    },
+    {
+      "expected": true,
+      "index": 38,
+      "kind": "travel",
+      "label": "back through the street",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": null,
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "buy_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2155
+          },
+          "drink_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2170
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          },
+          "work_shift": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2140
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": true,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "street",
+        "minute": 750,
+        "money": 145,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 100,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 4,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      }
+    },
+    {
+      "expected": true,
+      "index": 39,
+      "kind": "travel",
+      "label": "home to the flat",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": null,
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "buy_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2155
+          },
+          "drink_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2170
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          },
+          "work_shift": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2140
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": true,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "flat",
+        "minute": 760,
+        "money": 145,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 100,
+          "health": 100,
+          "intelligence": 4,
+          "perception": 4,
+          "psypower": 0,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      }
+    },
+    {
+      "actionName": "Study on the Laptop",
+      "expected": true,
+      "index": 40,
+      "kind": "action",
+      "label": "write the response",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "You have already done this today.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "buy_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2155
+          },
+          "drink_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2170
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          },
+          "study_laptop": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2260
+          },
+          "work_shift": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2140
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "flat",
+        "minute": 820,
+        "money": 145,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 95,
+          "health": 100,
+          "intelligence": 5,
+          "perception": 4,
+          "psypower": 1,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      },
+      "text": "You finish the response and read it back twice."
+    },
+    {
+      "expected": true,
+      "index": 44,
+      "kind": "travel",
+      "label": "out of the flat (2)",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": "The hall is closed outside the week, or you are too tired to sit through it.",
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": null,
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "buy_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2155
+          },
+          "drink_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2170
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          },
+          "study_laptop": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2260
+          },
+          "work_shift": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2140
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": false,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": true,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "street",
+        "minute": 840,
+        "money": 145,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 95,
+          "health": 100,
+          "intelligence": 5,
+          "perception": 4,
+          "psypower": 1,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      }
+    },
+    {
+      "expected": true,
+      "index": 45,
+      "kind": "travel",
+      "label": "back to campus",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": null,
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": null,
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "buy_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2155
+          },
+          "drink_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2170
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          },
+          "study_laptop": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2260
+          },
+          "work_shift": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2140
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": true,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": true,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "campus",
+        "minute": 860,
+        "money": 145,
+        "quests": {
+          "the_ledger": {
+            "stage": "analyse",
+            "state": "active"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 0
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 95,
+          "health": 100,
+          "intelligence": 5,
+          "perception": 4,
+          "psypower": 1,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      }
+    },
+    {
+      "actionName": "Hand In the Ledger",
+      "expected": true,
+      "index": 46,
+      "kind": "action",
+      "label": "hand in the ledger",
+      "ok": true,
+      "state": {
+        "actionReasons": {
+          "attend_lecture": null,
+          "buy_energy_drink": "You cannot cover it this week.",
+          "drink_energy_drink": "You are not carrying one.",
+          "hand_in_ledger": "There is nothing to hand in yet.",
+          "search_old_town": "Not in daylight. Come back when the lamps are the only light.",
+          "study_laptop": "The laptop stays in the bag until you have the energy for it.",
+          "train_body": "You need more energy before training does anything.",
+          "work_shift": "You are too tired to stand a shift."
+        },
+        "actions": {
+          "attend_lecture": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 640
+          },
+          "buy_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2155
+          },
+          "drink_energy_drink": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2170
+          },
+          "hand_in_ledger": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2330
+          },
+          "search_old_town": {
+            "count": 1,
+            "lastDay": 1,
+            "lastTotal": 1410
+          },
+          "study_laptop": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2260
+          },
+          "work_shift": {
+            "count": 1,
+            "lastDay": 2,
+            "lastTotal": 2140
+          }
+        },
+        "actionsAvailable": {
+          "attend_lecture": true,
+          "buy_energy_drink": false,
+          "drink_energy_drink": false,
+          "hand_in_ledger": false,
+          "search_old_town": false,
+          "study_laptop": false,
+          "train_body": false,
+          "work_shift": false
+        },
+        "canSleep": true,
+        "clues": {
+          "old_ledger": {
+            "day": 1,
+            "minute": 1410
+          }
+        },
+        "day": 2,
+        "ending": null,
+        "inventory": {
+          "laptop": 1,
+          "locket": 1
+        },
+        "language": null,
+        "location": "campus",
+        "minute": 890,
+        "money": 145,
+        "quests": {
+          "the_ledger": {
+            "stage": "handed",
+            "state": "complete"
+          }
+        },
+        "relationships": {
+          "rhea": {
+            "trust": 1
+          }
+        },
+        "sleepReason": null,
+        "variables": {
+          "campus_pass": true,
+          "crimson_dust": 0,
+          "dexterity": 3,
+          "dominance": 10,
+          "energy": 95,
+          "health": 100,
+          "intelligence": 5,
+          "perception": 4,
+          "psypower": 1,
+          "strength": 3,
+          "submissiveness": 10
+        },
+        "weekday": "tuesday"
+      },
+      "text": "Dr. Voss reads three pages, then closes the ledger and says nothing for a while."
+    }
+  ]
+}

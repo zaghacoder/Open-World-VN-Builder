@@ -1,0 +1,21 @@
+{
+  "id": "campus",
+  "name": "Lecture Hall",
+  "description": "Two lecture theatres and a corridor of noticeboards.",
+  "region": "University",
+  "connections": [
+    "street"
+  ],
+  "mapX": 560,
+  "mapY": 360,
+  "travelMinutes": 20,
+  "background": null,
+  "music": null,
+  "ambience": null,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "place"
+  ],
+  "extensions": {}
+}

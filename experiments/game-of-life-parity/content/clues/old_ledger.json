@@ -1,0 +1,15 @@
+{
+  "id": "old_ledger",
+  "name": "The Old Town Ledger",
+  "description": "A second set of books, kept by hand, for kiosks that closed years ago.",
+  "category": "Evidence",
+  "order": 0,
+  "hidden": false,
+  "initial": false,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "clue"
+  ],
+  "extensions": {}
+}

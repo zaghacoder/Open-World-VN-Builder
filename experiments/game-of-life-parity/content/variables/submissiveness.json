@@ -1,0 +1,17 @@
+{
+  "id": "submissiveness",
+  "name": "Submissiveness",
+  "type": "int",
+  "scope": "player",
+  "initial": 10,
+  "minimum": 0,
+  "maximum": 100,
+  "options": [],
+  "description": "Statistical parity with the reference baseline: Submissiveness starts at 10.",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "stat"
+  ],
+  "extensions": {}
+}

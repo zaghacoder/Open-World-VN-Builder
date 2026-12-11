@@ -1,0 +1,15 @@
+{
+  "id": "rhea",
+  "name": "Rhea",
+  "title": "Flatmate, second year",
+  "description": "Shares the flat and the timetable, and keeps the receipts.",
+  "dialogueColor": "#d8a24a",
+  "portrait": null,
+  "voice": null,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "cast"
+  ],
+  "extensions": {}
+}

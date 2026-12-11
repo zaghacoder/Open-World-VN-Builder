@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "action"
+  ],
+  "extensions": {},
+  "hidden": false,
+  "once": false,
+  "oncePerDay": false,
+  "cooldownMinutes": 0,
+  "cost": {
+    "minutes": 30,
+    "money": 0,
+    "variables": [],
+    "items": []
+  },
+  "id": "hand_in_ledger",
+  "name": "Hand In the Ledger",
+  "description": "Give Dr. Voss the old town accounts.",
+  "locations": [
+    "campus"
+  ],
+  "category": "Quests",
+  "order": 80,
+  "conditions": {
+    "type": "all",
+    "children": [
+      {
+        "type": "quest",
+        "quest": "the_ledger",
+        "op": "==",
+        "stage": "analyse"
+      }
+    ]
+  },
+  "effects": [
+    {
+      "type": "set_quest_stage",
+      "quest": "the_ledger",
+      "stage": "handed"
+    },
+    {
+      "type": "change_relationship",
+      "character": "rhea",
+      "dimension": "trust",
+      "value": 1
+    }
+  ],
+  "dialogue": "ledger_review",
+  "resultText": "Dr. Voss reads three pages, then closes the ledger and says nothing for a while.",
+  "lockedText": "There is nothing to hand in yet."
+}

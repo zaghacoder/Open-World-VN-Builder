@@ -1,0 +1,15 @@
+{
+  "id": "docent",
+  "name": "Dr. Voss",
+  "title": "Lecturer",
+  "description": "Runs the term's methods seminar and the reading list nobody finishes.",
+  "dialogueColor": "#8fb99a",
+  "portrait": null,
+  "voice": null,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "cast"
+  ],
+  "extensions": {}
+}

@@ -1,0 +1,278 @@
+{
+  "format": "owvn.scenario",
+  "formatVersion": 1,
+  "name": "Parity Loop",
+  "description": "Drives the reference game's gameplay systems through the native runtime: statistics, money, a weekday clock, travel, gated actions, items with use-actions, a quest, a clue, a bond and sleep.",
+  "steps": [
+    {
+      "type": "assert",
+      "label": "health baseline",
+      "path": "variables.health",
+      "equals": 100
+    },
+    {
+      "type": "assert",
+      "label": "money baseline",
+      "path": "money",
+      "equals": 100
+    },
+    {
+      "type": "assert",
+      "label": "campus pass from the start event",
+      "path": "variables.campus_pass",
+      "equals": true
+    },
+    {
+      "type": "assert",
+      "label": "weekday starts on monday",
+      "path": "weekday",
+      "equals": "monday"
+    },
+    {
+      "type": "travel",
+      "label": "out of the flat",
+      "destination": "street"
+    },
+    {
+      "type": "travel",
+      "label": "up to campus",
+      "destination": "campus"
+    },
+    {
+      "type": "assert",
+      "label": "arrived on campus",
+      "path": "location",
+      "equals": "campus"
+    },
+    {
+      "type": "assert",
+      "label": "twenty minutes there and back",
+      "path": "minute",
+      "equals": 520
+    },
+    {
+      "type": "action",
+      "label": "sit the seminar",
+      "id": "attend_lecture"
+    },
+    {
+      "type": "assert",
+      "label": "intelligence up",
+      "path": "variables.intelligence",
+      "equals": 4
+    },
+    {
+      "type": "assert",
+      "label": "energy spent on the lecture",
+      "path": "variables.energy",
+      "equals": 90
+    },
+    {
+      "type": "assert",
+      "label": "lecture recorded once",
+      "path": "actions.attend_lecture.count",
+      "equals": 1
+    },
+    {
+      "type": "advance",
+      "label": "let the day pass",
+      "minutes": 660
+    },
+    {
+      "type": "assert",
+      "label": "night falls",
+      "path": "minute",
+      "equals": 1300
+    },
+    {
+      "type": "travel",
+      "label": "back down to the street",
+      "destination": "street"
+    },
+    {
+      "type": "travel",
+      "label": "into the old town",
+      "destination": "oldtown"
+    },
+    {
+      "type": "action",
+      "label": "search the old town",
+      "id": "search_old_town"
+    },
+    {
+      "type": "assert",
+      "label": "ledger found",
+      "path": "clues.old_ledger.day",
+      "equals": 1
+    },
+    {
+      "type": "assert",
+      "label": "quest advanced",
+      "path": "quests.the_ledger.stage",
+      "equals": "analyse"
+    },
+    {
+      "type": "assert",
+      "label": "a locket too",
+      "path": "inventory.locket",
+      "equals": 1
+    },
+    {
+      "type": "assert",
+      "label": "perception up",
+      "path": "variables.perception",
+      "equals": 4
+    },
+    {
+      "type": "assert",
+      "label": "old town is a night place",
+      "path": "minute",
+      "equals": 1410
+    },
+    {
+      "type": "checkpoint",
+      "label": "night one"
+    },
+    {
+      "type": "sleep",
+      "label": "sleep on it"
+    },
+    {
+      "type": "assert",
+      "label": "day two",
+      "path": "day",
+      "equals": 2
+    },
+    {
+      "type": "assert",
+      "label": "energy restored on sleep",
+      "path": "variables.energy",
+      "equals": 100
+    },
+    {
+      "type": "travel",
+      "label": "back to the street",
+      "destination": "street"
+    },
+    {
+      "type": "travel",
+      "label": "to the corner shop",
+      "destination": "shop"
+    },
+    {
+      "type": "action",
+      "label": "work a shift",
+      "id": "work_shift"
+    },
+    {
+      "type": "assert",
+      "label": "pay for the shift",
+      "path": "money",
+      "equals": 150
+    },
+    {
+      "type": "assert",
+      "label": "tired after work",
+      "path": "variables.energy",
+      "equals": 80
+    },
+    {
+      "type": "action",
+      "label": "buy a can",
+      "id": "buy_energy_drink"
+    },
+    {
+      "type": "assert",
+      "label": "can paid for",
+      "path": "money",
+      "equals": 145
+    },
+    {
+      "type": "assert",
+      "label": "can carried",
+      "path": "inventory.energy_drink",
+      "equals": 1
+    },
+    {
+      "type": "action",
+      "label": "drink the can",
+      "id": "drink_energy_drink"
+    },
+    {
+      "type": "assert",
+      "label": "energy back to full",
+      "path": "variables.energy",
+      "equals": 100
+    },
+    {
+      "type": "assert",
+      "label": "empty entries leave the bag",
+      "path": "inventory.energy_drink",
+      "equals": null
+    },
+    {
+      "type": "travel",
+      "label": "back through the street",
+      "destination": "street"
+    },
+    {
+      "type": "travel",
+      "label": "home to the flat",
+      "destination": "flat"
+    },
+    {
+      "type": "action",
+      "label": "write the response",
+      "id": "study_laptop"
+    },
+    {
+      "type": "assert",
+      "label": "intelligence up again",
+      "path": "variables.intelligence",
+      "equals": 5
+    },
+    {
+      "type": "assert",
+      "label": "psypower wakes up",
+      "path": "variables.psypower",
+      "equals": 1
+    },
+    {
+      "type": "assert",
+      "label": "energy after writing",
+      "path": "variables.energy",
+      "equals": 95
+    },
+    {
+      "type": "travel",
+      "label": "out of the flat (2)",
+      "destination": "street"
+    },
+    {
+      "type": "travel",
+      "label": "back to campus",
+      "destination": "campus"
+    },
+    {
+      "type": "action",
+      "label": "hand in the ledger",
+      "id": "hand_in_ledger"
+    },
+    {
+      "type": "assert",
+      "label": "quest complete",
+      "path": "quests.the_ledger.stage",
+      "equals": "handed"
+    },
+    {
+      "type": "assert",
+      "label": "rhea trusts you",
+      "path": "relationships.rhea.trust",
+      "equals": 1
+    },
+    {
+      "type": "checkpoint",
+      "label": "parity loop complete"
+    }
+  ]
+}

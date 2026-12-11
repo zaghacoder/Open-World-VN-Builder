@@ -1,0 +1,32 @@
+{
+  "id": "hall_hello",
+  "name": "Hall Hello",
+  "description": "Passing Rhea in the campus corridor.",
+  "entry": "n1",
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "dialogue"
+  ],
+  "extensions": {},
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "say",
+      "speaker": "rhea",
+      "text": "You are early. The seminar does not start for an hour.",
+      "next": "n2"
+    },
+    {
+      "id": "n2",
+      "type": "say",
+      "speaker": "rhea",
+      "text": "That has never stopped anyone signing the register.",
+      "next": "n3"
+    },
+    {
+      "id": "n3",
+      "type": "end"
+    }
+  ]
+}

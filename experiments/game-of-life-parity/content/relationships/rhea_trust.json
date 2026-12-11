@@ -1,0 +1,16 @@
+{
+  "id": "rhea_trust",
+  "name": "Rhea - Trust",
+  "character": "rhea",
+  "dimension": "trust",
+  "description": "How much Rhea believes you when you say the reading is done.",
+  "initial": 0,
+  "minimum": -10,
+  "maximum": 10,
+  "schemaVersion": 2,
+  "tags": [
+    "parity",
+    "bond"
+  ],
+  "extensions": {}
+}
